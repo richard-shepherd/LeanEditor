@@ -7,7 +7,7 @@ Freeform running notes from the project discussion. Not a plan yet.
 - Notes live in `_notes/`. Keep them freeform for now; formalise into a plan later.
 
 ## Context so far
-- Working folder: `D:\code\LeanEditor` (empty apart from `_notes/`, not a git repo yet; the user is creating a GitHub repo for it, end of session 2).
+- Working folder: `D:\code\LeanEditor`. Git repo linked to GitHub `richard-shepherd/LeanEditor` (branch `main`, MIT licence). `_notes/` is committed.
 - "Lean" = the **Lean theorem prover** (Lean 4 / Mathlib).
 
 ## The problem (user's words, paraphrased)
@@ -155,7 +155,7 @@ My recommendation (round 3):
 - **Plan drafted: `_notes/playground-plan.md` (v1), awaiting the user's review.** Still no code until the user gives the go-ahead.
 - **End of session 2:** the user is creating a **GitHub repo** for the project and will resume once it exists.
 - **Next steps when resuming:**
-  1. Find out the repo URL. Connect `D:\code\LeanEditor` to it (clone or `git remote add`, whichever fits how the user created it). Check whether `_notes/` should be committed; probably yes.
+  1. ~~Connect the GitHub repo.~~ Done by the user (session 3): remote `origin` is set and the notes are committed.
   2. Ask for the two outstanding OKs: copying the scratchpad files into `test/fixtures/`, and the M0 git setup (now: link to the GitHub repo instead of a bare `git init`).
   3. The user reviews the plan. Then wait for the explicit go-ahead before writing any code.
 
@@ -203,3 +203,5 @@ Resolved (kept for history):
 - 2026-12-14: The user agreed to whole-file, two-way sync. The playground was judged settled, and the user asked for a plan → `playground-plan.md`.
 - 2026-12-14: The user asked whether hypothesis names (`hx`) could be confused with `h * x`. Answer: names sit outside maths ranges (checked in the scratchpad). Inside maths, multi-letter names render upright as one unit. Added to the plan (§6, §7).
 - 2026-12-14: Session 2 ended. The user is creating a GitHub repo and will resume after.
+- 2026-12-14: Session 3. The repo is linked to GitHub and the notes are committed. Asked for the two outstanding OKs and the plan review.
+- 2026-12-14: Git workflow agreed: Claude commits locally at sensible points and never pushes. The user reviews and pushes, and Claude reminds them at break points.
