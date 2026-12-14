@@ -150,14 +150,18 @@ My recommendation (round 3):
   5. Editor feel copies WA/MathLive: `/` makes a stacked fraction, `^` enters an exponent, → or Tab leaves it. Expect to revisit.
 
 ## Where we left off
-- Session 2 (2026-12-14) in progress. Still in the discussion phase. No code yet.
-- The user agreed: the playground shows the whole file and syncs two-way with the `.lean` file. The playground's scope is settled.
-- **Plan drafted: `_notes/playground-plan.md` (v1), awaiting the user's review.** Still no code until the user gives the go-ahead.
-- **End of session 2:** the user is creating a **GitHub repo** for the project and will resume once it exists.
+- **End of session 3 (2026-12-14).** Still in the discussion phase. No code yet.
+- Done this session:
+  - The repo is linked to GitHub (`richard-shepherd/LeanEditor`).
+  - Git workflow agreed: Claude commits locally and never pushes, and reminds the user to push. Recorded in `CLAUDE.md`.
+  - `CLAUDE.md` added with the standing rules: discussion phase, git, caret rule for notes, read-only fixtures.
+  - The fixtures are copied into `test/fixtures/` (the user's OK). Snapshot of 2026-12-14, with a README.
+  - New scanner edge cases from reading the fixtures, added to the plan (§6).
 - **Next steps when resuming:**
-  1. ~~Connect the GitHub repo.~~ Done by the user (session 3): remote `origin` is set and the notes are committed.
-  2. Ask for the two outstanding OKs: copying the scratchpad files into `test/fixtures/`, and the M0 git setup (now: link to the GitHub repo instead of a bare `git init`).
-  3. The user reviews the plan. Then wait for the explicit go-ahead before writing any code.
+  1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
+  2. Get the OK for the M0 scaffolding (Vite + TS + Vitest + Node server). It's still pending.
+  3. The user reviews `playground-plan.md`, especially the items marked **(default)**. Then wait for the explicit go-ahead before writing any code.
+  4. Meanwhile, possible discussion topics: input behaviour (how WA's editor handles `/`, `^`, leaving an exponent) and the rendering questions below.
 
 ## Open questions (current)
 Direction / plan:
@@ -205,3 +209,4 @@ Resolved (kept for history):
 - 2026-12-14: Session 2 ended. The user is creating a GitHub repo and will resume after.
 - 2026-12-14: Session 3. The repo is linked to GitHub and the notes are committed. Asked for the two outstanding OKs and the plan review.
 - 2026-12-14: Git workflow agreed: Claude commits locally at sensible points and never pushes. The user reviews and pushes, and Claude reminds them at break points.
+- 2026-12-14: Added `CLAUDE.md` for the standing rules. The fixtures were copied to `test/fixtures/` (user's OK). Session 3 ended.

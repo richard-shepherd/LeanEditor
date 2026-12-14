@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan (draft v1)
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. **Status: draft for review. No code until the user gives the go-ahead.**
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: draft for review. No code until the user gives the go-ahead.**
 
 Items marked **(default)** are my choices that we haven't discussed. They're easy to change.
 
@@ -78,7 +78,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - Tests (default: Vitest):
   - Unit tests for the parser, rendering and input conversion.
   - A **corpus test**: every maths range found in the user's scratchpad files must round-trip.
-  - The scratchpad files will be **copied** into `test/fixtures/` (needs the user's OK). The originals are never modified.
+  - The scratchpad files are **copied** into `test/fixtures/` (done in session 3: a snapshot of 2026-12-14, with a README). The originals are never modified.
 
 ## 6. Which parts of the file are "maths" (default rules)
 A syntactic scan finds these ranges. Everything else stays plain text.
@@ -88,6 +88,16 @@ A syntactic scan finds these ranges. Everything else stays plain text.
 - `calc` steps: the first term, and the expression after `_ =` / `_ ≤` / `_ <` etc., up to `:=`.
 - Not: tactic blocks (`by ring`, `rel [h1]`), `rw [...]` lists, lemma names, binder types like `ℝ` (shown as is).
 - **Hypothesis names are never inside a maths range.** In `(hx : x > 0)` only `x > 0` is maths. Names are used after `:=` (`by rw [hx]`, `:= h2`, `exact hx`), which is outside the ranges. Checked against the user's scratchpad. So the scanner must end a range reliably at `:=` and at `)`.
+
+Edge cases found in the fixtures (session 3), for the scanner to handle or skip safely:
+- **Multi-line expressions.** In 1.4.10 a calc step runs over many lines, with `(` and `)` on lines of their own and `:=` several lines further down. In 1.3.11.14 and 1.3.11.16 the first calc term is on one line and `= rhs` or the RHS is on the next. So a range can't simply end at the end of a line. Track bracket depth and end at `:=`.
+- **`have` without a type:** `have hm := calc ...` and `have hm :=` followed by `by calc` on the next line. There's no statement range there, but the calc steps inside are still maths.
+- **Comments inside calc chains:** whole-line `--` comments between steps (2.1.9.3), and trailing `-- 1` or `-- completing the square` after `:= by ring`. They're outside the ranges, but the scanner must not get lost in them.
+- **Term-mode proofs** after `:=`: `h2`, `le_add_of_nonneg_right h5`, `mul_right_cancel₀ ha2 ha1`. They're outside the ranges.
+- **Binder spacing:** `(h3: a + b <= 8)` has no space before the colon. Names can start with an underscore: `(_h1 : 0 < A)`.
+- **Uppercase variables** (`A`, `B` in 1.4.4).
+- **Untidy spacing:** `-1/3`, `128/3`, `_=`, `b ^2`, `z ^ 3  -` (double spaces).
+- **Maths in doc comments** (`/-- ... -/`) written WA-style by hand, e.g. `y≤1/1`, `x≠0`, `a^3 ≤ a^3 + (b^3 - a^3)`. Out of scope (left as comment text), but it shows the notation the user reaches for.
 
 Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus, brackets, `= ≠ < > ≤ ≥ <= >=`, and simple function application. Coercions (`↑n`, `(n : ℝ)`), `|x|`, √, Σ: later.
 
@@ -107,8 +117,10 @@ Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus
 Each one ends with something the user can try.
 
 - **M0 — Setup.**
-  - Connect to the user's GitHub repo (being created after session 2) instead of a bare `git init`. Vite + TS project, Vitest, server skeleton.
-  - Copy the fixtures (with the user's OK).
+  - ~~Connect to the GitHub repo.~~ Done (session 3).
+  - ~~Copy the fixtures.~~ Done (session 3).
+  - Vite + TS project, Vitest, server skeleton. *(Needs the user's OK.)*
+  - Add a `.gitattributes` to fix line endings (e.g. `*.lean text eol=lf`). The fixtures are a mix of LF and CRLF, and Git's autocrlf converts them, so round-trip tests must compare ignoring line endings, or the endings must be pinned. Write-back must also keep each file's existing line endings.
 - **M1 — Conversion core, Lean → maths.**
   - Parser, tree, and LaTeX output.
   - The maths-range scanner (§6).
