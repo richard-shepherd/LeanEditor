@@ -1,0 +1,144 @@
+# LeanEditor — Playground Plan (draft v1)
+
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. **Status: draft for review. No code until the user gives the go-ahead.**
+
+Items marked **(default)** are my choices that we haven't discussed. They're easy to change.
+
+## 1. Goal
+A local web app that opens a `.lean` file and shows it **with the maths drawn WA-style**: superscripts, juxtaposition, stacked fractions, ≤ ≥ ≠. Every maths expression can be **edited WA-style in place**. Edits are written back to the file as valid Lean text, so the same file open in VS Code shows the effect (squiggles, ✓ marks, goals). Edits made in VS Code flow back into the playground.
+
+Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) on real code: the user's *Mechanics of Proof* files. It's also a cheap prototype of Option C.
+
+## 2. Non-goals (for this playground)
+- No talking to the Lean server. No goals, diagnostics or ✓ marks in the playground; VS Code provides those alongside.
+- No VS Code extension work. That comes in the next step (the Option B spike).
+- No layout changes: line breaks and indentation stay as written.
+- Only the notation subset the user actually uses (see §6). Anything else falls back to plain text.
+- No multi-file or project handling. One file at a time, chosen at startup.
+
+## 3. Architecture
+```
+ VS Code ──(edits .lean on disk)──┐
+                                  ▼
+                           foo.lean (source of truth)
+                                  ▲   │ watch
+                       write      │   ▼
+                    ┌──── local Node server ────┐
+                    │  read / write / watch     │
+                    │  WebSocket to the page    │
+                    └───────────┬───────────────┘
+                                │
+                      browser page (playground)
+                      CodeMirror 6 + MathLive
+                      + conversion core
+```
+- **Server (default: Node + TypeScript, small):** serves the page. Reads the file, watches it (`fs.watch` or chokidar) and writes it. Sends the file contents over a WebSocket and receives edits back. It's given the file path on the command line, e.g. `npm start -- D:\path\to\File.lean`.
+- **Page (default: Vite + TypeScript):**
+  - **CodeMirror 6** shows the whole file as text. Maths ranges are replaced by rendered widgets, which may be taller than a normal line, for stacked fractions.
+  - **MathLive** renders those widgets and becomes the WA-style input field when you edit one.
+- **Conversion core:** plain TypeScript, no UI dependencies. Unit tested on its own (see §5).
+
+## 4. Editing and sync behaviour
+- The file on disk is the **source of truth**. The playground never keeps a different format.
+- **Rendered by default.** Every recognised maths range is shown rendered.
+- **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Esc, Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range.
+- **Plain-text escape hatch.** A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
+- **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
+- **Two-way sync:**
+  - When the file changes on disk and the playground has no uncommitted edit, reload it silently, keeping the scroll position.
+  - If the playground does have an uncommitted edit, show a banner: "File changed on disk: reload / keep mine". The most recent save wins.
+  - Ignore the change notification triggered by our own write, to avoid loops.
+- **VS Code note:** it auto-reloads only when its editor has no unsaved changes. Turning on VS Code's auto-save makes this smooth. This goes in the README.
+
+## 5. Conversion core
+### 5.1 Lean text → tree → maths
+- A hand-written **syntactic parser** for the expression subset (§6), with Lean's precedences: `^` binds tighter than unary `-`, which binds tighter than `* /`, then `+ -`, then relations. `^` groups to the right; `* / + -` group to the left.
+- **Brackets are kept as nodes** in the tree (`Paren(e)`), so the user's brackets survive (provisional decision, round 3).
+- **Source positions** are recorded for every node, to map edits and selections back to the text.
+- Tree → LaTeX for MathLive, using the rendering rules in §7.
+- Anything the parser can't handle: that range is left as plain text (never an error, never a wrong rendering).
+
+### 5.2 WA-style input → Lean text
+- MathLive gives LaTeX or MathJSON. Convert that to our tree, then print it as Lean.
+- Printing to Lean adds explicit `*`, ` ^ `, ` / `, and brackets **only where precedence needs them**, plus any `Paren` nodes the user typed.
+  - Stacked fraction: (3w+1) over 3 → `(3 * w + 1) / 3`.
+  - Exponent box: x to the power k+1 → `x ^ (k + 1)`.
+- Spacing follows Mathlib style: `a * b`, `n ^ 2`, `-x`.
+- Input rules (provisional, discussion round 4):
+  1. Number + letters means multiplication: `4n` → `4 * n`, `3ab` → `3 * a * b`. Letter + letter is split only when each letter is a variable in scope. Names containing digits (`h1`) are never split.
+  2. Function application is Lean-style with a space: `f x`, `f (x + 1)`. A name followed by brackets, e.g. `a(b+c)`, means multiplication unless the name is a known function (from a binder like `f : ℝ → ℝ`, or a small built-in list).
+  3. Symbols: WA shortcuts (`<=` `>=` `!=`) and Lean abbreviations (`\le`, `\R`, `\ne` …) both work.
+  4. Valid Lean typed directly passes through unchanged.
+  5. Editor feel follows WA/MathLive defaults: `/` starts a stacked fraction, `^` enters an exponent, → or Tab leaves it. To be tuned by trying it.
+- "Variables in scope" comes from the binders in the enclosing `example` / `theorem` (`{a b : ℝ}`, `(n : ℤ)`) plus `have` names. It's a simple syntactic scan.
+
+### 5.3 Round-trip guarantee
+- Lean text → tree → Lean text must reproduce the original up to whitespace. If it doesn't, the range isn't rendered.
+- Opening and closing an expression **without changing it** must not touch the file at all.
+- Tests (default: Vitest):
+  - Unit tests for the parser, rendering and input conversion.
+  - A **corpus test**: every maths range found in the user's scratchpad files must round-trip.
+  - The scratchpad files will be **copied** into `test/fixtures/` (needs the user's OK). The originals are never modified.
+
+## 6. Which parts of the file are "maths" (default rules)
+A syntactic scan finds these ranges. Everything else stays plain text.
+- Hypothesis types in binders: the part after `:` in `(h1 : …)`.
+- The goal of `example` / `theorem`: after the last top-level `:` and before `:=`.
+- `have h : …` statements.
+- `calc` steps: the first term, and the expression after `_ =` / `_ ≤` / `_ <` etc., up to `:=`.
+- Not: tactic blocks (`by ring`, `rel [h1]`), `rw [...]` lists, lemma names, binder types like `ℝ` (shown as is).
+- **Hypothesis names are never inside a maths range.** In `(hx : x > 0)` only `x > 0` is maths. Names are used after `:=` (`by rw [hx]`, `:= h2`, `exact hx`), which is outside the ranges. Checked against the user's scratchpad. So the scanner must end a range reliably at `:=` and at `)`.
+
+Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus, brackets, `= ≠ < > ≤ ≥ <= >=`, and simple function application. Coercions (`↑n`, `(n : ℝ)`), `|x|`, √, Σ: later.
+
+## 7. Rendering rules (default)
+- `x ^ 2` → x², and `x ^ (k + 1)` → x with k+1 as the exponent (2-D).
+- `a / b` → a stacked fraction. (Floor division on ℤ/ℕ: no special handling yet. Noted as a later question.)
+- Multiplication:
+  - Juxtaposition for number·letter, letter·letter, and anything·bracket: 3ab, x(x² − 8x + 2).
+  - A middle dot for number·number and before a negative: 4·3, 2·(−1).
+- `-` → a proper minus sign −. `<=` / `>=` → ≤ / ≥.
+- Variables in italics, numbers upright (MathLive's default).
+- **Multi-letter names inside maths** (a variable `hx`, or a function `sqrt`) are drawn as one visual unit (default: upright, like sin or log). That way they can't be misread as h·x, which is drawn as italic hx. The text is never affected: the tree knows it's one name, so only the display could be ambiguous.
+- Kept brackets shown as written.
+- Tactic text dimmed: config option, default **off**.
+
+## 8. Milestones
+Each one ends with something the user can try.
+
+- **M0 — Setup.**
+  - Connect to the user's GitHub repo (being created after session 2) instead of a bare `git init`. Vite + TS project, Vitest, server skeleton.
+  - Copy the fixtures (with the user's OK).
+- **M1 — Conversion core, Lean → maths.**
+  - Parser, tree, and LaTeX output.
+  - The maths-range scanner (§6).
+  - Corpus round-trip test passing.
+  - Demo: a test page listing every expression in the fixtures, rendered.
+- **M2 — Read-only whole-file view.**
+  - CodeMirror with rendered widgets.
+  - The server opens the file from the command line.
+  - Live reload when the file changes in VS Code (one-way sync).
+- **M3 — WA-style editing.**
+  - Click an expression to get a MathLive field; commit to get Lean text.
+  - Implement input rules 1–5.
+  - Raw-text escape hatch.
+- **M4 — Write-back and two-way sync.**
+  - Debounced writes, conflict banner, ignoring our own writes.
+  - Test with the file open in VS Code: edit in the playground and watch the squiggles and goals update.
+- **M5 — Polish and review.**
+  - Settings (dimming, · vs ×).
+  - Tune the editor feel against WA together.
+  - Write up what we learned for the host decision.
+
+After the playground: run the **Option B spike** (does a VS Code custom editor still get Lean diagnostics and goals?), then choose a host.
+
+## 9. Risks and open questions
+- **MathLive ⇄ Lean fidelity:** MathLive's LaTeX/MathJSON may normalise input (e.g. reorder or drop brackets). Mitigation: work from MathLive's LaTeX with our own parser if MathJSON loses information.
+- **Range scanning is heuristic.** Unusual layouts (multi-line expressions, comments inside expressions) may be missed. Missed ranges just stay plain text, which is safe.
+- **Fighting VS Code:** frequent external writes while VS Code has unsaved changes cause "file changed" prompts. Mitigation: VS Code auto-save, plus the debounce.
+- **CodeMirror widgets of varying height** with MathLive inside: cursor movement into and out of widgets needs care. This is the biggest UI unknown, so tackle it early in M3.
+- **Open (to settle during the build, not blocking):**
+  - Showing floor division on ℤ/ℕ.
+  - Coercions.
+  - Showing `_` in calc steps.
+  - Whether to render hypothesis names differently.

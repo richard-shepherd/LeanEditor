@@ -1,0 +1,205 @@
+# LeanEditor — Discussion Notes
+
+Freeform running notes from the project discussion. Not a plan yet.
+
+## Ground rules
+- 2026-12-14: Discussion phase started. **No code until the discussion is finished.**
+- Notes live in `_notes/`. Keep them freeform for now; formalise into a plan later.
+
+## Context so far
+- Working folder: `D:\code\LeanEditor` (empty apart from `_notes/`, not a git repo yet; the user is creating a GitHub repo for it, end of session 2).
+- "Lean" = the **Lean theorem prover** (Lean 4 / Mathlib).
+
+## The problem (user's words, paraphrased)
+- Lean code in a normal editor (e.g. VS Code) is hard to read, especially when laid out by Mathlib conventions.
+- Even something simple like `n ^ 2 + 4 = 4 * n` reads worse than Wolfram Alpha's rendering: n² + 4 = 4n (a real superscript, implicit multiplication, tighter spacing).
+- Goal: a WA-like way to both **enter** and **view** expressions when working with Lean.
+
+## Readability gaps in the WA example
+- `^ 2` becomes a raised superscript.
+- `4 * n` becomes juxtaposition: `4n`.
+- Spacing is tighter and more mathematical; operators are less prominent.
+- Rendered in a math typeface rather than monospace code.
+- More generally (my extrapolation, to confirm): fractions shown stacked, √, Σ/∏ with limits, subscripts, |x|, ⌊x⌋, and function application shown in math style.
+
+## Related things that already exist (to check against)
+- Lean already uses Unicode notation (∀, ℕ, →, ≤) with backslash input in VS Code. That covers symbols but not 2-D layout.
+- Lean infoview (VS Code panel) shows goals, with hover and type info.
+- ProofWidgets (Lean 4 library): custom interactive HTML/React widgets in the infoview.
+- Paperproof: a visual proof-tree view in the infoview.
+- Lean's pretty-printer / delaborator: turns elaborated terms back into notation, so it could be a source of structure.
+- JS math editors (MathLive, MathQuill): WYSIWYG math input of the WA/Desmos kind.
+
+## Key design questions raised
+1. View-only or editing too? Rendering is much easier than WYSIWYG editing that round-trips to valid Lean.
+2. Is the `.lean` text file still the source of truth? (Assume yes: it must still compile and stay Mathlib-compatible.)
+3. Where should rendering happen?
+   a. Inline, replacing or overlaying source text in the editor
+   b. Side-by-side panel or infoview widget
+   c. A separate standalone editor
+4. Rendering scope: expressions only (statements, goals, `calc` steps), or tactic proofs and whole files?
+5. Parse level: syntactic (parse the text) or semantic (ask the Lean server what `*` and `^` actually mean)? Semantic is more accurate, e.g. knowing when `*` can safely become juxtaposition, or seeing coercions `↑n`.
+6. Entry UX: type `n^2` and see n² live, like WA/Desmos, while plain Lean text is produced underneath?
+7. Layout: which "Mathlib layout" features hurt most (line breaks, indentation, long `calc` chains, `fun x ↦`)?
+
+## Decisions / answers (2026-12-14, round 2)
+1. **Both entry and rendering** in WA style. WA's input editor is a good model. Ambiguities need more discussion, but the user can always fall back to typing plain Lean/Mathlib syntax.
+2. **Ideally a "magic" VS Code plugin, working inline.** The user is unsure how feasible this is. Ideas: extend or "subclass" the existing Lean extension or infoview, or replace it entirely. Needs more discussion.
+3. **Scope: everything in the proof**, including intermediate steps (calc lines, `have` statements, hypotheses, goals).
+4. **Layout is fine** (line breaks, indentation). The focus is on how the **maths expressions** look.
+- **Audience:** the user first. Possibly others later if it works well across many cases.
+- The user is new to Lean (working through *The Mechanics of Proof*), so they know only a subset of the notation. Design around what they actually use first, and grow later.
+
+## Observations from the user's Lean scratchpad (`D:\code\Lean\Scratchpad\Scratchpad`)
+Files: Mechanics of Proof 1.3, 1.4, 1.5, 2.1.
+- Types: ℤ, ℚ, ℝ in `example {a b : ℝ} (h1 : ...) : goal :=`.
+- Operators: `+ - * / ^`, unary minus, `= ≤ ≥ < > ≠`. Uses both ASCII `<=`/`>=` and Unicode `≤`/`≥` (could render all as ≤ ≥).
+- Very heavy use of `calc` chains with `_ = ...` / `_ ≤ ...` steps. These are where most of the maths is.
+- Tactics: ring, norm_num, rel [..], linarith [only], positivity, rw [..], exact, have. Lemma names like `sq_eq_zero_iff.mp`, `le_add_of_nonneg_right`, `mul_right_cancel₀`.
+- **Telling detail:** the user already writes WA-style maths by hand in doc comments, e.g. `n^2 - 4n + 4 = 0`, `(n - 2)^2 = 0`, `a^3 ≤ a^3 + (b^3 - a^3)`. So the readable form is what they actually think in.
+- Rendering edge cases spotted in real code:
+  - `2 * -1` must render as 2·(−1) or 2(−1), never "2−1".
+  - `4 * 3` (number × number) can't use juxtaposition (it would read as "43"), so it needs · or ×.
+  - `-z ^ 3` is −(z³) in Lean, and −z³ is also the standard maths reading. OK.
+  - `-1/3 * (3 * b - 8) ^ 2` becomes −⅓(3b − 8)², with the fraction stacked or inline.
+  - `(3 * w + 1) / 3` becomes a stacked fraction.
+  - Redundant parentheses such as `(u * y) + (v * x)`, `2 * (0)`, `( 2 * x - 0)`: **provisionally keep as written** (see the round 3 decision, which is open to review).
+  - Inconsistent spacing (`b ^2`, `-18`, `_=`) is absorbed by rendering.
+  - Aside: these notes rendered wrongly themselves. Some Markdown viewers treat `^...^` as superscript, so `n^2 - 4n ... (n - 2)^2` became one long superscript. Now fixed with code spans. It's a reminder that `^` notation in plain text is ambiguous; the WA-style typing rules should make clear where an exponent ends.
+  - `3 * a * b` becomes 3ab; `x * (x ^ 2 - 8 * x + 2)` becomes x(x² − 8x + 2).
+
+## Feasibility thinking: inline in VS Code
+- VS Code's native text editor is a monospace line grid. Extensions can't embed arbitrary HTML inline. Webview "insets" exist only as a proposed API, which published extensions can't use.
+- What extensions **can** do inline: **decorations**, i.e. hide or shrink source text and inject replacement text before/after it, with limited CSS (colour, font, size, some positioning tricks). "Prettify symbols"-style extensions do exactly this.
+  - Gets you: n², ≤, juxtaposition (4n), ·, −, italic variables. Unicode superscripts cover digits, so `^ 2` → ² is trivial. Simple fractions can be shown inline as a⁄b.
+  - Hard or impossible: true 2-D layout (stacked fractions, large exponents like `^ (k + 1)`, √ over long expressions) inside a fixed-height line.
+- Obsidian/Typora-style **"live preview"** model: render every line except the one the cursor is on, which shows raw Lean for editing. This fits "magic inline" well and keeps the `.lean` file as the source of truth.
+- **Custom editor** (CustomTextEditorProvider, a webview over the `.lean` file): full control with KaTeX/MathJax/MathLive for real 2-D maths and WA-style input. Downside: you lose the native editor, so diagnostics, hovers, the infoview link and the ✓ gutter would have to be rebuilt by talking to the Lean language server directly. *(Refined in round 3: perhaps only redrawn, not rebuilt. See Option B below.)*
+- **Infoview:** a webview owned by the vscode-lean4 extension. It can't be subclassed, but it can be extended via **ProofWidgets** (Lean-side widgets) or replaced by our own panel using the same LSP. Goals there come from Lean's pretty-printer with structure attached, so rendering goals as proper maths is very feasible.
+- WA-style entry options:
+  - An input box (pop-up or side panel) using MathLive that inserts the generated Lean text.
+  - "Type-ahead" conversion in the normal editor (e.g. typing `4n` auto-expands to `4 * n`).
+  - Full WYSIWYG inside the custom editor.
+- Working hypothesis (to discuss): a **layered approach**.
+  - (1) Inline decoration rendering in the normal editor: good-enough 1-D maths.
+  - (2) A side panel or infoview widget with full 2-D maths for the current line or goal.
+  - (3) A WA-style input box that emits Lean.
+  - Later, maybe a full custom editor if (1)–(3) aren't magic enough.
+
+## Decisions / answers (2026-12-14, round 3)
+- **WA-style entry is essential**, including stacked fractions. Entry must be converted to Lean with the right brackets. "Enter as Lean, render as WA" is **not** enough.
+- So inline 1-D decorations plus raw Lean on the cursor line is not sufficient on its own.
+- **Brackets: keep them as written** (faithful to the source). **Provisional:** this is the user's instinct, but it is open to review if a good reason comes up.
+  - **User's reason:** `rw` needs an exact match for the term it rewrites, and brackets help with this. Example from 1.3: `(a * d) * f - d * b * e` followed by `rw [h1]` where `h1 : a * d = b * c`. The brackets show the subterm `rw` will match.
+  - **Technical nuance (mine):** `rw` matches the parsed term, not the text. Brackets that don't change the parse (e.g. `(a * d) * f` is identical to `a * d * f`, since `*` groups left) make no difference to `rw`. Brackets that do change the parse, like `a * (d * f)`, obviously must be kept. So the real value of "redundant" brackets is **showing the reader the structure `rw` sees**, which the source text otherwise hides. That still supports keeping them.
+  - **Idea it suggests:** the tool could help with `rw` directly, e.g. show the hidden grouping on demand (hover to highlight subterms), or highlight what a `rw [h]` will match. Then visible brackets matter less. Park this as a possible feature.
+- Dimming tactic text should be a **config option**, not a fixed choice.
+- **Host preference:** a VS Code extension ("plugin" is the right idea; VS Code calls them extensions), since most Lean users use VS Code. If that has to be a full custom editor (rebuilding squiggles, ✓ marks etc.), the user is willing to explore it.
+- The user is also **open to a standalone app** if it's easier, at least for prototyping. Concern: losing the Lean/Mathlib integration VS Code provides.
+- **Requirement:** Claude must still be able to work with it naturally, as it does now in VS Code.
+
+## Host options analysis (round 3)
+Facts relevant to the choice:
+- Lean's integration isn't VS Code magic. It's the **Lean language server** (`lake serve`), which speaks LSP plus Lean-specific extensions (file progress, goals, RPC for interactive goals and widgets). Any program can talk to it.
+- The **infoview** is published as a reusable npm package (`@leanprover/infoview`). **lean4web** (the official web Lean editor, live.lean-lang.org) uses Monaco + the Lean server + that infoview outside VS Code. That's a precedent for a standalone Lean editor.
+- **MathLive** (the WA/Desmos-style input component) can output LaTeX and **MathJSON**, a structured tree we can convert to Lean text.
+- The **CodeMirror 6** editor component can replace text ranges with real DOM widgets inline, with variable line heights. That means true 2-D maths, and even inline MathLive fields, inside the editor. VS Code's native editor can't do this. Monaco (VS Code's editor component) is much more limited here.
+
+Option A: **VS Code extension, companion panel.**
+- Keep the normal text editor, so all Lean features (squiggles, ✓, infoview) still work.
+- Inline 1-D decorations for reading.
+- A docked MathLive panel shows the expression at the cursor in full 2-D. You edit it WA-style, and it writes Lean text back to the file.
+- Cheapest. Entry is WA-style but not physically inline.
+
+Option B: **VS Code extension, custom editor** (a webview over the `.lean` file).
+- Full inline 2-D rendering and editing (we could use CodeMirror 6 + MathLive inside the webview).
+- Open question: the underlying TextDocument still exists, so the Lean extension may still elaborate it, and diagnostics may be readable via the VS Code API. That would mean we wouldn't rebuild everything, just redraw squiggles and ✓ ourselves.
+- The infoview tracks the active *text* editor, so it probably won't follow our cursor. We'd need our own goal display or a workaround. **Needs a small experiment to confirm.**
+
+Option C: **Standalone app** (web or desktop, e.g. Electron/Tauri) with CodeMirror 6 + MathLive + `lake serve` + the `@leanprover/infoview` package.
+- Most freedom, and the most "magic" inline experience.
+- We'd have to build file/project handling, the LSP client wiring, toolchain setup and so on. There's precedent, but it's more work.
+- Claude: Claude Code works on files on disk, so it still works with any editor (in a terminal). We'd lose the VS Code integration (selection and open-file awareness, diff view). That could be partly restored later (e.g. an embedded terminal or an Agent SDK chat panel), but it's extra work.
+
+Common core (needed whatever the host): **expression ⇄ Lean conversion**.
+- Lean text → expression tree → rendered maths (LaTeX/MathLive).
+- MathLive/MathJSON → Lean text with correct brackets and explicit `*`, `^`, `/`.
+- Bracket-preserving: what the user wrote should round-trip.
+- Ambiguity rules (implicit multiplication vs function application, etc.).
+- This is the novel and hardest part, and it doesn't depend on the host.
+
+My recommendation (round 3):
+1. Prototype the conversion core first, as a simple **standalone web-page "playground"**. Type WA-style and see the Lean output; paste Lean and see the rendering. No Lean server is needed. It's quick, and it de-risks the hard part. Test it against the user's Mechanics of Proof examples.
+2. Run a small spike on Option B (does a custom editor still get Lean diagnostics and goals?) to choose between B and C.
+3. Option A is a fallback if B proves awkward.
+
+## Decisions / answers (session 2, 2026-12-14, round 4)
+- **Order agreed:** playground first → Option B spike → choose a host (A as fallback).
+- **New idea from the user: link the playground to a `.lean` file.** Edits in the playground write to the file. The same file is open in VS Code, so the effect shows there (squiggles, goals, ✓). I hadn't planned this; my original playground had no file I/O.
+  - My thoughts:
+    - Feasible. VS Code reloads a file changed on disk if it has no unsaved edits, and the Lean extension then re-elaborates it.
+    - A plain web page can write files via the File System Access API (Chrome/Edge only) but can't watch for outside changes. A tiny local server (Node/Vite) can do both: write the file and watch it, so VS Code edits flow back too.
+    - Risks: both sides editing at once (conflicts, "file changed on disk" prompts in VS Code); save → reload → elaborate latency.
+    - Nice side effect: this is effectively a cheap Option C prototype that keeps VS Code alongside, and Claude works on the same file on disk.
+    - It changes the playground's scope from "one expression box" to "the whole file, with maths rendered", i.e. CodeMirror 6 + maths widgets. That's more work, but it's the work Option B/C would need anyway.
+- **Input rules: ideas, not firm decisions** (the user expects them to change):
+  1. Implicit multiplication: number + letter (`4n`, `3ab`) means multiplication. Letter + letter (`ab`) is split into a·b only when each letter is a variable in scope. Names containing digits (`h1`) are never split.
+  2. Functions are written **Lean-style, with a space**: `f x`, `f (x + 1)`. So a name followed by brackets, e.g. `a(b+c)`, means multiplication unless the name is a known function. (Without a Lean server, "known function" has to come from the syntax, e.g. binders like `f : ℝ → ℝ`, plus a list of common Mathlib functions.)
+  3. Symbols: support both WA-style shortcuts (`<=`, `!=`) and Lean's backslash abbreviations (`\le`, `\R`).
+  4. Fallback: auto-detect. Valid Lean passes through unchanged, and WA shorthand gets expanded.
+  5. Editor feel copies WA/MathLive: `/` makes a stacked fraction, `^` enters an exponent, → or Tab leaves it. Expect to revisit.
+
+## Where we left off
+- Session 2 (2026-12-14) in progress. Still in the discussion phase. No code yet.
+- The user agreed: the playground shows the whole file and syncs two-way with the `.lean` file. The playground's scope is settled.
+- **Plan drafted: `_notes/playground-plan.md` (v1), awaiting the user's review.** Still no code until the user gives the go-ahead.
+- **End of session 2:** the user is creating a **GitHub repo** for the project and will resume once it exists.
+- **Next steps when resuming:**
+  1. Find out the repo URL. Connect `D:\code\LeanEditor` to it (clone or `git remote add`, whichever fits how the user created it). Check whether `_notes/` should be committed; probably yes.
+  2. Ask for the two outstanding OKs: copying the scratchpad files into `test/fixtures/`, and the M0 git setup (now: link to the GitHub repo instead of a bare `git init`).
+  3. The user reviews the plan. Then wait for the explicit go-ahead before writing any code.
+
+## Open questions (current)
+Direction / plan:
+- Playground + file link: whole file (CodeMirror with maths widgets) or one expression at a time? One-way (playground → file) or two-way sync? Who wins when both sides edit?
+- Host choice is still open (A / B / C). It depends on the spike, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
+- How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)?
+
+Input behaviour (next topic):
+- Typing `4n`: should it mean `4 * n`? What about multi-letter names like `ab` (a·b, or a variable called `ab`)? Lean has names like `h1`, `hb`.
+- `f(x)` and `2(x+1)`: when is it function application and when is it multiplication?
+- How to type ≤ ≥ ≠, ℝ ℤ ℚ, √, | |: WA-style shortcuts, Lean's `\le` abbreviations, or both?
+- Exactly how does WA's editor behave? (`/` starts a stacked fraction, `^` enters the exponent, arrow keys to leave, etc.) The user likes it, so we should copy its feel. It's worth looking at it together.
+- Fractions/division: `a/b` → `a / b`. Brackets must be added automatically for compound numerators and denominators, e.g. stacked (3w+1)/3 → `(3 * w + 1) / 3`.
+- Fallback: the user can type plain Lean/Mathlib syntax when WA style is ambiguous. How is that switched (a mode, or auto-detected)?
+- Where does entry happen? Whole lines, single expressions only (the parts between `:` / `=` / `:=`), or anywhere?
+
+Rendering:
+- Notation preferences: · vs × for number·number; juxtaposition for number·variable and variable·variable?
+- Render ASCII `<=` / `>=` as ≤ / ≥? (Probably yes.)
+- Dimming tactic text (`:= by ring`, `rel [h1]`): config option. Default still to decide.
+- How to show hypothesis names, lemma names, `_` in calc, and type annotations (`{a b : ℝ}`).
+- Division semantics: on ℤ/ℕ, `/` is floor division. Should rendering flag this, e.g. avoid a stacked fraction or use ⌊ ⌋?
+- Coercions (`↑n`, `(n : ℝ)`): how should they show?
+
+Technical unknowns (to check by experiment later):
+- Option B: does a CustomTextEditorProvider document still get elaborated by vscode-lean4? Are its diagnostics available via `vscode.languages.getDiagnostics`? Can goals be got for our cursor position?
+- Can MathLive be styled and configured to feel close enough to WA's editor?
+- Syntactic parsing of Lean expression text vs using Lean's own parser/elaborator info (both for rendering and for preserving the user's brackets).
+
+Resolved (kept for history):
+- ~~Live preview acceptable?~~ Not enough on its own: WA-style entry is essential (round 3).
+- ~~Inline 2-D importance?~~ Entry must support stacked fractions etc. (round 3).
+- ~~Normalise brackets?~~ Keep as written (round 3). *Provisional: reasons and caveats under the round 3 decisions.*
+
+## Discussion log
+- 2026-12-14: Kickoff.
+- 2026-12-14: User explained the motivation: Lean expressions are hard to read; wants WA-style math entry and display. Example `n ^ 2 + 4 = 4 * n` vs WA's n²+4=4n.
+- 2026-12-14: Round 2. User wants entry and display, ideally inline in VS Code, covering the whole proof, with the focus on expressions rather than layout. Reviewed the user's scratchpad code (see observations). Discussed what VS Code can and can't do inline.
+- 2026-12-14: Round 3. WA-style entry is essential; keep brackets as written; dimming is a config option. Discussed host options A/B/C and recommended prototyping the conversion core first.
+- 2026-12-14: The user explained the reason for keeping brackets (helps `rw` matching) and marked the decision provisional. I added the nuance that only parse-changing brackets affect `rw`, plus a parked feature idea: show the grouping or `rw` matches.
+- 2026-12-14: Session paused by the user, to resume later. Notes tidied and the open questions consolidated.
+- 2026-12-14: Session 2. The user agreed the order and proposed linking the playground to a `.lean` file so VS Code shows the effect. Input rules 1–5 accepted as provisional ideas; functions are Lean-style `f x`.
+- 2026-12-14: The user agreed to whole-file, two-way sync. The playground was judged settled, and the user asked for a plan → `playground-plan.md`.
+- 2026-12-14: The user asked whether hypothesis names (`hx`) could be confused with `h * x`. Answer: names sit outside maths ranges (checked in the scratchpad). Inside maths, multi-letter names render upright as one unit. Added to the plan (§6, §7).
+- 2026-12-14: Session 2 ended. The user is creating a GitHub repo and will resume after.
