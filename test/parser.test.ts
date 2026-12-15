@@ -76,6 +76,8 @@ describe('toLatex', () => {
     ['x * (y + 1)', 'x \\left(y + 1\\right)'],
     ['4 * 3 ^ 2', '4 \\cdot 3^{2}'],
     ['x * 3', 'x \\cdot 3'],
+    ['t * t', 't \\cdot t'],
+    ['3 * n ^ 2 * n ^ 3 * m', '3 n^{2} \\cdot n^{3} m'],
     ['2 * -1', '2 \\cdot \\left(-1\\right)'],
     ['a <= b', 'a \\le b'],
     ['a ≠ 0', 'a \\ne 0'],

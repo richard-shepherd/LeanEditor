@@ -106,7 +106,7 @@ Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus
 - `a / b` → a stacked fraction. (Floor division on ℤ/ℕ: no special handling yet. Noted as a later question.)
 - Multiplication:
   - Juxtaposition for number·letter, letter·letter, and anything·bracket: 3ab, x(x² − 8x + 2).
-  - A middle dot for number·number and before a negative: 4·3, 2·(−1).
+  - A middle dot for number·number, before a negative, and between powers of the same variable: 4·3, 2·(−1), t·t.
 - `-` → a proper minus sign −. `<=` / `>=` → ≤ / ≥.
 - Variables in italics, numbers upright (MathLive's default).
 - **Multi-letter names inside maths** (a variable `hx`, or a function `sqrt`) are drawn as one visual unit (default: upright, like sin or log). That way they can't be misread as h·x, which is drawn as italic hx. The text is never affected: the tree knows it's one name, so only the display could be ambiguous.
@@ -149,6 +149,7 @@ After the playground: run the **Option B spike** (does a VS Code custom editor s
 - **Range scanning is heuristic.** Unusual layouts (multi-line expressions, comments inside expressions) may be missed. Missed ranges just stay plain text, which is safe.
 - **Fighting VS Code:** frequent external writes while VS Code has unsaved changes cause "file changed" prompts. Mitigation: VS Code auto-save, plus the debounce.
 - **CodeMirror widgets of varying height** with MathLive inside: cursor movement into and out of widgets needs care. This is the biggest UI unknown, so tackle it early in M3.
+- **Long Lean lines (deferred):** line breaks are preserved between the maths and the Lean, so a generated line can exceed Mathlib's 100 characters. That's only a linter warning, but we want to follow the convention eventually. See the session 4 notes.
 - **Open (to settle during the build, not blocking):**
   - Showing floor division on ℤ/ℕ.
   - Coercions.

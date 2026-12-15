@@ -66,8 +66,16 @@ function needsDot(left: Expr, right: Expr): boolean {
     last.kind === 'app' || // f x · y, not f x y
     first.kind === 'app' ||
     isWord(last) || // hx · y, not hxy
-    isWord(first)
+    isWord(first) ||
+    isSameVariable(last, first) // t · t, not tt
   )
+}
+
+/** Whether both are powers of one variable, as in t * t or n * n ^ 3. */
+function isSameVariable(a: Expr, b: Expr): boolean {
+  const base = (e: Expr) => (e.kind === 'binary' && e.op === '^' ? e.left : e)
+  const [x, y] = [base(a), base(b)]
+  return x.kind === 'name' && y.kind === 'name' && x.text === y.text
 }
 
 const isWord = (e: Expr) => e.kind === 'name' && !isSingleLetter(e.text)

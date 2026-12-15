@@ -153,16 +153,18 @@ My recommendation (round 3):
 - Plan defaults accepted, with one change: **Esc cancels an edit** (Enter or clicking away commits it).
 - **Go-ahead given** to start the code, with M0 and M1.
 
+- **Term:** "MN" = maths notation, the WA-style form, as opposed to Lean notation.
+- **Repeated variables get a dot:** `t * t` is drawn t·t, `n * n ^ 3` as n·n³. Done.
+- **Entering the dot (my proposal, to confirm):** type `*`, which shows a dot at once. Typing `tt` also works when `t` is a variable in scope (input rule 1), and the dot appears when the edit is committed. The dot is only a display choice: every form of multiplication is saved as ` * `.
+- **`-1/3`** stays drawn with −1 in the numerator for now. May be reviewed.
+- **Line breaks: preserve them one-to-one between MN and Lean for now**, even if that gives Lean lines over 100 characters. **Return to this later**: ultimately the Lean we write should follow the conventions.
+  - The problem: MN is more compact than Lean, so a comfortable MN line can be more than 100 characters of Lean. Preserving line breaks can't solve that.
+  - Checked in the user's Mathlib (v4.37.0-rc2, `Mathlib/Tactic/Linter/Style.lean`): the `linter.style.longLine` linter warns above 100 characters. It's off by default, but it's in `mathlibStandardSet`, which the Scratchpad `lakefile.toml` turns on. So the user would see a warning, never an error. It skips import lines and lines containing URLs, and is silent while the command has errors.
+  - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
+
 ## Where we left off
-- **Session 4 (2026-12-15).** M0 and M1 are built. `npm start` shows every maths expression in the fixtures, as source and rendered (see `README.md`).
-- **Next steps:**
-  1. The user looks at the M1 demo page and answers the rendering questions below.
-  2. Then M2: the read-only whole-file view, with live reload. Needs the user's OK.
-- Rendering questions raised by M1:
-  - `t * t` is drawn as *tt* and `n * n` as *nn*. A dot (t·t) may read better when a variable is repeated.
-  - `-1/3 * x` is drawn with −1 in the numerator, because Lean reads it as `(-1)/3`. WA would put the minus in front of the fraction.
-  - Optional brackets in a numerator are kept, e.g. `((3 * b - 8) ^ 2) / 3`. Faithful, but heavier.
-  - Multi-line expressions (1.4.10) are drawn on one long line. M2 has to decide whether to keep the source's line breaks.
+- **Session 4 (2026-12-15).** M0 and M1 are built, and the user's answers on rendering are in. `npm start` shows every maths expression in the fixtures (see `README.md`).
+- **Next step:** M2, the read-only whole-file view with live reload, keeping the source's line breaks. Needs the user's OK.
 
 ## Open questions (current)
 Direction / plan:
@@ -171,6 +173,7 @@ Direction / plan:
 - How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)?
 
 Input behaviour (next topic):
+- **Long Lean lines (deferred):** how to keep the generated Lean within 100 characters (see session 4).
 - Typing `4n`: should it mean `4 * n`? What about multi-letter names like `ab` (a·b, or a variable called `ab`)? Lean has names like `h1`, `hb`.
 - `f(x)` and `2(x+1)`: when is it function application and when is it multiplication?
 - How to type ≤ ≥ ≠, ℝ ℤ ℚ, √, | |: WA-style shortcuts, Lean's `\le` abbreviations, or both?
@@ -212,3 +215,4 @@ Resolved (kept for history):
 - 2026-12-14: Git workflow agreed: Claude commits locally at sensible points and never pushes. The user reviews and pushes, and Claude reminds them at break points.
 - 2026-12-14: Added `CLAUDE.md` for the standing rules. The fixtures were copied to `test/fixtures/` (user's OK). Session 3 ended.
 - 2026-12-15: Session 4. Defaults accepted, Esc changed to cancel, go-ahead given. Built M0 (project setup, server) and M1 (conversion core, demo page).
+- 2026-12-15: The user answered the M1 questions: dot for repeated variables (done), leave `-1/3`, and preserve line breaks for now. The 100-character limit was confirmed and noted to return to.
