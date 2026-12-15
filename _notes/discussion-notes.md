@@ -167,7 +167,7 @@ My recommendation (round 3):
   - Click, or ←/→ from the text next to it, opens an expression. ←/→ past the end, Enter, Esc or clicking away closes it.
   - ↑/↓ goes to the next line's field if it's part of the same expression, or if the cursor is above or below it. Otherwise it goes to the text. Inside a fraction, ↑/↓ moves between top and bottom first.
   - Maths is a single colour while being edited, because MathLive draws the field itself.
-  - M3 steps: (1) cursor movement; (2) maths → Lean; (3) input rules; (4) raw Lean fallback; (5) tests, including a small browser test. **Check with the user after step 1.**
+  - M3 steps: (1) cursor movement; (2) maths → Lean; (3) input rules; (4) raw Lean fallback; (5) tests, including a small browser test. The user tried step 1 and is very happy with it.
 - **End of session 4 (2026-12-15).** M0, M1 and M2 are built, and the user is pleased with how it looks. `npm start -- <file>` shows a whole file with the maths drawn in place, and updates when the file is saved elsewhere.
 - **How M2 treats line breaks:** each source line of a multi-line expression is drawn separately, on its own line with its own indentation. If a break falls inside a fraction or an exponent, the whole expression stays as text. There are none in the fixtures.
 - **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
@@ -175,7 +175,7 @@ My recommendation (round 3):
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Get the user's feedback on M3 step 1, and the OK for step 2. In M3, edits stay in the browser. Saving to the file is M4.
+  2. Settle how to show the Lean version (see the open questions), and get the OK for M3 step 2. In M3, edits stay in the browser. Saving to the file is M4.
 - **Things to know for M3:**
   - Editing one line of a multi-line expression means that line may not be a complete expression (`2 * a ^ 4 +`, or just `(`), so it can't be parsed by itself. One approach: on commit, join the edited line with the rest of the expression and parse the whole.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). The LaTeX reader for input has to match this.
@@ -190,6 +190,8 @@ Direction:
 - How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? Trying M3 should help answer this.
 
 Input and editing (M3):
+- **Seeing the Lean version** (user's idea, session 5). Claude's suggestion: a hover tooltip with the source text now, then in step 2 a live preview of the generated Lean under the field being edited. Not decided yet.
+- Cursor movement needs refining later, especially when editing at the end of a line (user, session 5).
 - `tt` → `t * t`: yes for now, but the user isn't sure.
 - Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
@@ -242,3 +244,4 @@ Resolved (kept for history):
 - 2026-12-15: Session 4 ended. All notes were brought up to date. M3 is next, when the user is ready.
 - 2026-12-15: Session 5. The user asked for a summary of what each milestone involves as we reach it (added to `CLAUDE.md`). Summarised M3 and asked for the OK to start.
 - 2026-12-15: The user gave the OK for M3 step 1 only (cursor movement). Built, for the user to try before step 2.
+- 2026-12-15: The user tried M3 step 1 and likes it. Cursor refinements can wait. They asked about a way to see the Lean version of an expression; Claude suggested a tooltip now and a live preview in step 2.
