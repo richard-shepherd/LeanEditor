@@ -152,7 +152,6 @@ My recommendation (round 3):
 ## Decisions / answers (session 4, 2026-12-15)
 - Plan defaults accepted, with one change: **Esc cancels an edit** (Enter or clicking away commits it).
 - **Go-ahead given** to start the code, with M0 and M1.
-
 - **Term:** "MN" = maths notation, the WA-style form, as opposed to Lean notation.
 - **Repeated variables get a dot:** `t * t` is drawn t·t, `n * n ^ 3` as n·n³. Done.
 - **Entering the dot:** `*` shows a dot at once (**agreed**). Typing `tt` is read as `t * t` when `t` is a variable in scope (**yes for now, open to change**: the user isn't sure about it). The dot is only a display choice: every form of multiplication is saved as ` * `.
@@ -164,47 +163,57 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **Session 4 (2026-12-15).** M0, M1 and M2 are built. `npm start -- <file>` shows a whole file with the maths drawn in place, and updates when the file is saved elsewhere.
+- **End of session 4 (2026-12-15).** M0, M1 and M2 are built, and the user is pleased with how it looks. `npm start -- <file>` shows a whole file with the maths drawn in place, and updates when the file is saved elsewhere.
 - **How M2 treats line breaks:** each source line of a multi-line expression is drawn separately, on its own line with its own indentation. If a break falls inside a fraction or an exponent, the whole expression stays as text. There are none in the fixtures.
-- **User feedback on M2:** very encouraged. Asked for better line spacing and for colours. Both done.
+- **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
 - **Colours** follow the user's VS Code screenshot and are hard-coded for now, as `--lean-*` variables in `src/ui/style.css`: comments, keywords, tactics (same blue as keywords, as in VS Code), constants (numbers), variables and hypothesis names, and maths operators. Numbers and variables have the same colours inside MN. **Later:** make them configurable, or take them from the VS Code theme if hosted there.
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
-- **Next steps:**
-  1. M3, WA-style editing. Needs the user's OK. Start with the riskiest part: moving the cursor in and out of a MathLive field inside CodeMirror, including between the lines of a multi-line expression.
+- **Next steps when resuming:**
+  1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
+  2. Ask for the OK to start **M3, WA-style editing**. It was offered at the end of session 4, and the user chose to come back to it in a later session. In M3, edits stay in the browser. Saving to the file is M4.
+  3. Start M3 with the riskiest part: moving the cursor in and out of a MathLive field inside CodeMirror, including between the lines of a multi-line expression.
+- **Things to know for M3:**
+  - Editing one line of a multi-line expression means that line may not be a complete expression (`2 * a ^ 4 +`, or just `(`), so it can't be parsed by itself. One approach: on commit, join the edited line with the rest of the expression and parse the whole.
+  - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). The LaTeX reader for input has to match this.
+  - "Variables in scope" (input rule 1) isn't built. `src/core/highlight.ts` collects the declared names of each statement for colouring, which is a possible starting point.
+  - MathLive ignores `{}` for operator spacing, so a leading `+` or `-` gets an explicit space instead.
+- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. M3 may deserve a proper browser test.
 
 ## Open questions (current)
-Direction / plan:
-- Playground + file link: whole file (CodeMirror with maths widgets) or one expression at a time? One-way (playground → file) or two-way sync? Who wins when both sides edit?
-- Host choice is still open (A / B / C). It depends on the spike, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
-- How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)?
+Direction:
+- **Host choice** is still open (A / B / C). It depends on the Option B spike after the playground, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
+- How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? Trying M3 should help answer this.
 
-Input behaviour (next topic):
-- **Long Lean lines (deferred):** how to keep the generated Lean within 100 characters (see session 4).
-- Typing `4n`: should it mean `4 * n`? What about multi-letter names like `ab` (a·b, or a variable called `ab`)? Lean has names like `h1`, `hb`.
-- `f(x)` and `2(x+1)`: when is it function application and when is it multiplication?
-- How to type ≤ ≥ ≠, ℝ ℤ ℚ, √, | |: WA-style shortcuts, Lean's `\le` abbreviations, or both?
-- Exactly how does WA's editor behave? (`/` starts a stacked fraction, `^` enters the exponent, arrow keys to leave, etc.) The user likes it, so we should copy its feel. It's worth looking at it together.
-- Fractions/division: `a/b` → `a / b`. Brackets must be added automatically for compound numerators and denominators, e.g. stacked (3w+1)/3 → `(3 * w + 1) / 3`.
-- Fallback: the user can type plain Lean/Mathlib syntax when WA style is ambiguous. How is that switched (a mode, or auto-detected)?
-- Where does entry happen? Whole lines, single expressions only (the parts between `:` / `=` / `:=`), or anywhere?
+Input and editing (M3):
+- `tt` → `t * t`: yes for now, but the user isn't sure.
+- Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
+- How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
+- The other input rules (round 4, and §5.2 of the plan) are still provisional, to be tuned by trying them.
 
 Rendering:
-- Notation preferences: · vs × for number·number; juxtaposition for number·variable and variable·variable?
-- Render ASCII `<=` / `>=` as ≤ / ≥? (Probably yes.)
-- Dimming tactic text (`:= by ring`, `rel [h1]`): config option. Default still to decide.
-- How to show hypothesis names, lemma names, `_` in calc, and type annotations (`{a b : ℝ}`).
-- Division semantics: on ℤ/ℕ, `/` is floor division. Should rendering flag this, e.g. avoid a stacked fraction or use ⌊ ⌋?
-- Coercions (`↑n`, `(n : ℝ)`): how should they show?
+- `-1/3`: keep −1 in the numerator, or put the minus in front as WA does? Kept for now.
+- Should floor division on ℤ/ℕ be flagged? It's drawn as an ordinary fraction for now.
+- How should coercions (`↑n`, `(n : ℝ)`) be shown? They're left as text for now, like `|x|`, √, Σ, `∧` and `→`.
+- Optional brackets in a numerator are kept, e.g. `((3 * b - 8) ^ 2) / 3`. Too heavy?
 
-Technical unknowns (to check by experiment later):
-- Option B: does a CustomTextEditorProvider document still get elaborated by vscode-lean4? Are its diagnostics available via `vscode.languages.getDiagnostics`? Can goals be got for our cursor position?
-- Can MathLive be styled and configured to feel close enough to WA's editor?
-- Syntactic parsing of Lean expression text vs using Lean's own parser/elaborator info (both for rendering and for preserving the user's brackets).
+Deferred (come back to these):
+- **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
+- **Recognising tactics** without a fixed list (see "Colours" above).
+- **Configurable colours**, or taking them from the VS Code theme.
+- Dimming tactic text: a config option, off by default (M5).
+
+Technical unknowns (for the Option B spike):
+- Does a CustomTextEditorProvider document still get elaborated by vscode-lean4? Are its diagnostics available via `vscode.languages.getDiagnostics`? Can goals be got for our cursor position?
+- Our own syntactic parser vs using Lean's parser/elaborator info. Ours has been enough for every expression in the fixtures so far.
 
 Resolved (kept for history):
 - ~~Live preview acceptable?~~ Not enough on its own: WA-style entry is essential (round 3).
 - ~~Inline 2-D importance?~~ Entry must support stacked fractions etc. (round 3).
 - ~~Normalise brackets?~~ Keep as written (round 3). *Provisional: reasons and caveats under the round 3 decisions.*
+- ~~Whole file or one expression? One-way or two-way sync?~~ Whole file, two-way (session 2). Conflicts: see §4 of the plan.
+- ~~`4n`, `ab`, `f(x)`, symbols, plain-Lean fallback?~~ Covered by input rules 1–5 (round 4, provisional).
+- ~~· or ×? Juxtaposition? `<=` as ≤?~~ A dot for number·number, before a negative, and between repeated variables; otherwise juxtaposition. `<=` is drawn as ≤ (session 4).
+- ~~How to show names, `_` and types?~~ Names and types stay as coloured text. `_` is drawn as part of the calc step (session 4).
 
 ## Discussion log
 - 2026-12-14: Kickoff.
@@ -225,3 +234,4 @@ Resolved (kept for history):
 - 2026-12-15: The user gave the OK for M2, and it was built.
 - 2026-12-15: User feedback on M2. Evened out the line spacing and added colours.
 - 2026-12-15: The user agreed the dot and line-by-line editing for now, raised the fixed tactic list, and asked for left padding (done).
+- 2026-12-15: Session 4 ended. All notes were brought up to date. M3 is next, when the user is ready.

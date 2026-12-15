@@ -5,8 +5,8 @@ Start by reading `_notes/discussion-notes.md`, especially "Where we left off". T
 first build step is in `_notes/playground-plan.md`.
 
 ## Current phase
-- **Building the playground**, one milestone at a time (see the plan, §8). The user gave the
-  go-ahead for M0 and M1 on 2026-12-15. Check with the user before starting each later milestone.
+- **Building the playground**, one milestone at a time (see the plan, §8). M0 to M2
+  are built (2026-12-15) and M3 is next. Check with the user before starting each milestone.
 - Run `npm test` and `npm run typecheck` before committing code.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn: decisions, open
   questions, the log, and "Where we left off".

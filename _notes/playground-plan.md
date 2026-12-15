@@ -1,8 +1,8 @@
-# LeanEditor — Playground Plan (draft v1)
+# LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built.**
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is next.**
 
-Items marked **(default)** are my choices that we haven't discussed. They're easy to change.
+Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
 ## 1. Goal
 A local web app that opens a `.lean` file and shows it **with the maths drawn WA-style**: superscripts, juxtaposition, stacked fractions, ≤ ≥ ≠. Every maths expression can be **edited WA-style in place**. Edits are written back to the file as valid Lean text, so the same file open in VS Code shows the effect (squiggles, ✓ marks, goals). Edits made in VS Code flow back into the playground.
@@ -25,14 +25,14 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
                        write      │   ▼
                     ┌──── local Node server ────┐
                     │  read / write / watch     │
-                    │  WebSocket to the page    │
+                    │  events to the page       │
                     └───────────┬───────────────┘
                                 │
                       browser page (playground)
                       CodeMirror 6 + MathLive
                       + conversion core
 ```
-- **Server (default: Node + TypeScript, small):** serves the page. Reads the file, watches it (`fs.watch` or chokidar) and writes it. Sends the file contents over a WebSocket and receives edits back. It's given the file path on the command line, e.g. `npm start -- D:\path\to\File.lean`.
+- **Server (default: Node + TypeScript, small):** serves the page. Reads the file, watches it (`fs.watch`) and, from M4, writes it. Sends the file contents to the page as server-sent events, and from M4 receives edits as POST requests. It's given the file path on the command line, e.g. `npm start -- D:\path\to\File.lean`.
 - **Page (default: Vite + TypeScript):**
   - **CodeMirror 6** shows the whole file as text. Maths ranges are replaced by rendered widgets, which may be taller than a normal line, for stacked fractions.
   - **MathLive** renders those widgets and becomes the WA-style input field when you edit one.
@@ -41,7 +41,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 ## 4. Editing and sync behaviour
 - The file on disk is the **source of truth**. The playground never keeps a different format.
 - **Rendered by default.** Every recognised maths range is shown rendered.
-- **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was.
+- **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was. A multi-line expression is edited one line at a time (provisional), with an easy way to move between its lines.
 - **Plain-text escape hatch.** A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
 - **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
 - **Two-way sync:**
@@ -65,7 +65,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
   - Exponent box: x to the power k+1 → `x ^ (k + 1)`.
 - Spacing follows Mathlib style: `a * b`, `n ^ 2`, `-x`.
 - Input rules (provisional, discussion round 4):
-  1. Number + letters means multiplication: `4n` → `4 * n`, `3ab` → `3 * a * b`. Letter + letter is split only when each letter is a variable in scope. Names containing digits (`h1`) are never split.
+  1. Number + letters means multiplication: `4n` → `4 * n`, `3ab` → `3 * a * b`. Letter + letter (including `tt`, provisional) is split only when each letter is a variable in scope. Typing `*` shows a dot at once. Names containing digits (`h1`) are never split.
   2. Function application is Lean-style with a space: `f x`, `f (x + 1)`. A name followed by brackets, e.g. `a(b+c)`, means multiplication unless the name is a known function (from a binder like `f : ℝ → ℝ`, or a small built-in list).
   3. Symbols: WA shortcuts (`<=` `>=` `!=`) and Lean abbreviations (`\le`, `\R`, `\ne` …) both work.
   4. Valid Lean typed directly passes through unchanged.
