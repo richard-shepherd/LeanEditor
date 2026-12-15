@@ -8,6 +8,10 @@ export interface Piece {
   latex: string
   /** Where the whole expression starts. Pieces of the same expression share this. */
   expression: number
+  /** Why the expression isn't finished. Only for maths that was edited and then left like that. */
+  problem?: string
+  /** True if `latex` has no Lean version, so the text still holds what was there before. */
+  isOutdated?: boolean
 }
 
 /**

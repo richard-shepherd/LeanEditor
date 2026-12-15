@@ -1,0 +1,39 @@
+import { expect, test } from 'vitest'
+import { convertEdit } from '../src/editor/convertEdit.ts'
+import { findPieces } from '../src/editor/pieces.ts'
+
+/** Edits the piece whose source is `source`. */
+function edit(text: string, source: string, latex: string) {
+  const pieces = findPieces(text)
+  const piece = pieces.find((p) => text.slice(p.from, p.to) === source)!
+  return convertEdit(text, piece, pieces.findLast((p) => p.expression === piece.expression)!.to, latex)
+}
+
+const oneLine = 'example {a b : ℝ} (h : a*b <= 2) : a = 2 := by simp\n'
+const twoLines = 'example {a b : ℝ} : a = 2 +\n    b * 3 := by simp\n'
+
+test('puts the new Lean in place of the old', () => {
+  const result = edit(oneLine, 'a*b <= 2', '\\frac{a}{2}\\le2b')
+  expect(result).toEqual({ lean: 'a / 2 <= 2 * b', text: oneLine.replace('a*b <= 2', 'a / 2 <= 2 * b'), problem: null })
+})
+
+test("keeps the user's spacing if nothing else changed", () => {
+  expect(edit(oneLine, 'a*b <= 2', 'ab\\le2').text).toBe(oneLine)
+})
+
+test('a line only has to make sense with its neighbours', () => {
+  expect(edit(twoLines, 'a = 2 +', 'a=4+')).toMatchObject({ lean: 'a = 4 +', problem: null })
+  expect(edit(twoLines, 'a = 2 +', 'a=2\\cdot')).toMatchObject({ lean: 'a = 2 *', problem: null })
+  expect(edit(twoLines, 'b * 3', '\\frac{b}{3}-')).toMatchObject({ lean: 'b / 3 -', problem: expect.any(String) })
+})
+
+test('unfinished maths still gives Lean, with the problem', () => {
+  expect(edit(oneLine, 'a = 2', 'a=2+')).toMatchObject({ lean: 'a = 2 +', problem: 'unexpected end of expression' })
+  expect(edit(oneLine, 'a = 2', 'a')).toMatchObject({ lean: 'a', problem: 'not a complete statement' })
+  expect(edit(oneLine, 'a*b <= 2', 'a<2)')).toMatchObject({ lean: 'a < 2)', problem: 'unmatched bracket' })
+})
+
+test("maths with no Lean version doesn't change the text", () => {
+  expect(edit(oneLine, 'a = 2', 'a=\\frac{1}{}')).toEqual({ lean: null, text: oneLine, problem: 'empty box' })
+  expect(edit(oneLine, 'a = 2', '')).toMatchObject({ lean: null, text: oneLine, problem: 'nothing entered' })
+})

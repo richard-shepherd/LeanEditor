@@ -1,35 +1,57 @@
 /**
  * Draws the maths in place, and swaps a drawn piece for a MathLive field while it's being edited.
  *
- * Changes made in a field aren't kept yet: however it's left, the original comes back.
+ * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
+ * Maths that's left unfinished, such as `x +`, stays drawn and can be opened again.
  */
-import { EditorSelection, Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
-import { Decoration, EditorView, WidgetType, hoverTooltip, keymap, type DecorationSet } from '@codemirror/view'
+import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type Extension } from '@codemirror/state'
+import {
+  Decoration,
+  EditorView,
+  WidgetType,
+  hoverTooltip,
+  keymap,
+  showTooltip,
+  type DecorationSet,
+  type Tooltip,
+} from '@codemirror/view'
 import { MathfieldElement } from 'mathlive'
 import { highlight } from '../core/highlight.ts'
 import { renderMaths } from '../ui/maths.ts'
+import { convertEdit } from './convertEdit.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 
 // The fonts come from the page's stylesheet (see ui/maths.ts).
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
 
+/**
+ * What typing these characters gives. This replaces MathLive's own long list, in which `dx` and
+ * `in`, for example, turn into symbols.
+ */
+const SHORTCUTS = { '<=': '\\le', '>=': '\\ge', '!=': '\\ne', '*': '\\cdot' }
+
 const isTall = (latex: string) => latex.includes('\\frac')
 
 class DrawnMaths extends WidgetType {
   private readonly latex: string
+  private readonly isUnfinished: boolean
 
-  constructor(latex: string) {
+  constructor({ latex, problem }: Piece) {
     super()
     this.latex = latex
+    this.isUnfinished = problem !== undefined
   }
 
   override eq(other: DrawnMaths) {
-    return other.latex === this.latex
+    return other.latex === this.latex && other.isUnfinished === this.isUnfinished
   }
 
   override toDOM() {
-    const el = renderMaths(this.latex, 'span')
+    // MathLive leaves empty boxes invisible outside a field.
+    const visible = (this.latex || '\\placeholder{}').replaceAll('\\placeholder{}', '\\square ')
+    const el = renderMaths(visible, 'span')
+    el.classList.toggle('unfinished', this.isUnfinished)
     el.classList.toggle('tall', isTall(this.latex))
     return el
   }
@@ -63,48 +85,86 @@ class MathsField extends WidgetType {
 interface Editing {
   piece: Piece
   field: MathfieldElement
+  /** The Lean version of the field's contents, once they've been changed. */
+  preview?: Tooltip
 }
 
 interface Maths {
   pieces: Piece[]
+  /** The pieces of unfinished expressions. The text of these can't be parsed, or is out of date. */
+  unfinished: Piece[]
   editing: Editing | null
   decorations: DecorationSet
 }
 
 const setEditing = StateEffect.define<Editing | null>()
 
-const withDecorations = (pieces: Piece[], editing: Editing | null): Maths => ({
+/** Replaces what's known about an unfinished expression. No pieces means that it's now finished. */
+const setUnfinished = StateEffect.define<{ expression: number; pieces: Piece[] }>()
+
+/** The pieces found in the text, except where there's an unfinished expression. */
+function allPieces(text: string, unfinished: Piece[]): Piece[] {
+  const found = findPieces(text).filter((p) => !unfinished.some((u) => p.expression <= u.to && u.expression <= p.to))
+  return [...found, ...unfinished].sort((a, b) => a.from - b.from)
+}
+
+/** Follows unfinished expressions through a change, leaving out any that it alters. */
+function mapUnfinished(unfinished: Piece[], changes: ChangeSet): Piece[] {
+  const isAltered = (p: Piece) => {
+    const end = unfinished.findLast((u) => u.expression === p.expression)!.to
+    return changes.touchesRange(p.expression, end) !== false
+  }
+  return unfinished
+    .filter((p) => !isAltered(p))
+    .map((p) => ({
+      ...p,
+      from: changes.mapPos(p.from, 1),
+      to: changes.mapPos(p.to, -1),
+      expression: changes.mapPos(p.expression, 1),
+    }))
+}
+
+const withDecorations = (pieces: Piece[], unfinished: Piece[], editing: Editing | null): Maths => ({
   pieces,
+  unfinished,
   editing,
   decorations: Decoration.set(
     pieces.map((piece) =>
       Decoration.replace({
-        widget: piece === editing?.piece ? new MathsField(editing.field) : new DrawnMaths(piece.latex),
+        widget: piece === editing?.piece ? new MathsField(editing.field) : new DrawnMaths(piece),
       }).range(piece.from, piece.to),
     ),
   ),
 })
 
 const mathsState = StateField.define<Maths>({
-  create: (state) => withDecorations(findPieces(state.doc.toString()), null),
+  create: (state) => withDecorations(findPieces(state.doc.toString()), [], null),
   update(maths, tr) {
-    let { pieces, editing } = maths
-    if (tr.docChanged) {
-      pieces = findPieces(tr.newDoc.toString())
+    let { pieces, unfinished, editing } = maths
+    if (tr.docChanged) unfinished = mapUnfinished(unfinished, tr.changes)
+    for (const effect of tr.effects) {
+      if (!effect.is(setUnfinished)) continue
+      const { expression, pieces: replacements } = effect.value
+      unfinished = [...unfinished.filter((p) => p.expression !== expression), ...replacements]
+    }
+    if (tr.docChanged || unfinished !== maths.unfinished) {
+      pieces = allPieces(tr.newDoc.toString(), unfinished)
       if (editing) {
         // Carry on editing if the file changed elsewhere, but not if this piece changed.
         const from = tr.changes.mapPos(editing.piece.from, 1)
         const to = tr.changes.mapPos(editing.piece.to, -1)
         const { latex } = editing.piece
         const piece = pieces.find((p) => p.from === from && p.to === to && p.latex === latex)
-        editing = piece ? { ...editing, piece } : null
+        const { preview } = editing
+        editing = piece ? { ...editing, piece, ...(preview && { preview: { ...preview, pos: from } }) } : null
       }
     }
     for (const effect of tr.effects) if (effect.is(setEditing)) editing = effect.value
-    return pieces === maths.pieces && editing === maths.editing ? maths : withDecorations(pieces, editing)
+    return pieces === maths.pieces && editing === maths.editing ? maths : withDecorations(pieces, unfinished, editing)
   },
   provide: (field) => [
     EditorView.decorations.from(field, (maths) => maths.decorations),
+    showTooltip.from(field, (maths) => maths.editing?.preview ?? null),
     EditorView.atomicRanges.of((view) => view.state.field(field).decorations),
   ],
 })
@@ -112,6 +172,7 @@ const mathsState = StateField.define<Maths>({
 /** Where the cursor goes in a field when it opens. */
 type Entry = 'start' | 'end' | { x: number; y: number }
 
+/** Any field that's already open has to be dealt with first, using keepChanges. */
 function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   const field = createField(view, piece.latex)
   view.dispatch({
@@ -124,12 +185,91 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   // The rest needs the field to be on the page, which dispatch has just done. Focusing also draws
   // its contents, so that has to come before finding a position from coordinates.
   field.menuItems = []
+  field.inlineShortcuts = SHORTCUTS
   field.focus()
   // MathLive waits 60 ms before taking the keyboard focus. Keys pressed in that time would be lost.
   field.shadowRoot?.querySelector<HTMLElement>('[part=keyboard-sink]')?.focus({ preventScroll: true })
   if (entry === 'start') field.position = 0
   else if (entry === 'end') field.position = field.lastOffset
   else field.position = Math.max(0, field.getOffsetFromPoint(entry.x, entry.y))
+
+  // MathLive may write the same maths differently, so changes are judged against its own version.
+  originals.set(field, field.value)
+  if (piece.problem !== undefined) showPreview(view)
+}
+
+/** What each field held when it was opened. */
+const originals = new WeakMap<MathfieldElement, string>()
+
+const endOfExpression = (pieces: Piece[], { expression }: Piece) =>
+  pieces.findLast((p) => p.expression === expression)!.to
+
+/** Shows the Lean version of the field's contents underneath it. */
+function showPreview(view: EditorView) {
+  const { pieces, editing } = view.state.field(mathsState)
+  if (!editing) return
+  const { piece, field } = editing
+  const { lean, text, problem } = convertEdit(
+    view.state.doc.toString(),
+    piece,
+    endOfExpression(pieces, piece),
+    field.value,
+  )
+  const dom = document.createElement('div')
+  if (lean !== null) dom.append(drawSource(text, piece.from, piece.from + lean.length))
+  if (problem !== null) dom.append(drawProblem(problem))
+  // By default it would go under the line of text, and cover the bottom of a fraction.
+  const getCoords = () => field.getBoundingClientRect()
+  const preview = { pos: piece.from, create: () => ({ dom, getCoords, offset: { x: 0, y: 6 } }) }
+  view.dispatch({ effects: setEditing.of({ ...editing, preview }) })
+}
+
+function drawProblem(problem: string): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'unfinished-note'
+  el.textContent = `Unfinished: ${problem}`
+  return el
+}
+
+/**
+ * Closes the open field, if there is one, and puts the Lean version of its contents in the text.
+ * Returns the change to the text, for updating positions from before it.
+ */
+function keepChanges(view: EditorView): ChangeSet {
+  const { pieces, editing } = view.state.field(mathsState)
+  const none = view.state.changes()
+  if (!editing) return none
+  const { piece, field } = editing
+  const latex = field.value
+  if (latex === originals.get(field)) {
+    view.dispatch({ effects: setEditing.of(null) })
+    return none
+  }
+
+  const end = endOfExpression(pieces, piece)
+  const { lean, problem } = convertEdit(view.state.doc.toString(), piece, end, latex)
+  const changes =
+    lean === null || lean === view.state.sliceDoc(piece.from, piece.to)
+      ? none
+      : view.state.changes({ from: piece.from, to: piece.to, insert: lean })
+  const isFinished = problem === null && !pieces.some((p) => p !== piece && p.expression === piece.expression && p.isOutdated)
+  const unfinished = pieces
+    .filter((p) => p.expression === piece.expression)
+    .map((p) => ({
+      ...p,
+      ...(p === piece && { latex, isOutdated: lean === null }),
+      from: changes.mapPos(p.from, -1),
+      to: changes.mapPos(p.to, 1),
+      problem: problem ?? p.problem ?? 'another line has a problem',
+    }))
+  view.dispatch({
+    changes,
+    effects: [
+      setEditing.of(null),
+      setUnfinished.of({ expression: piece.expression, pieces: isFinished ? [] : unfinished }),
+    ],
+  })
+  return changes
 }
 
 function createField(view: EditorView, latex: string): MathfieldElement {
@@ -151,10 +291,17 @@ function createField(view: EditorView, latex: string): MathfieldElement {
       event.preventDefault()
       event.stopPropagation()
       const current = editing()
-      if (current) stopEditing(view, current.piece.to)
+      if (!current) return
+      const { to } = current.piece
+      stopEditing(view, event.key === 'Enter' ? keepChanges(view).mapPos(to, 1) : to)
     },
     { capture: true },
   )
+
+  field.addEventListener('input', () => {
+    field.classList.toggle('tall', isTall(field.value))
+    if (editing()) showPreview(view)
+  })
 
   field.addEventListener('move-out', (event) => {
     event.preventDefault()
@@ -163,13 +310,14 @@ function createField(view: EditorView, latex: string): MathfieldElement {
     queueMicrotask(() => {
       const current = editing()
       if (!current) return
-      const { piece } = current
-      if (direction === 'forward') stopEditing(view, piece.to)
-      else if (direction === 'backward') stopEditing(view, piece.from)
+      const { from, to, expression } = current.piece
+      const x = caretX(field)
+      const newTo = keepChanges(view).mapPos(to, 1)
+      if (direction === 'forward') stopEditing(view, newTo)
+      else if (direction === 'backward') stopEditing(view, from)
       else {
         const step = direction === 'upward' ? -1 : 1
-        const edge = step < 0 ? piece.from : piece.to
-        if (!moveToLine(view, piece.from, step, caretX(field), piece.expression)) stopEditing(view, edge)
+        if (!moveToLine(view, from, step, x, expression)) stopEditing(view, step < 0 ? from : newTo)
       }
     })
   })
@@ -179,13 +327,13 @@ function createField(view: EditorView, latex: string): MathfieldElement {
     queueMicrotask(() => {
       // Switching to another window isn't leaving the field.
       if (!document.hasFocus() || document.activeElement === field || !editing()) return
-      view.dispatch({ effects: setEditing.of(null) })
+      keepChanges(view)
     }),
   )
   return field
 }
 
-/** Puts the drawn maths back, and the cursor in the text at `pos`. */
+/** Puts the drawn maths back, dropping any changes that haven't been kept, and the cursor in the text at `pos`. */
 function stopEditing(view: EditorView, pos: number, goalColumn?: number) {
   view.dispatch({
     effects: setEditing.of(null),
@@ -267,7 +415,9 @@ const openOnClick = EditorView.domEventHandlers({
     if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false
     const drawn = (event.target as Element).closest('.maths')
     if (!drawn) return false
-    const pos = view.posAtDOM(drawn)
+    const oldPos = view.posAtDOM(drawn)
+    if (!view.state.field(mathsState).pieces.some((p) => p.from === oldPos)) return false
+    const pos = keepChanges(view).mapPos(oldPos, 1)
     const piece = view.state.field(mathsState).pieces.find((p) => p.from === pos)
     if (!piece) return false
     event.preventDefault()
@@ -282,12 +432,17 @@ const leanTooltip = hoverTooltip(
     const { pieces, editing } = view.state.field(mathsState)
     const piece = pieces.find((p) => p.from === pos)
     if (!piece || editing) return null
-    const end = pieces.findLast((p) => p.expression === piece.expression)!.to
+    const end = endOfExpression(pieces, piece)
     return {
       pos: piece.from,
       end: piece.to,
       above: true,
-      create: () => ({ dom: drawSource(view.state.doc.toString(), piece.expression, end) }),
+      create: () => {
+        const dom = document.createElement('div')
+        dom.append(drawSource(view.state.doc.toString(), piece.expression, end))
+        if (piece.problem !== undefined) dom.append(drawProblem(piece.problem))
+        return { dom }
+      },
     }
   },
   { hideOnChange: true },

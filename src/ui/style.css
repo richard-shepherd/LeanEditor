@@ -228,3 +228,13 @@ button[aria-pressed='true'] {
   white-space: pre;
   color: var(--lean-maths);
 }
+
+/* Maths that was left unfinished, such as `x +`. */
+#editor .maths.unfinished {
+  border-bottom: 2px dotted light-dark(#b91c1c, #fca5a5);
+}
+
+.unfinished-note {
+  font-size: 0.85rem;
+  color: light-dark(#b91c1c, #fca5a5);
+}

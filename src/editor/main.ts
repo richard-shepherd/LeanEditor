@@ -1,4 +1,4 @@
-/** The whole-file view: Lean source with the maths drawn in place. Maths can be opened for editing, but changes aren't kept yet. */
+/** The whole-file view: Lean source with the maths drawn in place. The maths can be edited, but changes aren't saved to the file yet. */
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { startFilePicker, type SourceFile } from '../ui/files.ts'
