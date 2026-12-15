@@ -204,6 +204,8 @@ Input and editing (M3):
 - **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). The user says it's great. While a field is open, a live preview of the generated Lean shows under it instead (built in step 2).
 - Cursor movement needs refining later, especially when editing at the end of a line (user, session 5).
 - `tt` → `t * t`: yes for now, but the user isn't sure.
+- **Entering multi-line maths** (user asked, session 6): not in any step yet. Existing lines can be edited, but lines can't be added, split, joined or removed, and nor can calc steps. Claude suggested a new M3 step after the input rules: a key to split the line at the cursor, Backspace at the start of a line to join it to the one above, and maybe a key for a new calc step. Awaiting the user's view, including which key (Enter currently leaves the field).
+- Editing text outside the maths (tactics, names) is in §4 of the plan, but no milestone covers it.
 - Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
 - The other input rules (round 4, and §5.2 of the plan) are still provisional, to be tuned by trying them.
@@ -261,3 +263,4 @@ Resolved (kept for history):
 - 2026-12-15: Summarised M3 step 2 for the user. Session 5 ended before they answered. Notes brought up to date.
 - **2026-12-15 (session 6):** The user said the hover tooltip is great, and that a field left with `x +` should be kept, since the line may continue below. Built M3 step 2 on that basis. Checked by driving Edge, including all 553 fixture lines through a real MathLive field.
 - 2026-12-15: The user tried step 2 and likes the preview. At their request, it now shows as soon as an expression is opened, and undo was added.
+- 2026-12-15: Summarised M3 step 3 (input rules) and asked for the OK, and whether undeclared letters such as `xy` should be one name (suggested: yes). The user asked about multi-line input, which wasn't planned.
