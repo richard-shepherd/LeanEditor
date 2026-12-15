@@ -163,14 +163,15 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **Session 6 (2026-12-15). M3 step 2 is built: maths → Lean.** Edits are kept in the browser, and not saved to the file until M4. **Waiting for the user to try it.**
+- **Session 6 (2026-12-15). M3 step 2 is built: maths → Lean.** Edits are kept in the browser, and not saved to the file until M4.
   - `src/core/fromLatex.ts` converts one line of LaTeX straight to Lean text, without building a tree, so part-lines like `a +` work. `src/editor/convertEdit.ts` puts it in the text and checks the whole expression.
   - Enter, clicking away or arrowing out keeps the change. Esc cancels. If nothing changed, the text isn't touched.
-  - A preview of the edited line's Lean appears under the field after the first change.
+  - A preview of the line's Lean shows under the field the whole time it's open (user's request; at first it waited for a change). The user finds it very good.
+  - **Undo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z to redo. Inside a field it undoes typing in that field first, then earlier edits. Changes loaded from disk are undo steps too, so edits they replaced can be brought back. M4 has to decide whether undoing one of those should write to the file.
   - **Unfinished maths is kept (user's decision):** a line ending in `+` may continue on the next line. If the whole expression doesn't parse, the text still gets what was typed. It stays drawn with a dotted red underline, and can be opened again. Hovering over it gives the reason.
   - If there's no Lean version at all (an empty box, √), the text keeps the old Lean, and the new maths is only remembered by the page.
   - MathLive's own shortcuts are replaced by `<=`, `>=`, `!=` and `*`, since theirs turn `dx` or `in` into symbols. More belong in step 3.
-  - **Limits for now:** no undo after leaving a field (refresh the page to get the file's version back). Any change to the file on disk replaces all edits made in the page. An emptied line counts as unfinished, not deleted. `2 * -1` becomes `2 * (-1)` if its line is edited. `x` next to a fraction gives `x * (a / b)`, which is then drawn with brackets.
+  - **Limits for now:** any change to the file on disk replaces all edits made in the page. An emptied line counts as unfinished, not deleted. `2 * -1` becomes `2 * (-1)` if its line is edited. `x` next to a fraction gives `x * (a / b)`, which is then drawn with brackets.
 - **End of session 5 (2026-12-15). M3 step 1 is built** (moving in and out of maths fields), plus a hover tooltip showing the Lean source. The user is very happy with both. The code is in `src/editor/maths.ts` and `pieces.ts`.
   - Click, or ←/→ from the text next to it, opens an expression. ←/→ past the end, Enter, Esc or clicking away closes it.
   - ↑/↓ goes to the next line's field if it's part of the same expression, or if the cursor is above or below it. Otherwise it goes to the text. Inside a fraction, ↑/↓ moves between top and bottom first.
@@ -183,10 +184,10 @@ My recommendation (round 3):
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Get feedback on M3 step 2.
+  2. Ask for any more feedback on M3 step 2.
   3. Summarise **M3 step 3, input rules** (§5.2 of the plan), and get the OK. Adjacent letters are always multiplied until then, and a function can't be typed: the space in `f x` survives from the source, but the space bar does nothing.
 - **Things to know for M3:**
-  - The editor is still read-only (`EditorState.readOnly` in `src/editor/main.ts`), so text outside the maths can't be edited. That flag doesn't block changes made by our own code.
+  - Text outside the maths can't be edited yet: `noTyping` in `src/editor/main.ts` blocks it. It isn't `readOnly`, because that turns off undo.
   - Changes to the page only need a browser refresh. Changes in `server/` need `npm start` again: tell the user when that happens.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). `fromLatex.ts` has to match this, and a test checks it on every line of the fixtures.
   - "Variables in scope" (input rule 1) isn't built. `src/core/highlight.ts` collects the declared names of each statement for colouring, which is a possible starting point.
@@ -202,7 +203,6 @@ Direction:
 Input and editing (M3):
 - **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). The user says it's great. While a field is open, a live preview of the generated Lean shows under it instead (built in step 2).
 - Cursor movement needs refining later, especially when editing at the end of a line (user, session 5).
-- Should there be undo (Ctrl+Z) for edits that have been kept? Suggested for M4 at the latest.
 - `tt` → `t * t`: yes for now, but the user isn't sure.
 - Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
@@ -217,6 +217,7 @@ Rendering:
 Deferred (come back to these):
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
+- **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
 - **Configurable colours**, or taking them from the VS Code theme.
 - Dimming tactic text: a config option, off by default (M5).
 
@@ -259,3 +260,4 @@ Resolved (kept for history):
 - 2026-12-15: Added the hover tooltip showing the Lean source, with the user's OK.
 - 2026-12-15: Summarised M3 step 2 for the user. Session 5 ended before they answered. Notes brought up to date.
 - **2026-12-15 (session 6):** The user said the hover tooltip is great, and that a field left with `x +` should be kept, since the line may continue below. Built M3 step 2 on that basis. Checked by driving Edge, including all 553 fixture lines through a real MathLive field.
+- 2026-12-15: The user tried step 2 and likes the preview. At their request, it now shows as soon as an expression is opened, and undo was added.

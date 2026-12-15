@@ -4,6 +4,7 @@
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Maths that's left unfinished, such as `x +`, stays drawn and can be opened again.
  */
+import { history, invertedEffects, isolateHistory, redo, undo } from '@codemirror/commands'
 import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type Extension } from '@codemirror/state'
 import {
   Decoration,
@@ -85,7 +86,7 @@ class MathsField extends WidgetType {
 interface Editing {
   piece: Piece
   field: MathfieldElement
-  /** The Lean version of the field's contents, once they've been changed. */
+  /** The Lean version of the field's contents. */
   preview?: Tooltip
 }
 
@@ -99,8 +100,8 @@ interface Maths {
 
 const setEditing = StateEffect.define<Editing | null>()
 
-/** Replaces what's known about an unfinished expression. No pieces means that it's now finished. */
-const setUnfinished = StateEffect.define<{ expression: number; pieces: Piece[] }>()
+/** Replaces the whole list of unfinished pieces. Positions are those after the change it comes with. */
+const setUnfinished = StateEffect.define<Piece[]>()
 
 /** The pieces found in the text, except where there's an unfinished expression. */
 function allPieces(text: string, unfinished: Piece[]): Piece[] {
@@ -142,11 +143,7 @@ const mathsState = StateField.define<Maths>({
   update(maths, tr) {
     let { pieces, unfinished, editing } = maths
     if (tr.docChanged) unfinished = mapUnfinished(unfinished, tr.changes)
-    for (const effect of tr.effects) {
-      if (!effect.is(setUnfinished)) continue
-      const { expression, pieces: replacements } = effect.value
-      unfinished = [...unfinished.filter((p) => p.expression !== expression), ...replacements]
-    }
+    for (const effect of tr.effects) if (effect.is(setUnfinished)) unfinished = effect.value
     if (tr.docChanged || unfinished !== maths.unfinished) {
       pieces = allPieces(tr.newDoc.toString(), unfinished)
       if (editing) {
@@ -195,7 +192,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
 
   // MathLive may write the same maths differently, so changes are judged against its own version.
   originals.set(field, field.value)
-  if (piece.problem !== undefined) showPreview(view)
+  showPreview(view)
 }
 
 /** What each field held when it was opened. */
@@ -209,12 +206,12 @@ function showPreview(view: EditorView) {
   const { pieces, editing } = view.state.field(mathsState)
   if (!editing) return
   const { piece, field } = editing
-  const { lean, text, problem } = convertEdit(
-    view.state.doc.toString(),
-    piece,
-    endOfExpression(pieces, piece),
-    field.value,
-  )
+  const doc = view.state.doc.toString()
+  // Maths that hasn't been changed shows the Lean exactly as it is in the text.
+  const isUntouched = field.value === originals.get(field) && piece.problem === undefined
+  const { lean, text, problem } = isUntouched
+    ? { lean: doc.slice(piece.from, piece.to), text: doc, problem: null }
+    : convertEdit(doc, piece, endOfExpression(pieces, piece), field.value)
   const dom = document.createElement('div')
   if (lean !== null) dom.append(drawSource(text, piece.from, piece.from + lean.length))
   if (problem !== null) dom.append(drawProblem(problem))
@@ -236,7 +233,7 @@ function drawProblem(problem: string): HTMLElement {
  * Returns the change to the text, for updating positions from before it.
  */
 function keepChanges(view: EditorView): ChangeSet {
-  const { pieces, editing } = view.state.field(mathsState)
+  const { pieces, unfinished, editing } = view.state.field(mathsState)
   const none = view.state.changes()
   if (!editing) return none
   const { piece, field } = editing
@@ -253,7 +250,7 @@ function keepChanges(view: EditorView): ChangeSet {
       ? none
       : view.state.changes({ from: piece.from, to: piece.to, insert: lean })
   const isFinished = problem === null && !pieces.some((p) => p !== piece && p.expression === piece.expression && p.isOutdated)
-  const unfinished = pieces
+  const edited = pieces
     .filter((p) => p.expression === piece.expression)
     .map((p) => ({
       ...p,
@@ -262,15 +259,25 @@ function keepChanges(view: EditorView): ChangeSet {
       to: changes.mapPos(p.to, 1),
       problem: problem ?? p.problem ?? 'another line has a problem',
     }))
+  const others = mapUnfinished(
+    unfinished.filter((p) => p.expression !== piece.expression),
+    changes,
+  )
+  const nowUnfinished = isFinished ? others : [...others, ...edited]
+  // Without this check, undo would have steps that do nothing.
+  const isSame = changes.empty && nowUnfinished.length === 0 && unfinished.length === 0
   view.dispatch({
     changes,
-    effects: [
-      setEditing.of(null),
-      setUnfinished.of({ expression: piece.expression, pieces: isFinished ? [] : unfinished }),
-    ],
+    effects: [setEditing.of(null), ...(isSame ? [] : [setUnfinished.of(nowUnfinished)])],
+    annotations: isolateHistory.of('full'),
   })
   return changes
 }
+
+const hasMod = (event: KeyboardEvent) => (event.ctrlKey || event.metaKey) && !event.altKey
+const isUndoKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'z'
+const isRedoKey = (event: KeyboardEvent) =>
+  hasMod(event) && (event.key.toLowerCase() === 'y' || (event.shiftKey && event.key.toLowerCase() === 'z'))
 
 function createField(view: EditorView, latex: string): MathfieldElement {
   const field = new MathfieldElement({ mathVirtualKeyboardPolicy: 'manual' })
@@ -286,6 +293,18 @@ function createField(view: EditorView, latex: string): MathfieldElement {
   field.addEventListener(
     'keydown',
     (event) => {
+      const isUndo = isUndoKey(event)
+      if (isUndo || isRedoKey(event)) {
+        // The field has its own undo. Past the ends of that, these keys act on the whole file.
+        if (field.value !== originals.get(field) || (isUndo ? field.canUndo() : field.canRedo())) return
+        event.preventDefault()
+        event.stopPropagation()
+        const current = editing()
+        if (!current) return
+        stopEditing(view, current.piece.from)
+        ;(isUndo ? undo : redo)(view)
+        return
+      }
       // While a \command is being typed, these keys finish it.
       if ((event.key !== 'Enter' && event.key !== 'Escape') || field.mode === 'latex') return
       event.preventDefault()
@@ -471,10 +490,20 @@ function drawSource(text: string, start: number, end: number): HTMLElement {
 
 export const maths: Extension = [
   mathsState,
+  history(),
+  // Undoing a change to the text also brings back what was known about unfinished maths.
+  invertedEffects.of((tr) =>
+    tr.docChanged || tr.effects.some((effect) => effect.is(setUnfinished))
+      ? [setUnfinished.of(tr.startState.field(mathsState).unfinished)]
+      : [],
+  ),
   leanTooltip,
   openOnClick,
   Prec.high(
     keymap.of([
+      { key: 'Mod-z', run: undo, preventDefault: true },
+      { key: 'Mod-y', run: redo, preventDefault: true },
+      { key: 'Mod-Shift-z', run: redo, preventDefault: true },
       { key: 'ArrowLeft', run: moveSideways(false) },
       { key: 'ArrowRight', run: moveSideways(true) },
       { key: 'ArrowUp', run: moveVertically(-1) },
