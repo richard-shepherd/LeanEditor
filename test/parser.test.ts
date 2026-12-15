@@ -1,0 +1,95 @@
+import { describe, expect, test } from 'vitest'
+import { parseExpr } from '../src/core/parser.ts'
+import { toLean } from '../src/core/toLean.ts'
+import { toLatex } from '../src/core/toLatex.ts'
+import type { Expr } from '../src/core/tree.ts'
+
+/** Shows the grouping of a tree, e.g. `[a + [b * c]]`. Source brackets stay as `(…)`. */
+function shape(e: Expr): string {
+  switch (e.kind) {
+    case 'num':
+    case 'name':
+      return e.text
+    case 'hole':
+      return '_'
+    case 'paren':
+      return `(${shape(e.body)})`
+    case 'neg':
+      return `[-${shape(e.arg)}]`
+    case 'app':
+      return `[${[e.fn, ...e.args].map(shape).join(' ')}]`
+    default:
+      return `[${shape(e.left)} ${e.op} ${shape(e.right)}]`
+  }
+}
+
+describe('grouping follows Lean', () => {
+  test.each([
+    ['a - b - c', '[[a - b] - c]'],
+    ['a * b / c * d', '[[[a * b] / c] * d]'],
+    ['a + b * c ^ d', '[a + [b * [c ^ d]]]'],
+    ['a ^ b ^ c', '[a ^ [b ^ c]]'],
+    ['-z ^ 3', '[-[z ^ 3]]'],
+    ['-1/3 * x', '[[[-1] / 3] * x]'],
+    ['2 * -1 + x', '[[2 * [-1]] + x]'],
+    ['x ^ -1 * y', '[[x ^ [-1]] * y]'],
+    ['f x ^ 2', '[[f x] ^ 2]'],
+    ['f (x + 1) y * z', '[[f ([x + 1]) y] * z]'],
+    ['_ <= a + b', '[_ <= [a + b]]'],
+    ['_= a', '[_ = a]'],
+  ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
+})
+
+test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a < b < c', 'a ∧ b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
+  'unsupported: %j',
+  (text) => expect(() => parseExpr(text)).toThrow(),
+)
+
+test('nodes know their source positions', () => {
+  const text = 'a  * (b+ 1)'
+  const e = parseExpr(text)
+  if (e.kind !== 'binary') throw new Error('expected a product')
+  expect([e, e.left, e.right].map((n) => text.slice(n.start, n.end))).toEqual([text, 'a', '(b+ 1)'])
+})
+
+test('toLean uses Mathlib spacing and keeps brackets', () => {
+  expect(toLean(parseExpr('(a*d)*f- 2*(0)+-x^2'))).toBe('(a * d) * f - 2 * (0) + -x ^ 2')
+  expect(toLean(parseExpr('- -x'))).toBe('- -x')
+})
+
+test('toLean adds the brackets that a tree without any needs', () => {
+  const at = { start: 0, end: 0 }
+  const name = (text: string): Expr => ({ kind: 'name', text, ...at })
+  const sum: Expr = { kind: 'binary', op: '+', left: name('a'), right: name('b'), ...at }
+  const bin = (op: '-' | '/' | '^' | '*', left: Expr, right: Expr): Expr => ({ kind: 'binary', op, left, right, ...at })
+  expect(toLean(bin('/', sum, sum))).toBe('(a + b) / (a + b)')
+  expect(toLean(bin('^', name('x'), sum))).toBe('x ^ (a + b)')
+  expect(toLean(bin('-', name('x'), sum))).toBe('x - (a + b)')
+  expect(toLean(bin('^', { kind: 'neg', arg: name('x'), ...at }, name('n')))).toBe('(-x) ^ n')
+  expect(toLean({ kind: 'app', fn: name('f'), args: [sum], ...at })).toBe('f (a + b)')
+})
+
+describe('toLatex', () => {
+  test.each([
+    ['n ^ 2 + 4 = 4 * n', 'n^{2} + 4 = 4 n'],
+    ['3 * a * b', '3 a b'],
+    ['x * (y + 1)', 'x \\left(y + 1\\right)'],
+    ['4 * 3 ^ 2', '4 \\cdot 3^{2}'],
+    ['x * 3', 'x \\cdot 3'],
+    ['2 * -1', '2 \\cdot \\left(-1\\right)'],
+    ['a <= b', 'a \\le b'],
+    ['a ≠ 0', 'a \\ne 0'],
+    ['h * x', 'h x'],
+    ['hx * y', '\\mathrm{hx} \\cdot y'],
+    ["x₁₂' + 1", "x_{12}' + 1"],
+    ['f x * y', 'f\\,x \\cdot y'],
+    ['f x ^ 2', '\\left(f\\,x\\right)^{2}'],
+    // Brackets the layout replaces are dropped; optional ones are still shown.
+    ['(3 * w + 1) / 3', '\\frac{3 w + 1}{3}'],
+    ['(x * y) / x', '\\frac{\\left(x y\\right)}{x}'],
+    ['a / (b * c)', '\\frac{a}{b c}'],
+    ['x ^ (k + 1)', 'x^{k + 1}'],
+    ['x ^ (2)', 'x^{\\left(2\\right)}'],
+    ['(a / b) ^ 2', '\\left(\\frac{a}{b}\\right)^{2}'],
+  ])('%s', (text, expected) => expect(toLatex(parseExpr(text))).toBe(expected))
+})

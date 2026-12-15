@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan (draft v1)
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: draft for review. No code until the user gives the go-ahead.**
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 and M1 are built.**
 
 Items marked **(default)** are my choices that we haven't discussed. They're easy to change.
 
@@ -41,7 +41,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 ## 4. Editing and sync behaviour
 - The file on disk is the **source of truth**. The playground never keeps a different format.
 - **Rendered by default.** Every recognised maths range is shown rendered.
-- **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Esc, Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range.
+- **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was.
 - **Plain-text escape hatch.** A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
 - **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
 - **Two-way sync:**
@@ -85,7 +85,7 @@ A syntactic scan finds these ranges. Everything else stays plain text.
 - Hypothesis types in binders: the part after `:` in `(h1 : …)`.
 - The goal of `example` / `theorem`: after the last top-level `:` and before `:=`.
 - `have h : …` statements.
-- `calc` steps: the first term, and the expression after `_ =` / `_ ≤` / `_ <` etc., up to `:=`.
+- `calc` steps: the whole step up to `:=`, including the leading `_` and relation. (Changed in M1 from "the expression after `_ =`", so that `_ <= x` is drawn with ≤.)
 - Not: tactic blocks (`by ring`, `rel [h1]`), `rw [...]` lists, lemma names, binder types like `ℝ` (shown as is).
 - **Hypothesis names are never inside a maths range.** In `(hx : x > 0)` only `x > 0` is maths. Names are used after `:=` (`by rw [hx]`, `:= h2`, `exact hx`), which is outside the ranges. Checked against the user's scratchpad. So the scanner must end a range reliably at `:=` and at `)`.
 
@@ -110,18 +110,18 @@ Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus
 - `-` → a proper minus sign −. `<=` / `>=` → ≤ / ≥.
 - Variables in italics, numbers upright (MathLive's default).
 - **Multi-letter names inside maths** (a variable `hx`, or a function `sqrt`) are drawn as one visual unit (default: upright, like sin or log). That way they can't be misread as h·x, which is drawn as italic hx. The text is never affected: the tree knows it's one name, so only the display could be ambiguous.
-- Kept brackets shown as written.
+- Kept brackets shown as written, except that brackets Lean's syntax requires are dropped where a fraction or exponent does the grouping: `(a + b) / 2` shows none, `(a * b) / 2` still does. A missing bracket is always one the Lean printer puts back.
 - Tactic text dimmed: config option, default **off**.
 
 ## 8. Milestones
 Each one ends with something the user can try.
 
-- **M0 — Setup.**
+- **M0 — Setup.** *(Done 2026-12-15.)*
   - ~~Connect to the GitHub repo.~~ Done (session 3).
   - ~~Copy the fixtures.~~ Done (session 3).
-  - Vite + TS project, Vitest, server skeleton. *(Needs the user's OK.)*
+  - Vite + TS project, Vitest, server skeleton.
   - Add a `.gitattributes` to fix line endings (e.g. `*.lean text eol=lf`). The fixtures are a mix of LF and CRLF, and Git's autocrlf converts them, so round-trip tests must compare ignoring line endings, or the endings must be pinned. Write-back must also keep each file's existing line endings.
-- **M1 — Conversion core, Lean → maths.**
+- **M1 — Conversion core, Lean → maths.** *(Done 2026-12-15. All 507 ranges in the fixtures parse and round-trip.)*
   - Parser, tree, and LaTeX output.
   - The maths-range scanner (§6).
   - Corpus round-trip test passing.

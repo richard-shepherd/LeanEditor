@@ -149,19 +149,20 @@ My recommendation (round 3):
   4. Fallback: auto-detect. Valid Lean passes through unchanged, and WA shorthand gets expanded.
   5. Editor feel copies WA/MathLive: `/` makes a stacked fraction, `^` enters an exponent, → or Tab leaves it. Expect to revisit.
 
+## Decisions / answers (session 4, 2026-12-15)
+- Plan defaults accepted, with one change: **Esc cancels an edit** (Enter or clicking away commits it).
+- **Go-ahead given** to start the code, with M0 and M1.
+
 ## Where we left off
-- **End of session 3 (2026-12-14).** Still in the discussion phase. No code yet.
-- Done this session:
-  - The repo is linked to GitHub (`richard-shepherd/LeanEditor`).
-  - Git workflow agreed: Claude commits locally and never pushes, and reminds the user to push. Recorded in `CLAUDE.md`.
-  - `CLAUDE.md` added with the standing rules: discussion phase, git, caret rule for notes, read-only fixtures.
-  - The fixtures are copied into `test/fixtures/` (the user's OK). Snapshot of 2026-12-14, with a README.
-  - New scanner edge cases from reading the fixtures, added to the plan (§6).
-- **Next steps when resuming:**
-  1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Get the OK for the M0 scaffolding (Vite + TS + Vitest + Node server). It's still pending.
-  3. The user reviews `playground-plan.md`, especially the items marked **(default)**. Then wait for the explicit go-ahead before writing any code.
-  4. Meanwhile, possible discussion topics: input behaviour (how WA's editor handles `/`, `^`, leaving an exponent) and the rendering questions below.
+- **Session 4 (2026-12-15).** M0 and M1 are built. `npm start` shows every maths expression in the fixtures, as source and rendered (see `README.md`).
+- **Next steps:**
+  1. The user looks at the M1 demo page and answers the rendering questions below.
+  2. Then M2: the read-only whole-file view, with live reload. Needs the user's OK.
+- Rendering questions raised by M1:
+  - `t * t` is drawn as *tt* and `n * n` as *nn*. A dot (t·t) may read better when a variable is repeated.
+  - `-1/3 * x` is drawn with −1 in the numerator, because Lean reads it as `(-1)/3`. WA would put the minus in front of the fraction.
+  - Optional brackets in a numerator are kept, e.g. `((3 * b - 8) ^ 2) / 3`. Faithful, but heavier.
+  - Multi-line expressions (1.4.10) are drawn on one long line. M2 has to decide whether to keep the source's line breaks.
 
 ## Open questions (current)
 Direction / plan:
@@ -210,3 +211,4 @@ Resolved (kept for history):
 - 2026-12-14: Session 3. The repo is linked to GitHub and the notes are committed. Asked for the two outstanding OKs and the plan review.
 - 2026-12-14: Git workflow agreed: Claude commits locally at sensible points and never pushes. The user reviews and pushes, and Claude reminds them at break points.
 - 2026-12-14: Added `CLAUDE.md` for the standing rules. The fixtures were copied to `test/fixtures/` (user's OK). Session 3 ended.
+- 2026-12-15: Session 4. Defaults accepted, Esc changed to cancel, go-ahead given. Built M0 (project setup, server) and M1 (conversion core, demo page).
