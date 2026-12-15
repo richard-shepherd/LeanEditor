@@ -133,8 +133,13 @@ Each one ends with something the user can try.
 - **M3 — WA-style editing.** *(In progress. Moving in and out of fields, and a tooltip showing the Lean source, were built 2026-12-15, and so was maths → Lean. Steps and status: `discussion-notes.md`, "Where we left off".)*
   - Click an expression to get a MathLive field; commit to get Lean text.
   - Implement input rules 1–5.
+  - Multi-line input (added in session 6), after the input rules:
+    - Shift+Enter splits the line at the cursor, and indents the new line. Enter still finishes the edit. Not possible inside a fraction or exponent.
+    - Backspace at the start of a line joins it to the one above, which also removes an emptied line.
+    - A key to add a calc step (`_ = … := by`) below the current one. Can come later; key not chosen.
   - Raw-text escape hatch.
 - **M4 — Write-back and two-way sync.**
+  - First, make the text outside the maths (tactics, names) editable, as §4 says (added in session 6). It's blocked by `noTyping` in `src/editor/main.ts` for now.
   - Debounced writes, conflict banner, ignoring our own writes.
   - Test with the file open in VS Code: edit in the playground and watch the squiggles and goals update.
 - **M5 — Polish and review.**

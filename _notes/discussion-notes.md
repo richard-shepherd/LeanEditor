@@ -163,7 +163,7 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **Session 6 (2026-12-15). M3 step 2 is built: maths → Lean.** Edits are kept in the browser, and not saved to the file until M4.
+- **End of session 6 (2026-12-15). M3 step 2 is built: maths → Lean.** Edits are kept in the browser, and not saved to the file until M4.
   - `src/core/fromLatex.ts` converts one line of LaTeX straight to Lean text, without building a tree, so part-lines like `a +` work. `src/editor/convertEdit.ts` puts it in the text and checks the whole expression.
   - Enter, clicking away or arrowing out keeps the change. Esc cancels. If nothing changed, the text isn't touched.
   - A preview of the line's Lean shows under the field the whole time it's open (user's request; at first it waited for a change). The user finds it very good.
@@ -176,7 +176,7 @@ My recommendation (round 3):
   - Click, or ←/→ from the text next to it, opens an expression. ←/→ past the end, Enter, Esc or clicking away closes it.
   - ↑/↓ goes to the next line's field if it's part of the same expression, or if the cursor is above or below it. Otherwise it goes to the text. Inside a fraction, ↑/↓ moves between top and bottom first.
   - Maths is a single colour while being edited, because MathLive draws the field itself.
-  - M3 steps: (1) cursor movement; (2) maths → Lean; (3) input rules; (4) raw Lean fallback; (5) tests, including a small browser test.
+  - M3 steps: (1) cursor movement; (2) maths → Lean; (3) input rules; (4) multi-line input, with Shift+Enter to split a line (agreed in session 6, see the plan, §8); (5) raw Lean fallback; (6) tests, including a small browser test.
 - **End of session 4 (2026-12-15).** M0, M1 and M2 are built, and the user is pleased with how it looks. `npm start -- <file>` shows a whole file with the maths drawn in place, and updates when the file is saved elsewhere.
 - **How M2 treats line breaks:** each source line of a multi-line expression is drawn separately, on its own line with its own indentation. If a break falls inside a fraction or an exponent, the whole expression stays as text. There are none in the fixtures.
 - **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
@@ -185,7 +185,7 @@ My recommendation (round 3):
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
   2. Ask for any more feedback on M3 step 2.
-  3. Summarise **M3 step 3, input rules** (§5.2 of the plan), and get the OK. Adjacent letters are always multiplied until then, and a function can't be typed: the space in `f x` survives from the source, but the space bar does nothing.
+  3. Get the OK for **M3 step 3, input rules** (§5.2 of the plan), and an answer on undeclared letters (see the open questions). It was summarised for the user in session 6, but they stopped before starting it, so give a short reminder. Until it's built, adjacent letters are always multiplied, and a function can't be typed: the space in `f x` survives from the source, but the space bar does nothing.
 - **Things to know for M3:**
   - Text outside the maths can't be edited yet: `noTyping` in `src/editor/main.ts` blocks it. It isn't `readOnly`, because that turns off undo.
   - Changes to the page only need a browser refresh. Changes in `server/` need `npm start` again: tell the user when that happens.
@@ -193,7 +193,7 @@ My recommendation (round 3):
   - "Variables in scope" (input rule 1) isn't built. `src/core/highlight.ts` collects the declared names of each statement for colouring, which is a possible starting point.
   - MathLive quirks handled in `maths.ts`: it takes keyboard focus 60 ms late, only draws its contents once focused, breaks if removed during its `move-out` event, and needs a wrapper element because CodeMirror makes widgets uneditable.
   - MathLive ignores `{}` for operator spacing, so a leading `+` or `-` gets an explicit space instead.
-- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. A proper browser test is M3 step 5.
+- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too. A proper browser test is M3 step 6.
 
 ## Open questions (current)
 Direction:
@@ -204,8 +204,8 @@ Input and editing (M3):
 - **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). The user says it's great. While a field is open, a live preview of the generated Lean shows under it instead (built in step 2).
 - Cursor movement needs refining later, especially when editing at the end of a line (user, session 5).
 - `tt` → `t * t`: yes for now, but the user isn't sure.
-- **Entering multi-line maths** (user asked, session 6): not in any step yet. Existing lines can be edited, but lines can't be added, split, joined or removed, and nor can calc steps. Claude suggested a new M3 step after the input rules: a key to split the line at the cursor, Backspace at the start of a line to join it to the one above, and maybe a key for a new calc step. Awaiting the user's view, including which key (Enter currently leaves the field).
-- Editing text outside the maths (tactics, names) is in §4 of the plan, but no milestone covers it.
+- Multi-line input: which key adds a calc step?
+- Undeclared letters such as `xy`: one name, as Lean would read it? Suggested by Claude, not yet answered. Needed for M3 step 3.
 - Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
 - The other input rules (round 4, and §5.2 of the plan) are still provisional, to be tuned by trying them.
@@ -264,3 +264,4 @@ Resolved (kept for history):
 - **2026-12-15 (session 6):** The user said the hover tooltip is great, and that a field left with `x +` should be kept, since the line may continue below. Built M3 step 2 on that basis. Checked by driving Edge, including all 553 fixture lines through a real MathLive field.
 - 2026-12-15: The user tried step 2 and likes the preview. At their request, it now shows as soon as an expression is opened, and undo was added.
 - 2026-12-15: Summarised M3 step 3 (input rules) and asked for the OK, and whether undeclared letters such as `xy` should be one name (suggested: yes). The user asked about multi-line input, which wasn't planned.
+- 2026-12-15: The user agreed to add multi-line input to the plan (M3 step 4, Shift+Enter to split a line), and editing of non-maths text (start of M4). Session 6 ended before M3 step 3.
