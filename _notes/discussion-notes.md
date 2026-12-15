@@ -155,7 +155,8 @@ My recommendation (round 3):
 
 - **Term:** "MN" = maths notation, the WA-style form, as opposed to Lean notation.
 - **Repeated variables get a dot:** `t * t` is drawn t·t, `n * n ^ 3` as n·n³. Done.
-- **Entering the dot (my proposal, to confirm):** type `*`, which shows a dot at once. Typing `tt` also works when `t` is a variable in scope (input rule 1), and the dot appears when the edit is committed. The dot is only a display choice: every form of multiplication is saved as ` * `.
+- **Entering the dot:** `*` shows a dot at once (**agreed**). Typing `tt` is read as `t * t` when `t` is a variable in scope (**yes for now, open to change**: the user isn't sure about it). The dot is only a display choice: every form of multiplication is saved as ` * `.
+- **Multi-line expressions are edited one line at a time (yes for now, open to change).** There must be an easy way to move between the lines of an expression while editing, e.g. ↑/↓ going straight into the next line's field.
 - **`-1/3`** stays drawn with −1 in the numerator for now. May be reviewed.
 - **Line breaks: preserve them one-to-one between MN and Lean for now**, even if that gives Lean lines over 100 characters. **Return to this later**: ultimately the Lean we write should follow the conventions.
   - The problem: MN is more compact than Lean, so a comfortable MN line can be more than 100 characters of Lean. Preserving line breaks can't solve that.
@@ -167,11 +168,9 @@ My recommendation (round 3):
 - **How M2 treats line breaks:** each source line of a multi-line expression is drawn separately, on its own line with its own indentation. If a break falls inside a fraction or an exponent, the whole expression stays as text. There are none in the fixtures.
 - **User feedback on M2:** very encouraged. Asked for better line spacing and for colours. Both done.
 - **Colours** follow the user's VS Code screenshot and are hard-coded for now, as `--lean-*` variables in `src/ui/style.css`: comments, keywords, tactics (same blue as keywords, as in VS Code), constants (numbers), variables and hypothesis names, and maths operators. Numbers and variables have the same colours inside MN. **Later:** make them configurable, or take them from the VS Code theme if hosted there.
-  - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured.
+  - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps:**
-  1. Confirm how the dot is entered (proposal in the session 4 decisions).
-  2. M3, WA-style editing. Needs the user's OK. Start with the riskiest part: moving the cursor in and out of a MathLive field inside CodeMirror.
-  3. M3 must also decide how a multi-line expression is edited: one line at a time (my suggestion), or as a whole.
+  1. M3, WA-style editing. Needs the user's OK. Start with the riskiest part: moving the cursor in and out of a MathLive field inside CodeMirror, including between the lines of a multi-line expression.
 
 ## Open questions (current)
 Direction / plan:
@@ -225,3 +224,4 @@ Resolved (kept for history):
 - 2026-12-15: The user answered the M1 questions: dot for repeated variables (done), leave `-1/3`, and preserve line breaks for now. The 100-character limit was confirmed and noted to return to.
 - 2026-12-15: The user gave the OK for M2, and it was built.
 - 2026-12-15: User feedback on M2. Evened out the line spacing and added colours.
+- 2026-12-15: The user agreed the dot and line-by-line editing for now, raised the fixed tactic list, and asked for left padding (done).

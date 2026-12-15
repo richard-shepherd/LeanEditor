@@ -122,6 +122,15 @@ button[aria-pressed='true'] {
   border-right-color: var(--rule);
 }
 
+/* Later, part of this space can hold Lean's status marks, such as the proof checkmark. */
+#editor .cm-line {
+  padding-left: 1.75rem;
+}
+
+#editor .cm-lineNumbers .cm-gutterElement {
+  padding: 0 0.6rem 0 0.75rem;
+}
+
 #editor .cm-gutterElement {
   display: flex;
   align-items: center;
