@@ -163,8 +163,14 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **Session 4 (2026-12-15).** M0 and M1 are built, and the user's answers on rendering are in. `npm start` shows every maths expression in the fixtures (see `README.md`).
-- **Next step:** M2, the read-only whole-file view with live reload, keeping the source's line breaks. Needs the user's OK.
+- **Session 4 (2026-12-15).** M0, M1 and M2 are built. `npm start -- <file>` shows a whole file with the maths drawn in place, and updates when the file is saved elsewhere.
+- **How M2 treats line breaks:** each source line of a multi-line expression is drawn separately, on its own line with its own indentation. If a break falls inside a fraction or an exponent, the whole expression stays as text. There are none in the fixtures.
+- Not done: syntax colouring of the Lean text around the maths. It wasn't in the plan; offered to the user.
+- **Next steps:**
+  1. The user tries M2 alongside VS Code.
+  2. Confirm how the dot is entered (proposal in the session 4 decisions).
+  3. M3, WA-style editing. Needs the user's OK. Start with the riskiest part: moving the cursor in and out of a MathLive field inside CodeMirror.
+  4. M3 must also decide how a multi-line expression is edited: one line at a time, or as a whole.
 
 ## Open questions (current)
 Direction / plan:
@@ -216,3 +222,4 @@ Resolved (kept for history):
 - 2026-12-14: Added `CLAUDE.md` for the standing rules. The fixtures were copied to `test/fixtures/` (user's OK). Session 3 ended.
 - 2026-12-15: Session 4. Defaults accepted, Esc changed to cancel, go-ahead given. Built M0 (project setup, server) and M1 (conversion core, demo page).
 - 2026-12-15: The user answered the M1 questions: dot for repeated variables (done), leave `-1/3`, and preserve line breaks for now. The 100-character limit was confirmed and noted to return to.
+- 2026-12-15: The user gave the OK for M2, and it was built.

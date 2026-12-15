@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { parseExpr } from '../src/core/parser.ts'
 import { toLean } from '../src/core/toLean.ts'
-import { toLatex } from '../src/core/toLatex.ts'
+import { toLatex, toLatexLines } from '../src/core/toLatex.ts'
 import type { Expr } from '../src/core/tree.ts'
 
 /** Shows the grouping of a tree, e.g. `[a + [b * c]]`. Source brackets stay as `(…)`. */
@@ -94,4 +94,23 @@ describe('toLatex', () => {
     ['x ^ (2)', 'x^{\\left(2\\right)}'],
     ['(a / b) ^ 2', '\\left(\\frac{a}{b}\\right)^{2}'],
   ])('%s', (text, expected) => expect(toLatex(parseExpr(text))).toBe(expected))
+})
+
+describe('toLatexLines keeps line breaks', () => {
+  const lines = (text: string) => toLatexLines(parseExpr(text), text)
+  test.each<[string, string[] | null]>([
+    ['a + b', ['a + b']],
+    ['a =\n  b', ['a =', 'b']],
+    ['a\n  - b', ['a', '- \\: b']],
+    ['a +\n  -b', ['a +', '-b']],
+    ['(\n  a +\n  b\n)', ['(', 'a +', 'b', ')']],
+    ['c\n*\n(a)', ['c', '\\cdot \\:', '\\left(a\\right)']],
+    ['2 * a *\n b', ['2 a \\cdot', 'b']],
+    ['f x\n  y', ['f\\,x\\,', 'y']],
+    ['a +\r\n  b', ['a +', 'b']],
+    ['a +\n\n b', ['a +', '', 'b']],
+    ['(a +\n b) / 2', null],
+    ['x ^ (a +\n b)', null],
+    ['a /\n b', null],
+  ])('%j', (text, expected) => expect(lines(text)).toEqual(expected))
 })

@@ -68,8 +68,52 @@ button[aria-pressed='true'] {
   white-space: pre-wrap;
 }
 
-.maths {
+.row .maths {
   font-size: 1.25rem;
   overflow-x: auto;
   padding: 0.2rem 0;
+}
+
+#problem:empty {
+  display: none;
+}
+
+#problem {
+  color: light-dark(#b91c1c, #fca5a5);
+}
+
+/* The whole-file view fills the window, and the editor scrolls inside it. */
+.whole-file {
+  box-sizing: border-box;
+  height: 100vh;
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+#editor {
+  flex: 1;
+  min-height: 0;
+  margin-top: 1rem;
+  border: 1px solid var(--rule);
+}
+
+#editor .cm-editor {
+  height: 100%;
+}
+
+#editor .cm-scroller {
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+#editor .cm-gutters {
+  background: none;
+  color: var(--faint);
+  border-right-color: var(--rule);
+}
+
+#editor .maths {
+  font-size: 1.2em;
 }

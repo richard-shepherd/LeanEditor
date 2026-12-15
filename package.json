@@ -10,10 +10,11 @@
   "scripts": {
     "start": "node server/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
     "mathlive": "^0.111.4"
   },
   "devDependencies": {

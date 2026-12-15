@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan (draft v1)
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 and M1 are built.**
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built.**
 
 Items marked **(default)** are my choices that we haven't discussed. They're easy to change.
 
@@ -126,7 +126,7 @@ Each one ends with something the user can try.
   - The maths-range scanner (§6).
   - Corpus round-trip test passing.
   - Demo: a test page listing every expression in the fixtures, rendered.
-- **M2 — Read-only whole-file view.**
+- **M2 — Read-only whole-file view.** *(Done 2026-12-15. Uses server-sent events instead of a WebSocket: simpler, reconnects by itself, and M4 can send edits with ordinary POST requests.)*
   - CodeMirror with rendered widgets.
   - The server opens the file from the command line.
   - Live reload when the file changes in VS Code (one-way sync).

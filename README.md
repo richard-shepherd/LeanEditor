@@ -1,21 +1,25 @@
 # LeanEditor
 
 Wolfram Alpha-style maths entry and rendering for Lean 4 / Mathlib proofs. Early days: for now
-this is a read-only demo that lists the maths in a Lean file, as source and rendered.
+this is a read-only view of a Lean file with the maths drawn in place. It updates when the file
+is saved in another editor, such as VS Code.
 
 Needs Node 24 or later.
 
 ```
 npm install
 npm start                             # shows the test fixtures
-npm start -- D:\path\to\File.lean     # shows your file too
+npm start -- D:\path\to\File.lean     # opens your file
 npm test
 npm run typecheck
 ```
 
-Then open http://127.0.0.1:5173/. Set the `PORT` environment variable to use another port.
+Then open http://127.0.0.1:5173/. The page `/expressions.html` lists each expression as source next to
+its rendered form, with a reason for any left as text. Set the `PORT` environment variable to use another port.
 
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, range scanner)
-- `src/demo/`: the demo page
+- `src/editor/`: the whole-file view
+- `src/demo/`: the expression list
+- `src/ui/`: parts shared by both pages
 - `server/`: the local server
 - `_notes/`: discussion notes and the plan

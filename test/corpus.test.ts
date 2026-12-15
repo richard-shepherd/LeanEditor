@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { validateLatex } from 'mathlive/ssr'
 import { describe, expect, test } from 'vitest'
 import { findMathRanges } from '../src/core/scanner.ts'
-import { toLatex } from '../src/core/toLatex.ts'
+import { toLatex, toLatexLines } from '../src/core/toLatex.ts'
 import { toLean } from '../src/core/toLean.ts'
 
 const dir = new URL('./fixtures/', import.meta.url)
@@ -19,6 +19,9 @@ describe.each(files)('%s', (file) => {
       expect(problem, source).toBeUndefined()
       expect(withoutSpace(toLean(expr!))).toBe(withoutSpace(source))
       expect(validateLatex(toLatex(expr!)), source).toEqual([])
+      const lines = toLatexLines(expr!, text)
+      expect(lines, source).toHaveLength(source.split('\n').length)
+      for (const line of lines!) expect(validateLatex(line), line).toEqual([])
     }
   })
 
