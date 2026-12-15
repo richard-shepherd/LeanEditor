@@ -235,3 +235,4 @@ Resolved (kept for history):
 - 2026-12-15: User feedback on M2. Evened out the line spacing and added colours.
 - 2026-12-15: The user agreed the dot and line-by-line editing for now, raised the fixed tactic list, and asked for left padding (done).
 - 2026-12-15: Session 4 ended. All notes were brought up to date. M3 is next, when the user is ready.
+- 2026-12-15: Session 5. The user asked for a summary of what each milestone involves as we reach it (added to `CLAUDE.md`). Summarised M3 and asked for the OK to start.
