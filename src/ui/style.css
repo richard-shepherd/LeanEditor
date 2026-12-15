@@ -3,6 +3,14 @@
   --faint: light-dark(#6b7280, #9ca3af);
   --rule: light-dark(#e5e7eb, #374151);
   --accent: light-dark(#1d4ed8, #93c5fd);
+  /* Lean colours. The light ones follow the user's VS Code theme. */
+  --lean-comment: light-dark(#448c27, #6a9955);
+  --lean-keyword: light-dark(#4b69c6, #7aa2f7);
+  --lean-tactic: light-dark(#4b69c6, #7aa2f7);
+  --lean-constant: light-dark(#9c5d27, #e0af68);
+  --lean-variable: light-dark(#7a3e9d, #c8a0e8);
+  --lean-string: light-dark(#448c27, #9ece6a);
+  --lean-maths: light-dark(#333, #e5e7eb);
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
@@ -105,7 +113,7 @@ button[aria-pressed='true'] {
 #editor .cm-scroller {
   font-family: 'Cascadia Code', Consolas, monospace;
   font-size: 0.9rem;
-  line-height: 1.6;
+  line-height: 1.8;
 }
 
 #editor .cm-gutters {
@@ -114,6 +122,48 @@ button[aria-pressed='true'] {
   border-right-color: var(--rule);
 }
 
+#editor .cm-gutterElement {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 #editor .maths {
+  display: inline-block;
   font-size: 1.2em;
+  /* Low enough that simple maths doesn't make its line taller than a line of text. */
+  line-height: 1.2;
+}
+
+/* Keeps fractions clear of the lines above and below. */
+#editor .maths.tall {
+  padding: 0.35em 0;
+}
+
+.maths {
+  color: var(--lean-maths);
+}
+
+.lean-comment {
+  color: var(--lean-comment);
+}
+
+.lean-keyword {
+  color: var(--lean-keyword);
+}
+
+.lean-tactic {
+  color: var(--lean-tactic);
+}
+
+.lean-constant {
+  color: var(--lean-constant);
+}
+
+.lean-variable {
+  color: var(--lean-variable);
+}
+
+.lean-string {
+  color: var(--lean-string);
 }

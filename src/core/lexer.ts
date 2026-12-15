@@ -47,7 +47,8 @@ function endOfBlockComment(text: string, pos: number): number {
   return i
 }
 
-export function tokenize(text: string): Token[] {
+/** Comments aren't tokens. Their positions are added to `comments`, if it's given. */
+export function tokenize(text: string, comments?: { start: number; end: number }[]): Token[] {
   const tokens: Token[] = []
   let pos = 0
   let lineStart = 0
@@ -71,12 +72,16 @@ export function tokenize(text: string): Token[] {
     }
     if (text.startsWith('--', pos)) {
       const eol = text.indexOf('\n', pos)
-      advance(eol < 0 ? text.length : eol)
+      const end = eol < 0 ? text.length : eol
+      comments?.push({ start: pos, end })
+      advance(end)
       afterComment = true
       continue
     }
     if (text.startsWith('/-', pos)) {
-      advance(endOfBlockComment(text, pos))
+      const end = endOfBlockComment(text, pos)
+      comments?.push({ start: pos, end })
+      advance(end)
       afterComment = true
       continue
     }

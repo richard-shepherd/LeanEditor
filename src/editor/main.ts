@@ -3,6 +3,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { startFilePicker, type SourceFile } from '../ui/files.ts'
 import '../ui/style.css'
+import { highlighting } from './highlighting.ts'
 import { mathsDecorations } from './mathsDecorations.ts'
 import { minimalChange } from './minimalChange.ts'
 
@@ -22,7 +23,7 @@ startFilePicker((file) => {
   }
   shown = file
   view.setState(
-    EditorState.create({ doc: text, extensions: [lineNumbers(), EditorState.readOnly.of(true), mathsDecorations] }),
+    EditorState.create({ doc: text, extensions: [lineNumbers(), EditorState.readOnly.of(true), mathsDecorations, highlighting] }),
   )
   view.scrollDOM.scrollTop = 0
 })

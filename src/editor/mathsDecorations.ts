@@ -17,7 +17,9 @@ class MathsWidget extends WidgetType {
   }
 
   override toDOM() {
-    return renderMaths(this.latex, 'span')
+    const el = renderMaths(this.latex, 'span')
+    el.classList.toggle('tall', this.latex.includes('\\frac'))
+    return el
   }
 }
 

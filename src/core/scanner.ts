@@ -16,7 +16,7 @@ export interface MathRange {
   problem?: string
 }
 
-const STATEMENTS = new Set(['example', 'theorem', 'lemma', 'def', 'abbrev', 'instance'])
+export const STATEMENTS = new Set(['example', 'theorem', 'lemma', 'def', 'abbrev', 'instance'])
 const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '⦄', '⟨': '⟩' }
 const CLOSERS = new Set(Object.values(CLOSER))
 
