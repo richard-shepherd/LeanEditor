@@ -1,10 +1,10 @@
-/** The whole-file view: Lean source with the maths drawn in place. Read-only for now. */
+/** The whole-file view: Lean source with the maths drawn in place. Maths can be opened for editing, but changes aren't kept yet. */
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { startFilePicker, type SourceFile } from '../ui/files.ts'
 import '../ui/style.css'
 import { highlighting } from './highlighting.ts'
-import { mathsDecorations } from './mathsDecorations.ts'
+import { maths } from './maths.ts'
 import { minimalChange } from './minimalChange.ts'
 
 const view = new EditorView({ parent: document.querySelector('#editor')! })
@@ -23,7 +23,7 @@ startFilePicker((file) => {
   }
   shown = file
   view.setState(
-    EditorState.create({ doc: text, extensions: [lineNumbers(), EditorState.readOnly.of(true), mathsDecorations, highlighting] }),
+    EditorState.create({ doc: text, extensions: [lineNumbers(), EditorState.readOnly.of(true), maths, highlighting] }),
   )
   view.scrollDOM.scrollTop = 0
 })

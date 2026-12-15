@@ -176,3 +176,38 @@ button[aria-pressed='true'] {
 .lean-string {
   color: var(--lean-string);
 }
+
+/* The field an expression turns into while it's being edited. Sized to match the drawn maths. */
+#editor .maths-field {
+  font-size: 1.2em;
+  line-height: 1.2;
+  vertical-align: baseline;
+  border: none;
+  border-radius: 2px;
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  background: light-dark(#eff6ff, #1e293b);
+  color: var(--lean-maths);
+}
+
+#editor .maths-field.tall {
+  padding: 0.35em 0;
+}
+
+#editor .maths-field::part(container) {
+  min-height: 0;
+  padding: 0;
+}
+
+#editor .maths-field::part(content) {
+  padding: 0;
+}
+
+#editor .maths-field::part(menu-toggle),
+#editor .maths-field::part(virtual-keyboard-toggle) {
+  display: none;
+}
+
+#editor .maths {
+  cursor: text;
+}

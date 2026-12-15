@@ -163,6 +163,11 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
+- **Session 5 (2026-12-15): M3 step 1 is built** (moving in and out of maths fields), and is waiting for the user to try it. Changes typed in a field are thrown away however it's left, until step 2. The code is in `src/editor/maths.ts` and `pieces.ts`.
+  - Click, or ←/→ from the text next to it, opens an expression. ←/→ past the end, Enter, Esc or clicking away closes it.
+  - ↑/↓ goes to the next line's field if it's part of the same expression, or if the cursor is above or below it. Otherwise it goes to the text. Inside a fraction, ↑/↓ moves between top and bottom first.
+  - Maths is a single colour while being edited, because MathLive draws the field itself.
+  - M3 steps: (1) cursor movement; (2) maths → Lean; (3) input rules; (4) raw Lean fallback; (5) tests, including a small browser test. **Check with the user after step 1.**
 - **End of session 4 (2026-12-15).** M0, M1 and M2 are built, and the user is pleased with how it looks. `npm start -- <file>` shows a whole file with the maths drawn in place, and updates when the file is saved elsewhere.
 - **How M2 treats line breaks:** each source line of a multi-line expression is drawn separately, on its own line with its own indentation. If a break falls inside a fraction or an exponent, the whole expression stays as text. There are none in the fixtures.
 - **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
@@ -170,14 +175,14 @@ My recommendation (round 3):
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Ask for the OK to start **M3, WA-style editing**. It was offered at the end of session 4, and the user chose to come back to it in a later session. In M3, edits stay in the browser. Saving to the file is M4.
-  3. Start M3 with the riskiest part: moving the cursor in and out of a MathLive field inside CodeMirror, including between the lines of a multi-line expression.
+  2. Get the user's feedback on M3 step 1, and the OK for step 2. In M3, edits stay in the browser. Saving to the file is M4.
 - **Things to know for M3:**
   - Editing one line of a multi-line expression means that line may not be a complete expression (`2 * a ^ 4 +`, or just `(`), so it can't be parsed by itself. One approach: on commit, join the edited line with the rest of the expression and parse the whole.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). The LaTeX reader for input has to match this.
   - "Variables in scope" (input rule 1) isn't built. `src/core/highlight.ts` collects the declared names of each statement for colouring, which is a possible starting point.
+  - MathLive quirks handled in `maths.ts`: it takes keyboard focus 60 ms late, only draws its contents once focused, breaks if removed during its `move-out` event, and needs a wrapper element because CodeMirror makes widgets uneditable.
   - MathLive ignores `{}` for operator spacing, so a leading `+` or `-` gets an explicit space instead.
-- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. M3 may deserve a proper browser test.
+- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. A proper browser test is M3 step 5.
 
 ## Open questions (current)
 Direction:
@@ -236,3 +241,4 @@ Resolved (kept for history):
 - 2026-12-15: The user agreed the dot and line-by-line editing for now, raised the fixed tactic list, and asked for left padding (done).
 - 2026-12-15: Session 4 ended. All notes were brought up to date. M3 is next, when the user is ready.
 - 2026-12-15: Session 5. The user asked for a summary of what each milestone involves as we reach it (added to `CLAUDE.md`). Summarised M3 and asked for the OK to start.
+- 2026-12-15: The user gave the OK for M3 step 1 only (cursor movement). Built, for the user to try before step 2.

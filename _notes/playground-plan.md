@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is next.**
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is in progress.**
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -130,7 +130,7 @@ Each one ends with something the user can try.
   - CodeMirror with rendered widgets.
   - The server opens the file from the command line.
   - Live reload when the file changes in VS Code (one-way sync).
-- **M3 — WA-style editing.**
+- **M3 — WA-style editing.** *(In progress. Moving in and out of fields was built 2026-12-15; changes aren't kept yet.)*
   - Click an expression to get a MathLive field; commit to get Lean text.
   - Implement input rules 1–5.
   - Raw-text escape hatch.
