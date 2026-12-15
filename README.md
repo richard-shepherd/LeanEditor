@@ -3,7 +3,11 @@
 Wolfram Alpha-style maths entry and rendering for Lean 4 / Mathlib proofs. Early days: for now
 this is a view of a Lean file with the maths drawn in place. It updates when the file is saved in
 another editor, such as VS Code. Maths can be edited in place, but changes aren't saved to the file yet.
-Rest the mouse on some maths to see its Lean source.
+
+- Click some maths to edit it. The Lean it gives is shown underneath as you type.
+- Enter, clicking away or arrowing out keeps the change. Esc cancels it. Ctrl+Z undoes, and Ctrl+Y redoes.
+- A dotted red underline marks maths that isn't finished. Rest the mouse on it to see why.
+- Rest the mouse on any maths to see its Lean source.
 
 Needs Node 24 or later.
 
@@ -18,7 +22,7 @@ npm run typecheck
 Then open http://127.0.0.1:5173/. The page `/expressions.html` lists each expression as source next to
 its rendered form, with a reason for any left as text. Set the `PORT` environment variable to use another port.
 
-- `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, range scanner)
+- `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
 - `src/editor/`: the whole-file view
 - `src/demo/`: the expression list
 - `src/ui/`: parts shared by both pages

@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is in progress.**
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is in progress (steps 1 and 2 of 6 built).** Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -42,7 +42,8 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - The file on disk is the **source of truth**. The playground never keeps a different format.
 - **Rendered by default.** Every recognised maths range is shown rendered.
 - **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was. A multi-line expression is edited one line at a time (provisional), with an easy way to move between its lines.
-- **Plain-text escape hatch.** A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
+- **Unfinished maths is kept** (session 6). If the whole expression doesn't parse, the text still gets what was typed, and it stays drawn, marked and editable. Maths with no Lean version, such as an empty box, leaves the old text in place. M4 has to decide whether unfinished Lean is written to the file.
+- **Plain-text escape hatch.** A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text (to be built at the start of M4).
 - **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
 - **Two-way sync:**
   - When the file changes on disk and the playground has no uncommitted edit, reload it silently, keeping the scroll position.
@@ -59,8 +60,8 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - Anything the parser can't handle: that range is left as plain text (never an error, never a wrong rendering).
 
 ### 5.2 WA-style input → Lean text
-- MathLive gives LaTeX or MathJSON. Convert that to our tree, then print it as Lean.
-- Printing to Lean adds explicit `*`, ` ^ `, ` / `, and brackets **only where precedence needs them**, plus any `Paren` nodes the user typed.
+- MathLive gives LaTeX. `src/core/fromLatex.ts` converts it straight to Lean text, one line at a time, without building a tree, because a line may be only part of an expression. The whole expression is then parsed to check it. (Built in M3 step 2. Of the rules below, only number·letter multiplication, `*`, `<=` `>=` `!=`, and `/` and `^` are in so far. Adjacent letters are always multiplied.)
+- Printing to Lean adds explicit `*`, ` ^ `, ` / `, and brackets **only where precedence needs them**, plus any brackets the user typed.
   - Stacked fraction: (3w+1) over 3 → `(3 * w + 1) / 3`.
   - Exponent box: x to the power k+1 → `x ^ (k + 1)`.
 - Spacing follows Mathlib style: `a * b`, `n ^ 2`, `-x`.
@@ -143,17 +144,17 @@ Each one ends with something the user can try.
   - Debounced writes, conflict banner, ignoring our own writes.
   - Test with the file open in VS Code: edit in the playground and watch the squiggles and goals update.
 - **M5 — Polish and review.**
-  - Settings (dimming, · vs ×).
+  - Settings (dimming, · vs ×, when the live preview is shown).
   - Tune the editor feel against WA together.
   - Write up what we learned for the host decision.
 
 After the playground: run the **Option B spike** (does a VS Code custom editor still get Lean diagnostics and goals?), then choose a host.
 
 ## 9. Risks and open questions
-- **MathLive ⇄ Lean fidelity:** MathLive's LaTeX/MathJSON may normalise input (e.g. reorder or drop brackets). Mitigation: work from MathLive's LaTeX with our own parser if MathJSON loses information.
+- ~~**MathLive ⇄ Lean fidelity**~~ (settled in M3 step 2): we read MathLive's LaTeX ourselves, and every line of the fixtures survives the trip.
 - **Range scanning is heuristic.** Unusual layouts (multi-line expressions, comments inside expressions) may be missed. Missed ranges just stay plain text, which is safe.
 - **Fighting VS Code:** frequent external writes while VS Code has unsaved changes cause "file changed" prompts. Mitigation: VS Code auto-save, plus the debounce.
-- **CodeMirror widgets of varying height** with MathLive inside: cursor movement into and out of widgets needs care. This is the biggest UI unknown, so tackle it early in M3.
+- **CodeMirror widgets of varying height** with MathLive inside: cursor movement into and out of widgets needs care. This was the biggest UI unknown. It works since M3 step 1, with refinements to come.
 - **Long Lean lines (deferred):** line breaks are preserved between the maths and the Lean, so a generated line can exceed Mathlib's 100 characters. That's only a linter warning, but we want to follow the convention eventually. See the session 4 notes.
 - **Open (to settle during the build, not blocking):**
   - Showing floor division on ℤ/ℕ.

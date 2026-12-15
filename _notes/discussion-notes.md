@@ -1,10 +1,10 @@
 # LeanEditor — Discussion Notes
 
-Freeform running notes from the project discussion. Not a plan yet.
+Freeform running notes from the project discussion. The plan is in `playground-plan.md`. To resume, go to "Where we left off".
 
 ## Ground rules
-- 2026-12-14: Discussion phase started. **No code until the discussion is finished.**
-- Notes live in `_notes/`. Keep them freeform for now; formalise into a plan later.
+- The discussion phase (no code) ran from 2026-12-14 to 2026-12-15. The standing rules are now in `CLAUDE.md`.
+- Notes live in `_notes/`.
 
 ## Context so far
 - Working folder: `D:\code\LeanEditor`. Git repo linked to GitHub `richard-shepherd/LeanEditor` (branch `main`, MIT licence). `_notes/` is committed.
@@ -167,7 +167,7 @@ My recommendation (round 3):
   - `src/core/fromLatex.ts` converts one line of LaTeX straight to Lean text, without building a tree, so part-lines like `a +` work. `src/editor/convertEdit.ts` puts it in the text and checks the whole expression.
   - Enter, clicking away or arrowing out keeps the change. Esc cancels. If nothing changed, the text isn't touched.
   - A preview of the line's Lean shows under the field the whole time it's open (user's request; at first it waited for a change). The user finds it very good.
-  - **Undo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z to redo. Inside a field it undoes typing in that field first, then earlier edits. Changes loaded from disk are undo steps too, so edits they replaced can be brought back. M4 has to decide whether undoing one of those should write to the file.
+  - **Undo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z to redo. Inside a field it undoes typing in that field first, then earlier edits. Changes loaded from disk are undo steps too, so edits they replaced can be brought back. M4 has to decide whether undoing one of those should write to the file, and whether unfinished Lean should be written.
   - **Unfinished maths is kept (user's decision):** a line ending in `+` may continue on the next line. If the whole expression doesn't parse, the text still gets what was typed. It stays drawn with a dotted red underline, and can be opened again. Hovering over it gives the reason.
   - If there's no Lean version at all (an empty box, √), the text keeps the old Lean, and the new maths is only remembered by the page.
   - MathLive's own shortcuts are replaced by `<=`, `>=`, `!=` and `*`, since theirs turn `dx` or `in` into symbols. More belong in step 3.
@@ -188,12 +188,12 @@ My recommendation (round 3):
   3. Get the OK for **M3 step 3, input rules** (§5.2 of the plan), and an answer on undeclared letters (see the open questions). It was summarised for the user in session 6, but they stopped before starting it, so give a short reminder. Until it's built, adjacent letters are always multiplied, and a function can't be typed: the space in `f x` survives from the source, but the space bar does nothing.
 - **Things to know for M3:**
   - Text outside the maths can't be edited yet: `noTyping` in `src/editor/main.ts` blocks it. It isn't `readOnly`, because that turns off undo.
-  - Changes to the page only need a browser refresh. Changes in `server/` need `npm start` again: tell the user when that happens.
+  - Changes to the page only need a browser refresh. Changes in `server/`, and new packages, need `npm start` again: tell the user when that happens.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). `fromLatex.ts` has to match this, and a test checks it on every line of the fixtures.
   - "Variables in scope" (input rule 1) isn't built. `src/core/highlight.ts` collects the declared names of each statement for colouring, which is a possible starting point.
   - MathLive quirks handled in `maths.ts`: it takes keyboard focus 60 ms late, only draws its contents once focused, breaks if removed during its `move-out` event, and needs a wrapper element because CodeMirror makes widgets uneditable.
   - MathLive ignores `{}` for operator spacing, so a leading `+` or `-` gets an explicit space instead.
-- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too. A proper browser test is M3 step 6.
+- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too, also from outside the repo (`playwright-core` isn't one of its packages). A proper browser test is M3 step 6.
 
 ## Open questions (current)
 Direction:
@@ -206,7 +206,7 @@ Input and editing (M3):
 - `tt` → `t * t`: yes for now, but the user isn't sure.
 - Multi-line input: which key adds a calc step?
 - Undeclared letters such as `xy`: one name, as Lean would read it? Suggested by Claude, not yet answered. Needed for M3 step 3.
-- Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
+- Editing a multi-line expression one line at a time: yes for now. ↑/↓ moves between its lines (built in step 1).
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
 - The other input rules (round 4, and §5.2 of the plan) are still provisional, to be tuned by trying them.
 
