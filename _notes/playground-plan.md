@@ -130,7 +130,7 @@ Each one ends with something the user can try.
   - CodeMirror with rendered widgets.
   - The server opens the file from the command line.
   - Live reload when the file changes in VS Code (one-way sync).
-- **M3 — WA-style editing.** *(In progress. Moving in and out of fields was built 2026-12-15; changes aren't kept yet.)*
+- **M3 — WA-style editing.** *(In progress. Moving in and out of fields, and a tooltip showing the Lean source, were built 2026-12-15; changes aren't kept yet. Steps and status: `discussion-notes.md`, "Where we left off".)*
   - Click an expression to get a MathLive field; commit to get Lean text.
   - Implement input rules 1–5.
   - Raw-text escape hatch.

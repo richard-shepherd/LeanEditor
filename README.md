@@ -3,6 +3,7 @@
 Wolfram Alpha-style maths entry and rendering for Lean 4 / Mathlib proofs. Early days: for now
 this is a view of a Lean file with the maths drawn in place. It updates when the file is saved in
 another editor, such as VS Code. Maths can be opened for editing, but changes aren't kept yet.
+Rest the mouse on some maths to see its Lean source.
 
 Needs Node 24 or later.
 

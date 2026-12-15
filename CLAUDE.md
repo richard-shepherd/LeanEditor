@@ -6,7 +6,7 @@ first build step is in `_notes/playground-plan.md`.
 
 ## Current phase
 - **Building the playground**, one milestone at a time (see the plan, §8). M0 to M2
-  are built (2026-12-15) and M3 is in progress. Before starting each milestone, give the user a summary of
+  are built (2026-12-15) and M3 is in progress (step 1 of 5 built). Before starting each milestone or M3 step, give the user a summary of
   what it involves, and get their OK.
 - Run `npm test` and `npm run typecheck` before committing code.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn: decisions, open
