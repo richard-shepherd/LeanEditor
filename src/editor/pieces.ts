@@ -32,3 +32,22 @@ export function findPieces(text: string): Piece[] {
   }
   return pieces
 }
+
+/**
+ * The stretches of `text` that make up an expression's source, one per line. Indentation that all
+ * of it shares is left out, so that it reads well on its own.
+ */
+export function sourceLines(text: string, start: number, end: number): { from: number; to: number }[] {
+  const column = start - (text.lastIndexOf('\n', start - 1) + 1)
+  const [first, ...rest] = text.slice(start, end).split('\n')
+  const indents = rest.filter((line) => line.trim()).map((line) => line.search(/\S/))
+  const shared = Math.min(column, ...indents)
+  const lines = [{ from: start, to: start + first!.length }]
+  let lineStart = start + first!.length + 1
+  for (const line of rest) {
+    const to = lineStart + line.length
+    lines.push({ from: Math.min(lineStart + shared, to), to })
+    lineStart = to + 1
+  }
+  return lines
+}

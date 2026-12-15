@@ -4,10 +4,11 @@
  * Changes made in a field aren't kept yet: however it's left, the original comes back.
  */
 import { EditorSelection, Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
-import { Decoration, EditorView, WidgetType, keymap, type DecorationSet } from '@codemirror/view'
+import { Decoration, EditorView, WidgetType, hoverTooltip, keymap, type DecorationSet } from '@codemirror/view'
 import { MathfieldElement } from 'mathlive'
+import { highlight } from '../core/highlight.ts'
 import { renderMaths } from '../ui/maths.ts'
-import { findPieces, type Piece } from './pieces.ts'
+import { findPieces, sourceLines, type Piece } from './pieces.ts'
 
 // The fonts come from the page's stylesheet (see ui/maths.ts).
 MathfieldElement.fontsDirectory = null
@@ -275,8 +276,47 @@ const openOnClick = EditorView.domEventHandlers({
   },
 })
 
+/** Shows the Lean source of the whole expression under the mouse, unless one is being edited. */
+const leanTooltip = hoverTooltip(
+  (view, pos) => {
+    const { pieces, editing } = view.state.field(mathsState)
+    const piece = pieces.find((p) => p.from === pos)
+    if (!piece || editing) return null
+    const end = pieces.findLast((p) => p.expression === piece.expression)!.to
+    return {
+      pos: piece.from,
+      end: piece.to,
+      above: true,
+      create: () => ({ dom: drawSource(view.state.doc.toString(), piece.expression, end) }),
+    }
+  },
+  { hideOnChange: true },
+)
+
+function drawSource(text: string, start: number, end: number): HTMLElement {
+  const dom = document.createElement('div')
+  dom.className = 'lean-source'
+  const spans = highlight(text).filter((span) => span.start < end && span.end > start)
+  for (const { from, to } of sourceLines(text, start, end)) {
+    const line = document.createElement('div')
+    let done = from
+    for (const span of spans) {
+      if (span.start < done || span.end > to) continue
+      const el = document.createElement('span')
+      el.className = `lean-${span.kind}`
+      el.textContent = text.slice(span.start, span.end)
+      line.append(text.slice(done, span.start), el)
+      done = span.end
+    }
+    line.append(text.slice(done, to))
+    dom.append(line)
+  }
+  return dom
+}
+
 export const maths: Extension = [
   mathsState,
+  leanTooltip,
   openOnClick,
   Prec.high(
     keymap.of([

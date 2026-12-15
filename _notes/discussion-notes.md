@@ -175,7 +175,7 @@ My recommendation (round 3):
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Settle how to show the Lean version (see the open questions), and get the OK for M3 step 2. In M3, edits stay in the browser. Saving to the file is M4.
+  2. Get the OK for M3 step 2, and for including the live Lean preview in it (see the open questions). In M3, edits stay in the browser. Saving to the file is M4.
 - **Things to know for M3:**
   - Editing one line of a multi-line expression means that line may not be a complete expression (`2 * a ^ 4 +`, or just `(`), so it can't be parsed by itself. One approach: on commit, join the edited line with the rest of the expression and parse the whole.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). The LaTeX reader for input has to match this.
@@ -190,7 +190,7 @@ Direction:
 - How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? Trying M3 should help answer this.
 
 Input and editing (M3):
-- **Seeing the Lean version** (user's idea, session 5). Claude's suggestion: a hover tooltip with the source text now, then in step 2 a live preview of the generated Lean under the field being edited. Not decided yet.
+- **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). It's off while a field is open. Suggested for step 2, not yet agreed: a live preview of the generated Lean under the field being edited.
 - Cursor movement needs refining later, especially when editing at the end of a line (user, session 5).
 - `tt` → `t * t`: yes for now, but the user isn't sure.
 - Editing a multi-line expression one line at a time: yes for now. How should moving between its lines work?
@@ -245,3 +245,4 @@ Resolved (kept for history):
 - 2026-12-15: Session 5. The user asked for a summary of what each milestone involves as we reach it (added to `CLAUDE.md`). Summarised M3 and asked for the OK to start.
 - 2026-12-15: The user gave the OK for M3 step 1 only (cursor movement). Built, for the user to try before step 2.
 - 2026-12-15: The user tried M3 step 1 and likes it. Cursor refinements can wait. They asked about a way to see the Lean version of an expression; Claude suggested a tooltip now and a live preview in step 2.
+- 2026-12-15: Added the hover tooltip showing the Lean source, with the user's OK.
