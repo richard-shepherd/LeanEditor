@@ -213,7 +213,7 @@ Input and editing (M3):
 Rendering:
 - `-1/3`: keep −1 in the numerator, or put the minus in front as WA does? Kept for now.
 - Should floor division on ℤ/ℕ be flagged? It's drawn as an ordinary fraction for now.
-- How should coercions (`↑n`, `(n : ℝ)`) be shown? They're left as text for now, like `|x|`, √, Σ, `∧` and `→`.
+- How should coercions (`↑n`, `(n : ℝ)`) be shown? They're left as text for now, like `|x|`, √, Σ, `∧` and `→`. `∧` now appears in the user's own files (2.2), so it may be worth doing soon.
 - Optional brackets in a numerator are kept, e.g. `((3 * b - 8) ^ 2) / 3`. Too heavy?
 
 Deferred (come back to these):
@@ -265,3 +265,4 @@ Resolved (kept for history):
 - 2026-12-15: The user tried step 2 and likes the preview. At their request, it now shows as soon as an expression is opened, and undo was added.
 - 2026-12-15: Summarised M3 step 3 (input rules) and asked for the OK, and whether undeclared letters such as `xy` should be one name (suggested: yes). The user asked about multi-line input, which wasn't planned.
 - 2026-12-15: The user agreed to add multi-line input to the plan (M3 step 4, Shift+Enter to split a line), and editing of non-maths text (start of M4). Session 6 ended before M3 step 3.
+- **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), which stays as text and is listed in `test/corpus.test.ts` as not drawn yet.

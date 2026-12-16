@@ -363,3 +363,37 @@ example {x y : ℚ}
   --
   -- d) So: y≤1...
   linarith only [hy2]
+
+/--
+Show y≤1 from xy=1, x≥1
+
+We prove this as:
+~ y=1*y
+~ y≤xy (as x≥1 from h2)
+~ y≤1  (as xy=1 from h1)
+
+But the second step only works if y is non-negative. So the proof
+needs to show that first. In fact we can show that y is positive
+which is stronger:
+
+a) We show that y>0 from x>0 (from h2) and xy>0 (from h1)
+b) y=1*y, so y≤xy as x≥1 (h2) and y>0 (from step a)
+c) So y≤1 from h1.
+-/
+example {x y : ℚ}
+    (h1 : x * y = 1)
+    (h2 : x ≥ 1)
+    : y ≤ 1 := by
+  --
+  -- a) y>0 from x>0 and xy>0...
+  have hx_pos : x > 0 := by linarith only [h2]
+  have hxy_pos : x * y > 0 := by linarith only [h1]
+  have hy_pos : y > 0 := (mul_pos_iff_of_pos_left hx_pos).mp hxy_pos
+  calc
+    --
+    -- b) y≤xy as x≥1 and y>0...
+    y = 1 * y := by ring
+    _ ≤ x * y := by rel [h2]  -- implicitly uses hy_pos
+    --
+    -- c) So y≤1...
+    _ = 1 := h1
