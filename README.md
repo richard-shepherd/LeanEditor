@@ -1,9 +1,9 @@
 # LeanEditor
 
 Wolfram Alpha-style maths entry and rendering for Lean 4 / Mathlib proofs. Early days: for now
-this is a view of a Lean file with the maths drawn in place. It updates when the file is saved in
-another editor, such as VS Code. The maths and the text around it can be
-edited, and changes are saved to the file.
+this is a local web page that shows a Lean file with the maths drawn in place. The maths and the
+text around it can be edited, and changes are saved to the file. It also picks up changes made in
+another editor, such as VS Code.
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're

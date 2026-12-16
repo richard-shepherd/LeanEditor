@@ -163,21 +163,39 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **MN anywhere, and in comments (2026-12-16; built, for the user to try).**
+**Summary at the end of session 7 (2026-12-16).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user wrote a short proof from scratch with it, and it went smoothly.
+
+Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L.
+
+**Next steps when resuming:**
+1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
+2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** They expect to have a lot more of it once they've written more proofs.
+3. Not yet tried by the user, as far as we know: changes coming in from VS Code or Claude while the page is open, and longer proofs.
+4. Candidates when there's a choice to make:
+   - M3 step 4, multi-line input (Shift+Enter to split a line).
+   - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first.
+   - M3 step 6: add the typing checks in `typing-checks.md` to the browser test.
+   - M5, settings and polish. Then the Option B spike.
+
+The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
+
+- **MN anywhere, and in comments (2026-12-16).** The user says MN in comments looks great.
   - **Ctrl+M** opens an MN box at the cursor, or turns the selected text into maths. **Ctrl+L** switches to plain Lean, replacing Ctrl+Shift+L. The user suggested chords; these are single presses, and a second press does nothing, so pressing twice works too. They should be remappable in a VS Code version.
   - **Comments:** maths is stored as Lean in backticks, the Mathlib convention, and drawn without them (`src/core/commentMaths.ts`). It's only drawn if it parses as maths, and isn't just a name or a lemma with arguments, so `simp`, `h1` and `sq_nonneg a` stay as text. Comments are prose by default, so MN only opens there with Ctrl+M. Existing comments without backticks aren't changed.
-  - **Colour (user's idea, and they like it):** it's drawn in the comment colour rather than the usual maths colours. The light theme's comment green was then darkened from `#448c27` to `#397621`, a contrast of 5.5 to 1 (the accessibility guideline is at least 4.5). The user may change VS Code to match. It's one rule in `style.css` (`.in-comment`), and should be configurable later.
+  - **Colour (user's idea, and they like it):** it's drawn in the comment colour rather than the usual maths colours. The light theme's comment green was then darkened from `#448c27` to `#397621`, a contrast of 5.5 to 1 (the accessibility guideline is at least 4.5). The user changed VS Code to match (see below). It's one rule in `style.css` (`.in-comment`), and should be configurable later.
   - The variables for a comment come from the statement after it, or from the proof it's in.
   - **Other code**, such as `nlinarith [sq_nonneg (a - b)]`: the box leaves plain Lean behind, as there's no markup to say what to draw. Frequent use somewhere suggests an automatic rule to add.
   - Ctrl+M on invalid Lean, such as `3x`, opens it as maths, so it can be repaired (`src/editor/newMaths.ts`).
-- **M4 is finished (2026-12-16): edits are saved to the opened file.** The user will now try it on real proofs, and expects to give much more feedback then. That feedback sets what's next. **First try with VS Code open alongside: smooth, and it synced well.** It was a short proof written from scratch, and only in one direction (editing here, seeing the results in VS Code). Still to try: editing in VS Code or with Claude while the page is open, and longer proofs. Left over: M3 step 4 (multi-line input), the browser tests for typing (M3 step 6), and M5.
+- **The user's VS Code colours.** Theme: Quiet Light, with the comment colour set to `#397621` in `settings.json`. Lean comments need three rules there: `comment`, `comment markup.inline.raw` (backticks, first pass), and the semantic token `markupInlineCode.documentation`, which the Lean server sends a few seconds later for doc comments. The last one was suggested at the end of the session, and the user hasn't said whether it worked. Worth knowing for a VS Code version: the server's semantic tokens replace the basic colouring.
+- **Block comments** close themselves: typing `/-` adds the `-/` (`src/editor/comments.ts`).
+- **M4 is finished (2026-12-16): edits are saved to the opened file.** **First try with VS Code open alongside: smooth, and it synced well.** It was a short proof written from scratch, and only in one direction (editing here, seeing the results in VS Code).
   - `src/editor/fileSync.ts` decides when to save and what to do about changes from elsewhere. It saves 0.3 s after an edit, and at once when the window loses focus or closes. An open field with changes is kept and closed at that point, so VS Code sees them.
   - `server/openFile.ts` gives each version of the file a number. A save made from an old version is refused, which gives a conflict: a banner offers the file's version or the page's. Nothing is merged.
   - Undoing a change that came from disk is saved (user's decision).
   - Line endings are kept line by line (`src/editor/lineEndings.ts`). Files that aren't UTF-8 can't be opened, and a deleted file isn't recreated.
   - `server/api.ts` only accepts requests from our own page. Otherwise any website could change the Lean file, and Lean runs code in the files it checks.
   - The examples are never saved. Each file keeps its edits and undo history while another one is shown.
-  - `test/browser.test.ts` runs the real page in Edge, using `playwright-core`. It's part of `npm test`, and takes about 20 s.
+  - `test/browser.test.ts` runs the real page in Edge, using `playwright-core`. It's part of `npm test`, and takes about 25 s.
 - **Session 7, continued (2026-12-16). M4 part 1 is built: editing the text around the maths.** The user agreed to do M4 before M3 steps 4 to 6, in two parts, trying each one. The user tested part 1 and it looks good.
   - **MN by default (user's decision):** typing where maths belongs opens a maths field by itself, as entering MN is a main point of the project. Plain Lean is only by deliberate choice. (At first, maths typed as text stayed as Lean until the cursor left it, which the user rejected.)
     - `src/editor/slot.ts` decides where maths belongs, by putting a dummy `x` at the cursor and seeing what the range scanner makes of it. That covers calc steps (from the `_`), `(h : `, goals, `have h : `, and the next line of an unfinished expression.
@@ -202,16 +220,16 @@ My recommendation (round 3):
   - Abbreviations: MathLive knows most of Lean's. `\and`, `\or`, and `\a` `\b` `\g` `\e` `\m` (Greek) were added.
   - `typing.ts` reads MathLive's internal tree (`_mathfield.model`) to see what's before the cursor, as the public API doesn't say. Check it when upgrading MathLive.
   - Not handled: typing a literal `₁` character (type `x_1` instead).
-  - Checked by typing about 65 expressions in Edge with a throwaway `playwright-core` script, and by putting every fixture line through a real field. These would be a good start for the browser test in step 6.
-- **End of session 6 (2026-12-15). M3 step 2 is built: maths → Lean.** Edits are kept in the browser, and not saved to the file until M4.
+  - Checked by typing about 65 expressions in Edge with a throwaway `playwright-core` script, and by putting every fixture line through a real field. The expressions are in `typing-checks.md`, for the browser test in step 6.
+- **End of session 6 (2026-12-15). M3 step 2 is built: maths → Lean.**
   - `src/core/fromLatex.ts` converts one line of LaTeX straight to Lean text, without building a tree, so part-lines like `a +` work. `src/editor/convertEdit.ts` puts it in the text and checks the whole expression.
   - Enter, clicking away or arrowing out keeps the change. Esc cancels. If nothing changed, the text isn't touched.
   - A preview of the line's Lean shows under the field the whole time it's open (user's request; at first it waited for a change). The user finds it very good.
-  - **Undo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z to redo. Inside a field it undoes typing in that field first, then earlier edits. Changes loaded from disk are undo steps too, so edits they replaced can be brought back. M4 has to decide whether undoing one of those should write to the file, and whether unfinished Lean should be written.
+  - **Undo:** Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z to redo. Inside a field it undoes typing in that field first, then earlier edits. Changes loaded from disk are undo steps too, so edits they replaced can be brought back.
   - **Unfinished maths is kept (user's decision):** a line ending in `+` may continue on the next line. If the whole expression doesn't parse, the text still gets what was typed. It stays drawn with a dotted red underline, and can be opened again. Hovering over it gives the reason.
   - If there's no Lean version at all (an empty box, √), the text keeps the old Lean, and the new maths is only remembered by the page.
   - MathLive's own shortcuts are replaced by `<=`, `>=`, `!=` and `*`, since theirs turn `dx` or `in` into symbols. More belong in step 3.
-  - **Limits for now:** any change to the file on disk replaces all edits made in the page. An emptied line counts as unfinished, not deleted. `2 * -1` becomes `2 * (-1)` if its line is edited. `x` next to a fraction gives `x * (a / b)`, which is then drawn with brackets.
+  - **Limits:** `2 * -1` becomes `2 * (-1)` if its line is edited. `x` next to a fraction gives `x * (a / b)`, which is then drawn with brackets.
 - **End of session 5 (2026-12-15). M3 step 1 is built** (moving in and out of maths fields), plus a hover tooltip showing the Lean source. The user is very happy with both. The code is in `src/editor/maths.ts` and `pieces.ts`.
   - Click, or ←/→ from the text next to it, opens an expression. ←/→ past the end, Enter, Esc or clicking away closes it.
   - ↑/↓ goes to the next line's field if it's part of the same expression, or if the cursor is above or below it. Otherwise it goes to the text. Inside a fraction, ↑/↓ moves between top and bottom first.
@@ -222,21 +240,17 @@ My recommendation (round 3):
 - **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
 - **Colours** follow the user's VS Code screenshot and are hard-coded for now, as `--lean-*` variables in `src/ui/style.css`: comments, keywords, tactics (same blue as keywords, as in VS Code), constants (numbers), variables and hypothesis names, and maths operators. Numbers and variables have the same colours inside MN. **Later:** make them configurable, or take them from the VS Code theme if hosted there.
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
-- **Next steps when resuming:**
-  1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Ask how it went on real proofs, and let that set the order of what's next.
-  3. Ask for feedback on typing (the space bar, `/`) once the user has written real proofs with it.
-- **Things to know for M3:**
+- **Things to know when working on it:**
   - Changes to the page only need a browser refresh. Changes in `server/`, and new packages, need `npm start` again: tell the user when that happens.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). `fromLatex.ts` has to match this, and a test checks it on every line of the fixtures.
   - MathLive quirks handled in `maths.ts`: it takes keyboard focus 60 ms late, only draws its contents once focused, breaks if removed during its `move-out` event, and needs a wrapper element because CodeMirror makes widgets uneditable.
   - MathLive ignores `{}` for operator spacing, so a leading `+` or `-` gets an explicit space instead.
-- **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too, also from outside the repo (`playwright-core` isn't one of its packages). A proper browser test is M3 step 6.
+- **Checking the page:** `test/browser.test.ts` drives Edge with `playwright-core`. For one-off checks and screenshots, use a throwaway script outside the repo that does the same on a copy of a file. Start the server with `PORT=0` to get a free port.
 
 ## Open questions (current)
 Direction:
 - **Host choice** is still open (A / B / C). It depends on the Option B spike after the playground, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
-- How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? Trying M3 should help answer this.
+- How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? The user's use of the playground should help answer this.
 
 Input and editing (M3):
 - **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). The user says it's great. While a field is open, a live preview of the generated Lean shows under it instead (built in step 2).
@@ -245,6 +259,7 @@ Input and editing (M3):
 - Multi-line input: which key adds a calc step?
 - Editing a multi-line expression one line at a time: yes for now. ↑/↓ moves between its lines (built in step 1).
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
+- `f x^2` gives `f (x ^ 2)`, though Lean reads that text as `(f x) ^ 2`. Is following the drawing right? The user was told, and hasn't commented.
 - The other input rules (round 4, and §5.2 of the plan) are still provisional, to be tuned by trying them.
 
 Rendering:
@@ -303,7 +318,7 @@ Resolved (kept for history):
 - 2026-12-15: The user tried step 2 and likes the preview. At their request, it now shows as soon as an expression is opened, and undo was added.
 - 2026-12-15: Summarised M3 step 3 (input rules) and asked for the OK, and whether undeclared letters such as `xy` should be one name (suggested: yes). The user asked about multi-line input, which wasn't planned.
 - 2026-12-15: The user agreed to add multi-line input to the plan (M3 step 4, Shift+Enter to split a line), and editing of non-maths text (start of M4). Session 6 ended before M3 step 3.
-- **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), which stays as text and is listed in `test/corpus.test.ts` as not drawn yet.
+- **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), drawn since step 3.
 - 2026-12-16: The user gave the OK for M3 step 3, with `∧` and `∨` added and undeclared letters read as one name. Built, for the user to try.
 - 2026-12-16: The user is happy with M3 step 3 and pushed it. Real feedback will come from writing real proofs, so Claude suggested bringing M4 forward.
 - 2026-12-16: The user agreed to bring M4 forward, and to save unfinished maths to the file. Built part 1 (text editing), for the user to try before part 2 (saving).
@@ -312,3 +327,4 @@ Resolved (kept for history):
 - 2026-12-16: The user wrote a short proof from scratch in the page, with VS Code open. Editing was smooth and it synced well. Pushed.
 - 2026-12-16: Feedback from the first proof: typing `/-` should add the closing `-/` (built, `src/editor/comments.ts`), and the idea of MN in comments (see the open questions).
 - 2026-12-16: Agreed and built: Ctrl+M for MN anywhere, with backticks in comments, and Ctrl+L for plain Lean.
+- 2026-12-16: The user prefers maths in comments in the comment colour. The green was darkened for contrast, and VS Code was changed to match. They want frank views on design, especially where something goes against common guidelines. Session 7 ended, with everything pushed and the notes brought up to date.

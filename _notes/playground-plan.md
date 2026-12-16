@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is in progress (steps 1 to 3 of 6 built).** Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -132,9 +132,9 @@ Each one ends with something the user can try.
   - CodeMirror with rendered widgets.
   - The server opens the file from the command line.
   - Live reload when the file changes in VS Code (one-way sync).
-- **M3 — WA-style editing.** *(In progress. Moving in and out of fields, and a tooltip showing the Lean source, were built 2026-12-15, and so was maths → Lean. The input rules were built 2026-12-16. Steps and status: `discussion-notes.md`, "Where we left off".)*
+- **M3 — WA-style editing.** *(Partly done: multi-line input and more browser tests are left. Moving in and out of fields, and a tooltip showing the Lean source, were built 2026-12-15, and so was maths → Lean. The input rules were built 2026-12-16. Steps and status: `discussion-notes.md`, "Where we left off".)*
   - Click an expression to get a MathLive field; commit to get Lean text.
-  - Implement input rules 1–5.
+  - ~~Implement input rules 1–5.~~ Done.
   - Multi-line input (added in session 6), after the input rules:
     - Shift+Enter splits the line at the cursor, and indents the new line. Enter still finishes the edit. Not possible inside a fraction or exponent.
     - Backspace at the start of a line joins it to the one above, which also removes an emptied line.
