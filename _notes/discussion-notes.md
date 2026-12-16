@@ -163,7 +163,7 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **M4 is finished (2026-12-16): edits are saved to the opened file.** The user will now try it on real proofs, and expects to give much more feedback then. That feedback sets what's next. Left over: M3 step 4 (multi-line input), the browser tests for typing (M3 step 6), and M5.
+- **M4 is finished (2026-12-16): edits are saved to the opened file.** The user will now try it on real proofs, and expects to give much more feedback then. That feedback sets what's next. **First try with VS Code open alongside: smooth, and it synced well.** It was a simple test, and only in one direction (editing here, seeing the results in VS Code). Still to try: editing in VS Code or with Claude while the page is open, and longer proofs. Left over: M3 step 4 (multi-line input), the browser tests for typing (M3 step 6), and M5.
   - `src/editor/fileSync.ts` decides when to save and what to do about changes from elsewhere. It saves 0.3 s after an edit, and at once when the window loses focus or closes. An open field with changes is kept and closed at that point, so VS Code sees them.
   - `server/openFile.ts` gives each version of the file a number. A save made from an old version is refused, which gives a conflict: a banner offers the file's version or the page's. Nothing is merged.
   - Undoing a change that came from disk is saved (user's decision).
@@ -302,3 +302,4 @@ Resolved (kept for history):
 - 2026-12-16: The user agreed to bring M4 forward, and to save unfinished maths to the file. Built part 1 (text editing), for the user to try before part 2 (saving).
 - 2026-12-16: The user tried M4 part 1. Typing maths has to use MN by default, with plain Lean as a deliberate choice, and an empty box couldn't be deleted. Both were changed, for the user to try again.
 - 2026-12-16: The user tested M4 part 1 and it looks good. They gave the OK for part 2 (saving and sync), with undo of outside changes also saved. Built.
+- 2026-12-16: The user tried M4 with VS Code on something simple. Editing was smooth and it synced well. Pushed.
