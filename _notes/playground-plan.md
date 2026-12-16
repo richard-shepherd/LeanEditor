@@ -43,7 +43,8 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - **Rendered by default.** Every recognised maths range is shown rendered.
 - **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was. A multi-line expression is edited one line at a time (provisional), with an easy way to move between its lines.
 - **Unfinished maths is kept** (session 6). If the whole expression doesn't parse, the text still gets what was typed, and it stays drawn, marked and editable. Maths with no Lean version, such as an empty box, leaves the old text in place. Unfinished Lean is written to the file too (session 7).
-- **Plain-text escape hatch.** A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
+- **New maths is entered as MN too** (session 7). Typing where maths belongs opens a field.
+- **Plain-text escape hatch.** (Built in session 7.) A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
 - **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
 - **Two-way sync:**
   - When the file changes on disk and the playground has no uncommitted edit, reload it silently, keeping the scroll position.
@@ -138,7 +139,7 @@ Each one ends with something the user can try.
     - Shift+Enter splits the line at the cursor, and indents the new line. Enter still finishes the edit. Not possible inside a fraction or exponent.
     - Backspace at the start of a line joins it to the one above, which also removes an emptied line.
     - A key to add a calc step (`_ = … := by`) below the current one. Can come later; key not chosen.
-  - Raw-text escape hatch.
+  - ~~Raw-text escape hatch.~~ Built with M4 part 1.
 - **M4 — Write-back and two-way sync.** *(In progress, brought forward ahead of M3 steps 4 to 6 in session 7.)*
   - ~~First, make the text outside the maths (tactics, names) editable, as §4 says.~~ Done 2026-12-16.
   - Debounced writes, conflict banner, ignoring our own writes.

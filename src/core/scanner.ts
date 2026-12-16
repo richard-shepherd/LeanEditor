@@ -23,8 +23,9 @@ const CLOSERS = new Set(Object.values(CLOSER))
 /**
  * Finds the maths in a Lean file: hypothesis types, goals, `have` statements and calc steps.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
+ * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
-export function findMathRanges(text: string): MathRange[] {
+export function findMathRanges(text: string, include: 'maths' | 'all' = 'maths'): MathRange[] {
   const tokens = tokenize(text)
   const ranges: MathRange[] = []
 
@@ -53,7 +54,7 @@ export function findMathRanges(text: string): MathRange[] {
     const result = tryParse(part)
     // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as maths yet.
     // A calc block may start with a bare term, so calc steps don't need a relation.
-    if (typeof result !== 'string' && result.kind !== 'relation' && result.kind !== 'logic' && kind !== 'calc') return
+    if (include !== 'all' && typeof result !== 'string' && result.kind !== 'relation' && result.kind !== 'logic' && kind !== 'calc') return
     ranges.push(typeof result === 'string' ? { ...range, expr: null, problem: result } : { ...range, expr: result })
   }
 

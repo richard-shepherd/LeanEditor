@@ -1,9 +1,10 @@
 import { fromLatex, matchSpelling } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
-import { UnsupportedError } from '../core/parser.ts'
+import { UnsupportedError, parseExpr } from '../core/parser.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { namesFor } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
+import type { Expr } from '../core/tree.ts'
 import type { Piece } from './pieces.ts'
 
 export interface ConvertedEdit {
@@ -31,18 +32,28 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
     if (e instanceof UnsupportedError) return { lean: null, text, problem: e.message }
     throw e
   }
-  if (!lean) return { lean: null, text, problem: 'nothing entered' }
   // Keeps the user's spacing if only that would change.
   if (words(lean) === words(source)) lean = source
   const newText = text.slice(0, piece.from) + lean + text.slice(piece.to)
-  return { lean, text: newText, problem: findProblem(newText, piece.expression, end + lean.length - source.length) }
+  const newEnd = end + lean.length - source.length
+  // Leaving a box empty deletes it.
+  const isDeleted = newText.slice(piece.expression, newEnd).trim() === ''
+  return { lean, text: newText, problem: isDeleted ? null : findProblem(newText, piece.expression, newEnd) }
 }
 
 function findProblem(text: string, start: number, end: number): string | null {
-  const range = findMathRanges(text).find((r) => r.start === start)
-  if (!range) return 'not a complete statement'
-  if (!range.expr) return range.problem ?? 'not understood'
-  // For example, an extra `)` would end a hypothesis early.
-  if (range.end !== end) return 'unmatched bracket'
-  return toLatexLines(range.expr, text) ? null : 'line break in the middle of a fraction or exponent'
+  const range = findMathRanges(text, 'all').find((r) => r.start === start)
+  const own = text.slice(start, end)
+  let expr: Expr
+  try {
+    // This doesn't include what follows, which may not have been typed yet, such as `:=`.
+    expr = parseExpr(own)
+  } catch (e) {
+    if (!(e instanceof UnsupportedError)) throw e
+    // For example, an extra `)` would end a hypothesis early.
+    return range?.expr ? 'unmatched bracket' : e.message
+  }
+  const isStatement = expr.kind === 'relation' || expr.kind === 'logic' || expr.kind === 'app' || expr.kind === 'paren'
+  if (range?.kind !== 'calc' && !isStatement) return 'not a complete statement'
+  return toLatexLines(expr, own) ? null : 'line break in the middle of a fraction or exponent'
 }

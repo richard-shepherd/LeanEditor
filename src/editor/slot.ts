@@ -1,0 +1,55 @@
+import { tokenize } from '../core/lexer.ts'
+import { findMathRanges } from '../core/scanner.ts'
+import { namesFor } from '../core/scope.ts'
+
+/** Statements whose `:` is followed by a type rather than by maths. */
+const DEFINITIONS = new Set(['def', 'abbrev', 'instance'])
+const STATEMENT = /^(example|theorem|lemma|def|abbrev|instance)$/
+const OPERATOR = /^[-+*/^=≠<>≤≥∧∨]$/
+
+/**
+ * Whether typing `key` at `pos` starts some maths: for example, after `(h : ` or `calc`, or on the
+ * next line of an unfinished expression. Returns where the expression starts, which is `pos` if
+ * it's a new one, or null if this is a place for ordinary text.
+ *
+ * It works by seeing what the range scanner makes of the file with some maths put in at `pos`.
+ */
+export function findSlot(text: string, pos: number, key: string): number | null {
+  const lineEnd = text.indexOf('\n', pos)
+  const after = text.slice(pos, lineEnd < 0 ? text.length : lineEnd)
+  if (!/^\s*($|[)}]|:=|--)/.test(after)) return null
+
+  const at = pos + 1
+  const probed = `${text.slice(0, pos)} ${key === '_' ? '_ = x' : 'x'} ${text.slice(pos)}`
+  const range = findMathRanges(probed, 'all').findLast((r) => r.start <= at && at < r.end)
+  if (!range) return null
+  const before = tokenize(probed.slice(0, at))
+
+  if (range.start < at) {
+    const isNewLine = text.slice(text.lastIndexOf('\n', pos - 1) + 1, pos).trim() === ''
+    return isNewLine && canContinue(before.at(-1)!.text, key) ? range.start : null
+  }
+
+  if (range.kind === 'calc') return /[\p{L}\p{N}(\\_-]/u.test(key) ? pos : null
+  if (range.kind === 'goal' && DEFINITIONS.has(before.findLast((t) => STATEMENT.test(t.text))!.text)) return null
+  // `{x : …}` is nearly always followed by a type.
+  if (range.kind === 'hypothesis' && innermostBracket(before.map((t) => t.text)) !== '(') return null
+  // Types, and predicates such as `Even n`, start with a capital or a symbol such as ℝ.
+  const isVariable = /\p{Ll}/u.test(key) || namesFor(text, pos, pos).has(key)
+  return isVariable || /[\d(-]/.test(key) ? pos : null
+}
+
+/** Whether `key` carries on with maths whose last token so far is `last`, rather than being what comes after it. */
+export function canContinue(last: string, key: string): boolean {
+  const isUnfinished = OPERATOR.test(last) || last === '('
+  return (isUnfinished ? /[\p{L}\p{N}(\\-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)
+}
+
+function innermostBracket(tokens: string[]): string | undefined {
+  let depth = 0
+  return tokens.findLast((t) => {
+    if (')}]⦄⟩'.includes(t)) depth++
+    else if ('({[⦃⟨'.includes(t)) return depth-- === 0
+    return false
+  })
+}

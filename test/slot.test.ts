@@ -1,0 +1,48 @@
+import { describe, expect, test } from 'vitest'
+import { findSlot } from '../src/editor/slot.ts'
+
+/** What typing a key at the `|` does: opens new maths, continues an expression, or is just text. */
+function typing(key: string, marked: string): 'new' | 'continue' | 'text' {
+  const pos = marked.indexOf('|')
+  const start = findSlot(marked.replace('|', ''), pos, key)
+  return start === null ? 'text' : start === pos ? 'new' : 'continue'
+}
+const step = 'example {x A : ℝ} : x = 1 := by\n  calc\n    x = 2 := foo\n    '
+
+describe('where maths opens', () => {
+  test.each([
+    ['x', 'example (h : |', 'new'],
+    ['x', 'example (h : |)', 'new'],
+    ['2', 'example (h : |) : x = 1 := by simp', 'new'],
+    ['x', 'example : |', 'new'],
+    ['x', 'example :\n    |', 'new'],
+    ['x', 'example : a = b := by\n  have h : |\n  simp', 'new'],
+    ['a', 'example : a = b := by\n  calc |', 'new'],
+    ['a', 'example : a = b := by\n  calc\n    |\n\nexample : c = d := foo', 'new'],
+    ['_', `${step}|`, 'new'],
+    ['_', `${step}|\n    _ = 1 := bar`, 'new'],
+    ['_', `${step}| := bar`, 'new'],
+    ['A', 'example {A : ℝ} (h : |', 'new'],
+    ['b', 'example : a +\n    |', 'continue'],
+    ['+', 'example : a\n    |', 'continue'],
+  ])('%s in %j: %s', (key, text, expected) => expect(typing(key, text)).toBe(expected))
+})
+
+describe('where typing stays as text', () => {
+  test.each([
+    ['e', '|'],
+    ['x', 'example {|'],
+    ['x', 'example {x : |'], // a type
+    ['\\', 'example (x : |'], // \R
+    ['ℝ', 'example (x : |'],
+    ['E', 'example {n : ℕ} (h : |'], // Even n
+    ['x', 'def f (x : ℝ) : |'],
+    ['s', `${step}|`], // a tactic
+    ['-', 'example : |x = 1'],
+    ['x', 'example : x = 1 := |'],
+    ['x', 'example : x = 1 := by\n  |'],
+    ['s', 'example : x = 1\n  |'],
+    ['x', 'example : 2.(1/3)|'],
+    ['x', '-- example : |'],
+  ])('%s in %j', (key, text) => expect(typing(key, text)).toBe('text'))
+})

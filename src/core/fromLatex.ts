@@ -169,6 +169,8 @@ class Line {
       }
       this.operand(this.withPower({ text, prec: PREC.atom }))
     } else if (token === '\\_') this.operand({ text: '_', prec: PREC.atom })
+    // Not a decimal point, so it's a dot for multiplication, as in `2.(x + 1)`.
+    else if (token === '.' && this.last === 'operand') this.operator('*')
     else this.name(token)
   }
 
@@ -179,20 +181,18 @@ class Line {
   private name(first: string) {
     const parts = [this.namePart(first)]
     let text = parts[0]!.text
-    let hasDot = false
     while (!parts.at(-1)!.power) {
       this.skipSpaces()
       if (this.peek() === '.' && /^\p{L}$/u.test(this.tokens[this.pos + 1] ?? '')) {
         this.pos++
         text += '.'
-        hasDot = true
       } else if (!isNameStart(this.peek())) break
       const part = this.namePart(this.tokens[this.pos++]!)
       parts.push(part)
       text += part.text
     }
     const isVariable = ({ text }: NamePart) => text === 'π' || (this.names.get(text) ?? 'proof') !== 'proof'
-    const isProduct = parts.length > 1 && !hasDot && parts.every(isVariable)
+    const isProduct = parts.length > 1 && parts.every(isVariable)
     for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
       const atom = { text: name, prec: PREC.atom }
       if (power) this.operand(this.raise(atom, power))

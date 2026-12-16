@@ -1,7 +1,10 @@
 import { findMathRanges } from '../core/scanner.ts'
 import { toLatexLines } from '../core/toLatex.ts'
 
-/** The part of a maths expression that lies on one line. Drawn, and edited, as a unit. */
+/**
+ * The part of a maths expression that lies on one line. Drawn, and edited, as a unit. `from` and
+ * `to` are the same for maths that's being entered, or has no Lean version, so isn't in the text.
+ */
 export interface Piece {
   from: number
   to: number

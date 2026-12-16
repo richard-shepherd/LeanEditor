@@ -48,8 +48,15 @@ interface Before {
   isNested: boolean
 }
 
+interface Model {
+  at(position: number): Atom
+  offsetOf(atom: Atom): number
+}
+
+const modelOf = (field: MathfieldElement) => (field as unknown as { _mathfield?: { model?: Model } })._mathfield?.model
+
 function beforeCursor(field: MathfieldElement): Before | null {
-  const { model } = (field as unknown as { _mathfield?: { model?: { at(i: number): Atom; offsetOf(a: Atom): number } } })._mathfield ?? {}
+  const model = modelOf(field)
   const cursor = model?.at(field.position)
   if (!model || !cursor) return null
   const items: string[] = []
@@ -99,6 +106,13 @@ export function handleTyping(field: MathfieldElement, event: KeyboardEvent, name
     // In `x / y ^ 2` and `x ^ y ^ 2`, the power belongs to y.
     field.executeCommand('moveToPreviousChar')
   }
+  // A relation can't be in a fraction or exponent, so `x^2/3 = 1` needs nothing special to leave it.
+  if (/[=<>≤≥≠!∧∨]/.test(key) && !isEmpty(before.items.at(-1))) {
+    while (isInBox(before)) {
+      field.executeCommand('moveAfterParent')
+      before = beforeCursor(field)!
+    }
+  }
   const last = before.items.at(-1)
   if (key === '/') selectNumerator(field, before)
   else if (key === '_' && (isEmpty(last) || isOperator(last))) {
@@ -147,6 +161,28 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
   }
   if (start === items.length || isOperator(items.at(-1)) || isEmpty(items.at(-1))) return
   field.selection = { ranges: [[starts[start]!, field.position]] }
+}
+
+/**
+ * Whether a key ends the maths: `:`, or a closing bracket that has no partner. `earlier` is the
+ * part of the expression on the lines before.
+ */
+export function endsMaths(field: MathfieldElement, key: string, earlier: string): boolean {
+  if (field.mode !== 'math') return false
+  if (key === ':') return true
+  if (key !== ')' && key !== '}') return false
+  const model = modelOf(field)
+  for (let atom = model?.at(field.position); atom; atom = atom.parent) if (atom.type === 'leftright') return false
+  // MathLive pairs up brackets itself, so only those that are split over several lines are left.
+  const text = earlier + readLatex(field).replace(/\\left\(|\\right\)/g, '')
+  return text.split('(').length <= text.split(')').length
+}
+
+/** Types a key into a field, as if it had been pressed there. */
+export function typeInto(field: MathfieldElement, key: string, names: () => Names) {
+  if (handleTyping(field, new KeyboardEvent('keydown', { key }), names)) return
+  if (key === '\\') field.executeCommand(['switchMode', 'latex', '', '\\'])
+  else field.executeCommand(['typedText', key, { focus: true, feedback: false, simulateKeystroke: true }])
 }
 
 /** Tab leaves a box, unless there's still an empty one to go to. It never leaves the field. */

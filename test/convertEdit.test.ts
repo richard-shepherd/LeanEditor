@@ -42,5 +42,21 @@ test('unfinished maths still gives Lean, with the problem', () => {
 
 test("maths with no Lean version doesn't change the text", () => {
   expect(edit(oneLine, 'a = 2', 'a=\\frac{1}{}')).toEqual({ lean: null, text: oneLine, problem: 'empty box' })
-  expect(edit(oneLine, 'a = 2', '')).toMatchObject({ lean: null, text: oneLine, problem: 'nothing entered' })
+})
+
+test('leaving a box empty deletes the maths', () => {
+  expect(edit(oneLine, 'a = 2', '')).toEqual({ lean: '', text: oneLine.replace('a = 2', ''), problem: null })
+  expect(edit(twoLines, 'b * 3', '')).toMatchObject({ lean: '', problem: expect.any(String) })
+})
+
+test('new maths is judged without what has not been typed yet', () => {
+  const enter = (before: string, latex: string, after = '') => {
+    const at = before.length
+    return convertEdit(before + after, { from: at, to: at, latex: '', expression: at }, at, latex)
+  }
+  const step = 'example {x : ℝ} : x = 1 := by\n  calc\n    x = 2 := foo\n    '
+  expect(enter(step, '\\_=3x', '\n  simp')).toMatchObject({ lean: '_ = 3 * x', problem: null })
+  expect(enter('example {x : ℝ} (h : ', 'x=1')).toMatchObject({ lean: 'x = 1', problem: null })
+  expect(enter('example {n : ℕ} (h : ', 'Even\\,n')).toMatchObject({ lean: 'Even n', problem: null })
+  expect(enter('example {x : ℝ} (h : ', 'x=')).toMatchObject({ lean: 'x =', problem: expect.any(String) })
 })

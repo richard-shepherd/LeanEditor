@@ -81,6 +81,9 @@ describe('tells names from products', () => {
     ['2\\pi r', '2 * π * r'],
     ['Real.sqrt\\left(2\\right)', 'Real.sqrt (2)'],
     ['0.5x', '0.5 * x'],
+    ['2.\\left(x+1\\right)', '2 * (x + 1)'],
+    ['2.x', '2 * x'],
+    ['x.y', 'x * y'],
   ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
 })
 

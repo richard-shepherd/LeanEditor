@@ -164,7 +164,17 @@ My recommendation (round 3):
 
 ## Where we left off
 - **Session 7, continued (2026-12-16). M4 part 1 is built: editing the text around the maths.** The user agreed to do M4 before M3 steps 4 to 6, in two parts, trying each one. Part 1 is waiting for the user to try it. **Nothing is saved to the file yet: that's part 2.**
-  - Maths typed as text stays as text until the cursor leaves it, and is then drawn (`typing` in `src/editor/maths.ts`). Maths that's already drawn stays drawn when something is typed next to it, unless the two run together, as in `x = 7+`.
+  - **MN by default (user's decision):** typing where maths belongs opens a maths field by itself, as entering MN is a main point of the project. Plain Lean is only by deliberate choice. (At first, maths typed as text stayed as Lean until the cursor left it, which the user rejected.)
+    - `src/editor/slot.ts` decides where maths belongs, by putting a dummy `x` at the cursor and seeing what the range scanner makes of it. That covers calc steps (from the `_`), `(h : `, goals, `have h : `, and the next line of an unfinished expression.
+    - A type or a maths statement can follow `(h : `. A small letter, digit, `(`, `-` or declared variable opens MN. A capital (`Even n`), `\` or ℝ stays as text. After `{x : ` it's always text.
+    - `:` or an unmatched `)` ends the field. `:` puts in the whole ` := `, or moves past the one that's there, and then ignores the `=` and space if they're typed too.
+    - Ctrl+Shift+L switches to plain Lean, until the cursor leaves the expression (`typing` in `maths.ts`). This is most of M3 step 5.
+    - Backspace in an empty field deletes it, and so does leaving it empty.
+    - New maths that the scanner can't find yet (no `:=` typed) is kept in the `unfinished` list without a `problem`.
+    - A `.` that isn't a decimal point means multiply: the user typed `2.(1/3)`.
+    - Relations leave fractions and exponents by themselves, so `x^2/3>=1` works.
+    - Limits: invalid Lean that's already in the text, such as `3x`, stays as text. A hypothesis starting with a Greek letter typed as `\a` does too.
+  - Maths that's already drawn stays drawn when something is typed next to it, unless the two run together, as in `x = 7+`.
   - Backspace and Delete next to drawn maths open it, instead of deleting all of it.
   - Lean's abbreviations work in the text (`src/editor/abbreviations.ts`). They come from `@leanprover/unicode-input`, the package VS Code's Lean extension uses. Maths fields still have their own short list. `\d` was wrong there (it's ↓ in Lean, not δ) and was removed.
   - Enter keeps the indentation, Tab goes to the next multiple of 2, and Ctrl+/ comments lines out (`src/editor/textEditing.ts`).
@@ -283,3 +293,4 @@ Resolved (kept for history):
 - 2026-12-16: The user gave the OK for M3 step 3, with `∧` and `∨` added and undeclared letters read as one name. Built, for the user to try.
 - 2026-12-16: The user is happy with M3 step 3 and pushed it. Real feedback will come from writing real proofs, so Claude suggested bringing M4 forward.
 - 2026-12-16: The user agreed to bring M4 forward, and to save unfinished maths to the file. Built part 1 (text editing), for the user to try before part 2 (saving).
+- 2026-12-16: The user tried M4 part 1. Typing maths has to use MN by default, with plain Lean as a deliberate choice, and an empty box couldn't be deleted. Both were changed, for the user to try again.

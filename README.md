@@ -8,7 +8,9 @@ another editor, such as VS Code. The maths and the text around it can be edited,
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function.
 - Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
-- Maths typed into the text as Lean is drawn once the cursor leaves it. Lean's abbreviations work there too, such as `\R` for ℝ.
+- Typing where maths belongs, such as a calc step or after `(h : `, opens a maths field. `:` or `)` ends it and carries on in the text.
+- Ctrl+Shift+L switches some maths to plain Lean, until the cursor leaves it.
+- Lean's abbreviations work in the text, such as `\R` for ℝ.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. Ctrl+Z undoes, and Ctrl+Y redoes.
 - A dotted red underline marks maths that isn't finished. Rest the mouse on it to see why.
 - Rest the mouse on any maths to see its Lean source.
