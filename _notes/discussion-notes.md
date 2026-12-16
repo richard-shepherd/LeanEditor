@@ -230,6 +230,8 @@ My recommendation (round 3):
 MN in comments (user's idea, session 7; being discussed, not agreed):
 - The user writes maths in comments, such as `a^2+b^2=0`, and would like it drawn as MN. Perhaps a key (they suggested Ctrl+Shift+M) to open an MN box, with light markup in the `.lean` file so that it can be drawn again, e.g. `<a^2>`.
 - Claude's suggestion: use backticks as the markup, holding Lean. They're already the Mathlib convention for code in comments. Draw what's in them only if it parses as maths and isn't just a name, so `simp` or `h1` stays as text.
+- **Keys (being discussed):** the user suggests Ctrl+M, Ctrl+M for an MN box and Ctrl+L, Ctrl+L for plain Lean (instead of Ctrl+Shift+L), and wants MN to be available **anywhere**, as a way out where the automatic rules don't cover something. Claude suggests single presses, with a second press doing nothing, so that both ways work. The keys should be remappable in a VS Code version.
+- In code outside the recognised places, such as `nlinarith [sq_nonneg (a - b)]`, there's no markup to say what to draw, so an MN box would leave plain Lean behind. Pressing the key on that Lean could open it as MN again.
 - A comment comes before the `example` that declares its variables, so the names have to come from the statement after it.
 
 Direction:
