@@ -166,6 +166,7 @@ My recommendation (round 3):
 - **MN anywhere, and in comments (2026-12-16; built, for the user to try).**
   - **Ctrl+M** opens an MN box at the cursor, or turns the selected text into maths. **Ctrl+L** switches to plain Lean, replacing Ctrl+Shift+L. The user suggested chords; these are single presses, and a second press does nothing, so pressing twice works too. They should be remappable in a VS Code version.
   - **Comments:** maths is stored as Lean in backticks, the Mathlib convention, and drawn without them (`src/core/commentMaths.ts`). It's only drawn if it parses as maths, and isn't just a name or a lemma with arguments, so `simp`, `h1` and `sq_nonneg a` stay as text. Comments are prose by default, so MN only opens there with Ctrl+M. Existing comments without backticks aren't changed.
+  - **Colour (being tried, user's idea):** it's drawn in the comment colour rather than the usual maths colours. The user isn't sure about it yet. It's one rule in `style.css` (`.in-comment`), and should be configurable later.
   - The variables for a comment come from the statement after it, or from the proof it's in.
   - **Other code**, such as `nlinarith [sq_nonneg (a - b)]`: the box leaves plain Lean behind, as there's no markup to say what to draw. Frequent use somewhere suggests an automatic rule to add.
   - Ctrl+M on invalid Lean, such as `3x`, opens it as maths, so it can be repaired (`src/editor/newMaths.ts`).
@@ -256,7 +257,7 @@ Deferred (come back to these):
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
-- **Configurable colours**, or taking them from the VS Code theme.
+- **Configurable colours**, including whether maths in comments uses the comment colour, or taking them from the VS Code theme.
 - Dimming tactic text: a config option, off by default (M5).
 
 Technical unknowns (for the Option B spike):

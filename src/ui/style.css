@@ -198,6 +198,12 @@ button[aria-pressed='true'] {
   color: var(--lean-string);
 }
 
+/* Maths in a comment is all one colour, like the rest of the comment. Remove this to use the usual colours. */
+.maths.in-comment,
+.maths.in-comment :is(.lean-constant, .lean-variable) {
+  color: var(--lean-comment);
+}
+
 /* The field an expression turns into while it's being edited. Sized to match the drawn maths. */
 #editor .maths-field {
   font-size: 1.2em;

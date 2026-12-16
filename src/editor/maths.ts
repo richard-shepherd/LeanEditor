@@ -48,15 +48,21 @@ const isTall = (latex: string) => latex.includes('\\frac')
 class DrawnMaths extends WidgetType {
   private readonly latex: string
   private readonly isUnfinished: boolean
+  private readonly isInComment: boolean
 
-  constructor({ latex, problem }: Piece) {
+  constructor({ latex, problem, place }: Piece) {
     super()
     this.latex = latex
     this.isUnfinished = problem !== undefined
+    this.isInComment = place === 'comment'
   }
 
   override eq(other: DrawnMaths) {
-    return other.latex === this.latex && other.isUnfinished === this.isUnfinished
+    return (
+      other.latex === this.latex &&
+      other.isUnfinished === this.isUnfinished &&
+      other.isInComment === this.isInComment
+    )
   }
 
   override toDOM() {
@@ -64,6 +70,7 @@ class DrawnMaths extends WidgetType {
     const visible = (this.latex || '\\placeholder{}').replaceAll('\\placeholder{}', '\\square ')
     const el = renderMaths(visible, 'span')
     el.classList.toggle('unfinished', this.isUnfinished)
+    el.classList.toggle('in-comment', this.isInComment)
     el.classList.toggle('tall', isTall(this.latex))
     return el
   }
