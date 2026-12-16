@@ -4,8 +4,8 @@
   --rule: light-dark(#e5e7eb, #374151);
   --accent: light-dark(#1d4ed8, #93c5fd);
   /* Lean colours. The light ones follow the user's VS Code theme. */
-  /* Slightly darker than the theme's #448c27, to reach the recommended contrast of 4.5 to 1 on white. */
-  --lean-comment: light-dark(#418525, #6a9955);
+  /* Darker than the theme's #448c27, for a contrast of 5.5 to 1 on white. The guideline is at least 4.5. */
+  --lean-comment: light-dark(#397621, #6a9955);
   --lean-keyword: light-dark(#4b69c6, #7aa2f7);
   --lean-tactic: light-dark(#4b69c6, #7aa2f7);
   --lean-constant: light-dark(#9c5d27, #e0af68);
