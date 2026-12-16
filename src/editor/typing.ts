@@ -15,7 +15,7 @@ const SHORTCUTS = { '<=': '\\le', '>=': '\\ge', '!=': '\\ne', '*': '\\cdot' }
 /** Lean's abbreviations that MathLive doesn't have, or uses for something else. */
 const ABBREVIATIONS: Record<string, string> = {
   and: '\\land', or: '\\lor',
-  a: '\\alpha', b: '\\beta', g: '\\gamma', d: '\\delta', e: '\\varepsilon', m: '\\mu',
+  a: '\\alpha', b: '\\beta', g: '\\gamma', e: '\\varepsilon', m: '\\mu',
 }
 const ABBREVIATION = new RegExp(`\\\\(${Object.keys(ABBREVIATIONS).join('|')})(?![a-zA-Z])`, 'g')
 

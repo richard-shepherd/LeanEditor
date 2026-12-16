@@ -1,4 +1,4 @@
-/** The whole-file view: Lean source with the maths drawn in place. The maths can be edited, but changes aren't saved to the file yet. */
+/** The whole-file view: Lean source with the maths drawn in place. Both can be edited, but changes aren't saved to the file yet. */
 import { isolateHistory } from '@codemirror/commands'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
@@ -7,15 +7,10 @@ import '../ui/style.css'
 import { highlighting } from './highlighting.ts'
 import { maths } from './maths.ts'
 import { minimalChange } from './minimalChange.ts'
+import { textEditing } from './textEditing.ts'
 
 const view = new EditorView({ parent: document.querySelector('#editor')! })
 let shown: SourceFile | undefined
-
-/**
- * Text outside the maths can't be edited yet. This is used instead of `readOnly`, which would
- * also turn off undo.
- */
-const noTyping = EditorState.changeFilter.of((tr) => !['input', 'delete', 'move'].some((type) => tr.isUserEvent(type)))
 
 startFilePicker((file) => {
   // CodeMirror always uses \n, so comparisons need to as well.
@@ -35,7 +30,7 @@ startFilePicker((file) => {
   }
   shown = file
   view.setState(
-    EditorState.create({ doc: text, extensions: [lineNumbers(), noTyping, maths, highlighting] }),
+    EditorState.create({ doc: text, extensions: [lineNumbers(), maths, textEditing, highlighting] }),
   )
   view.scrollDOM.scrollTop = 0
 })

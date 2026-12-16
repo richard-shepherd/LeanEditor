@@ -16,6 +16,7 @@
     "@codemirror/commands": "^6.11.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
+    "@leanprover/unicode-input": "^0.1.13",
     "mathlive": "^0.111.4"
   },
   "devDependencies": {

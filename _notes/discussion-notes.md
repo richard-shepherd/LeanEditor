@@ -163,13 +163,19 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
+- **Session 7, continued (2026-12-16). M4 part 1 is built: editing the text around the maths.** The user agreed to do M4 before M3 steps 4 to 6, in two parts, trying each one. Part 1 is waiting for the user to try it. **Nothing is saved to the file yet: that's part 2.**
+  - Maths typed as text stays as text until the cursor leaves it, and is then drawn (`typing` in `src/editor/maths.ts`). Maths that's already drawn stays drawn when something is typed next to it, unless the two run together, as in `x = 7+`.
+  - Backspace and Delete next to drawn maths open it, instead of deleting all of it.
+  - Lean's abbreviations work in the text (`src/editor/abbreviations.ts`). They come from `@leanprover/unicode-input`, the package VS Code's Lean extension uses. Maths fields still have their own short list. `\d` was wrong there (it's ↓ in Lean, not δ) and was removed.
+  - Enter keeps the indentation, Tab goes to the next multiple of 2, and Ctrl+/ comments lines out (`src/editor/textEditing.ts`).
+- **Next: M4 part 2, saving and two-way sync** (§4 of the plan). Agreed: save about 0.3 s after an edit, including unfinished maths that has some Lean. With no Lean version (an empty box), the file keeps the old text. Keep each file's line endings, never write if nothing changed, show a banner if both sides changed, and test on copies. Also a small browser test, brought forward from M3 step 6. Still to decide: whether undoing a change that came from disk writes to the file.
 - **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. The user says it looks good, but expects to have real feedback only once they write real proofs with it.
   - **Names:** `src/core/scope.ts` finds what's declared (binders, `have`, `let`, `intro`, `obtain`, `fun`, `∀`, and lasting ones from `variable` and `def`) and whether each is a number, function or hypothesis. Colouring uses it too. Names already in the expression count as variables, so undeclared products in the source survive.
   - **Letters:** next to each other, they're multiplied only if all are variables (π counts). Otherwise they're one name, as in Lean (agreed by the user). Hypotheses don't count as variables, so `hx` stays whole even if `h` and `x` are declared. `h1` is never split, and `hx_pos` can be typed.
   - **Functions:** a known function needs only a bracket, `f(x+1)`. Any other name needs a space, `g x`, unless it's known to be a number. The known functions are the declared ones, and a short list in `fromLatex.ts` (`sqrt`, `abs`, `sin` …).
   - `f(x)^2` is now `f (x) ^ 2`, the square of f(x), as in Lean. It was `f ((x) ^ 2)`. But `f x^2` still gives `f (x ^ 2)`, because that's how it looks on the page. This is the one known case where typed Lean changes meaning.
   - **Keys** are in `src/editor/typing.ts`. These choices are Claude's, for the user to judge: space leaves an exponent or denominator, as it would end there in Lean; `/` takes the whole product before it, so `a * b / c` has `a * b` on top; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one, but never leaves the field.
-  - Abbreviations: MathLive knows most of Lean's. `\and`, `\or`, and `\a` `\b` `\g` `\d` `\e` `\m` (Greek) were added.
+  - Abbreviations: MathLive knows most of Lean's. `\and`, `\or`, and `\a` `\b` `\g` `\e` `\m` (Greek) were added.
   - `typing.ts` reads MathLive's internal tree (`_mathfield.model`) to see what's before the cursor, as the public API doesn't say. Check it when upgrading MathLive.
   - Not handled: typing a literal `₁` character (type `x_1` instead).
   - Checked by typing about 65 expressions in Edge with a throwaway `playwright-core` script, and by putting every fixture line through a real field. These would be a good start for the browser test in step 6.
@@ -192,12 +198,11 @@ My recommendation (round 3):
 - **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
 - **Colours** follow the user's VS Code screenshot and are hard-coded for now, as `--lean-*` variables in `src/ui/style.css`: comments, keywords, tactics (same blue as keywords, as in VS Code), constants (numbers), variables and hypothesis names, and maths operators. Numbers and variables have the same colours inside MN. **Later:** make them configurable, or take them from the VS Code theme if hosted there.
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
-- **Next steps when resuming:**
+- **Next steps when resuming:** (as well as M4 part 2, above)
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Get an answer on the order. Claude suggested doing **M4 (saving, and editing the other text) next**, since real use depends on it, then M3 steps 4 to 6 with feedback from that. The alternative is M3 step 4, multi-line input, as planned.
+  2. Get feedback on M4 part 1, then build part 2. M3 steps 4 to 6 come after that.
   3. Ask for feedback on typing (the space bar, `/`) once the user has written real proofs with it.
 - **Things to know for M3:**
-  - Text outside the maths can't be edited yet: `noTyping` in `src/editor/main.ts` blocks it. It isn't `readOnly`, because that turns off undo.
   - Changes to the page only need a browser refresh. Changes in `server/`, and new packages, need `npm start` again: tell the user when that happens.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). `fromLatex.ts` has to match this, and a test checks it on every line of the fixtures.
   - MathLive quirks handled in `maths.ts`: it takes keyboard focus 60 ms late, only draws its contents once focused, breaks if removed during its `move-out` event, and needs a wrapper element because CodeMirror makes widgets uneditable.
@@ -277,3 +282,4 @@ Resolved (kept for history):
 - **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), which stays as text and is listed in `test/corpus.test.ts` as not drawn yet.
 - 2026-12-16: The user gave the OK for M3 step 3, with `∧` and `∨` added and undeclared letters read as one name. Built, for the user to try.
 - 2026-12-16: The user is happy with M3 step 3 and pushed it. Real feedback will come from writing real proofs, so Claude suggested bringing M4 forward.
+- 2026-12-16: The user agreed to bring M4 forward, and to save unfinished maths to the file. Built part 1 (text editing), for the user to try before part 2 (saving).

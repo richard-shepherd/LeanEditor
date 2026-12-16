@@ -5,7 +5,15 @@
  * Maths that's left unfinished, such as `x +`, stays drawn and can be opened again.
  */
 import { history, invertedEffects, isolateHistory, redo, undo } from '@codemirror/commands'
-import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type Extension } from '@codemirror/state'
+import {
+  EditorSelection,
+  Prec,
+  StateEffect,
+  StateField,
+  type ChangeSet,
+  type Extension,
+  type Transaction,
+} from '@codemirror/state'
 import {
   Decoration,
   EditorView,
@@ -91,6 +99,11 @@ interface Maths {
   /** The pieces of unfinished expressions. The text of these can't be parsed, or is out of date. */
   unfinished: Piece[]
   editing: Editing | null
+  /**
+   * The expression that the cursor is in, if it's being typed as ordinary text. It's drawn once
+   * the cursor leaves it, as otherwise it would keep changing shape.
+   */
+  typing: { from: number; to: number } | null
   decorations: DecorationSet
 }
 
@@ -105,12 +118,21 @@ function allPieces(text: string, unfinished: Piece[]): Piece[] {
   return [...found, ...unfinished].sort((a, b) => a.from - b.from)
 }
 
+/** Whether a change affects the maths at `from` to `to`. Adding a space next to it doesn't. */
+function alters(changes: ChangeSet, from: number, to: number): boolean {
+  let isAltered = false
+  changes.iterChanges((start, end, _newStart, _newEnd, inserted) => {
+    const text = inserted.toString()
+    if (start < to && end > from) isAltered = true
+    else if (start === to && /^\S/.test(text)) isAltered = true
+    else if (end === from && /\S$/.test(text)) isAltered = true
+  })
+  return isAltered
+}
+
 /** Follows unfinished expressions through a change, leaving out any that it alters. */
 function mapUnfinished(unfinished: Piece[], changes: ChangeSet): Piece[] {
-  const isAltered = (p: Piece) => {
-    const end = unfinished.findLast((u) => u.expression === p.expression)!.to
-    return changes.touchesRange(p.expression, end) !== false
-  }
+  const isAltered = (p: Piece) => alters(changes, p.expression, endOfExpression(unfinished, p))
   return unfinished
     .filter((p) => !isAltered(p))
     .map((p) => ({
@@ -121,10 +143,11 @@ function mapUnfinished(unfinished: Piece[], changes: ChangeSet): Piece[] {
     }))
 }
 
-const withDecorations = (pieces: Piece[], unfinished: Piece[], editing: Editing | null): Maths => ({
+const withDecorations = ({ pieces, unfinished, editing, typing }: Omit<Maths, 'decorations'>): Maths => ({
   pieces,
   unfinished,
   editing,
+  typing,
   decorations: Decoration.set(
     pieces.map((piece) =>
       Decoration.replace({
@@ -134,14 +157,42 @@ const withDecorations = (pieces: Piece[], unfinished: Piece[], editing: Editing 
   ),
 })
 
+/** The expression that's being typed as text after `tr`, given all the maths in the new text. */
+function findTyping(maths: Maths, tr: Transaction, pieces: Piece[]): Maths['typing'] {
+  const { head } = tr.newSelection.main
+  const isTouching = (from: number, to: number) => from <= head && head <= to
+  if (!tr.isUserEvent('input') && !tr.isUserEvent('delete')) {
+    if (!maths.typing) return null
+    const from = tr.changes.mapPos(maths.typing.from, 1)
+    const to = tr.changes.mapPos(maths.typing.to, -1)
+    return isTouching(from, to) ? { from, to } : null
+  }
+  for (const { expression: from, ...piece } of pieces) {
+    const to = endOfExpression(pieces, { expression: from, ...piece })
+    if (!isTouching(from, to)) continue
+    // Maths that was already drawn stays that way when there's typing next to it.
+    const wasDrawn = maths.pieces.some(
+      (p) =>
+        tr.changes.mapPos(p.expression, 1) === from &&
+        !alters(tr.changes, p.expression, endOfExpression(maths.pieces, p)),
+    )
+    if (!wasDrawn) return { from, to }
+  }
+  return null
+}
+
 const mathsState = StateField.define<Maths>({
-  create: (state) => withDecorations(findPieces(state.doc.toString()), [], null),
+  create: (state) =>
+    withDecorations({ pieces: findPieces(state.doc.toString()), unfinished: [], editing: null, typing: null }),
   update(maths, tr) {
-    let { pieces, unfinished, editing } = maths
+    let { pieces, unfinished, editing, typing } = maths
     if (tr.docChanged) unfinished = mapUnfinished(unfinished, tr.changes)
     for (const effect of tr.effects) if (effect.is(setUnfinished)) unfinished = effect.value
-    if (tr.docChanged || unfinished !== maths.unfinished) {
-      pieces = allPieces(tr.newDoc.toString(), unfinished)
+    const isLeaving = typing && !tr.docChanged && !findTyping(maths, tr, [])
+    if (tr.docChanged || unfinished !== maths.unfinished || isLeaving) {
+      const all = allPieces(tr.newDoc.toString(), unfinished)
+      typing = findTyping(maths, tr, all)
+      pieces = typing ? all.filter((p) => p.expression !== typing!.from) : all
       if (editing) {
         // Carry on editing if the file changed elsewhere, but not if this piece changed.
         const from = tr.changes.mapPos(editing.piece.from, 1)
@@ -153,7 +204,7 @@ const mathsState = StateField.define<Maths>({
       }
     }
     for (const effect of tr.effects) if (effect.is(setEditing)) editing = effect.value
-    return pieces === maths.pieces && editing === maths.editing ? maths : withDecorations(pieces, unfinished, editing)
+    return pieces === maths.pieces && editing === maths.editing ? maths : withDecorations({ pieces, unfinished, editing, typing })
   },
   provide: (field) => [
     EditorView.decorations.from(field, (maths) => maths.decorations),
@@ -427,6 +478,16 @@ const moveSideways = (forward: boolean) => (view: EditorView) => {
   return true
 }
 
+/**
+ * Backspace and Delete go into the maths next to the cursor. CodeMirror would delete all of it,
+ * which is too much for one key. Maths can still be selected and then deleted.
+ */
+const deleteIntoMaths = (forward: boolean) => (view: EditorView) => {
+  const { main } = view.state.selection
+  if (!main.empty || !view.state.field(mathsState).pieces.some((p) => (forward ? p.from : p.to) === main.head)) return false
+  return moveSideways(forward)(view)
+}
+
 const moveVertically = (step: 1 | -1) => (view: EditorView) => {
   const { main } = view.state.selection
   if (!main.empty) return false
@@ -514,6 +575,8 @@ export const maths: Extension = [
       { key: 'Mod-Shift-z', run: redo, preventDefault: true },
       { key: 'ArrowLeft', run: moveSideways(false) },
       { key: 'ArrowRight', run: moveSideways(true) },
+      ...['Backspace', 'Shift-Backspace', 'Mod-Backspace'].map((key) => ({ key, run: deleteIntoMaths(false) })),
+      ...['Delete', 'Mod-Delete'].map((key) => ({ key, run: deleteIntoMaths(true) })),
       { key: 'ArrowUp', run: moveVertically(-1) },
       { key: 'ArrowDown', run: moveVertically(1) },
     ]),
