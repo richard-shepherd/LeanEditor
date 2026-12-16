@@ -169,7 +169,7 @@ My recommendation (round 3):
   - **Functions:** a known function needs only a bracket, `f(x+1)`. Any other name needs a space, `g x`, unless it's known to be a number. The known functions are the declared ones, and a short list in `fromLatex.ts` (`sqrt`, `abs`, `sin` …).
   - `f(x)^2` is now `f (x) ^ 2`, the square of f(x), as in Lean. It was `f ((x) ^ 2)`. But `f x^2` still gives `f (x ^ 2)`, because that's how it looks on the page. This is the one known case where typed Lean changes meaning.
   - **Keys** are in `src/editor/typing.ts`. These choices are Claude's, for the user to judge: space leaves an exponent or denominator, as it would end there in Lean; `/` takes the whole product before it, so `a * b / c` has `a * b` on top; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one, but never leaves the field.
-  - Abbreviations: MathLive knows most of Lean's. `\\and`, `\\or`, and `\\a` `\\b` `\\g` `\\d` `\\e` `\\m` (Greek) were added.
+  - Abbreviations: MathLive knows most of Lean's. `\and`, `\or`, and `\a` `\b` `\g` `\d` `\e` `\m` (Greek) were added.
   - `typing.ts` reads MathLive's internal tree (`_mathfield.model`) to see what's before the cursor, as the public API doesn't say. Check it when upgrading MathLive.
   - Not handled: typing a literal `₁` character (type `x_1` instead).
   - Checked by typing about 65 expressions in Edge with a throwaway `playwright-core` script, and by putting every fixture line through a real field. These would be a good start for the browser test in step 6.
