@@ -37,10 +37,12 @@ describe('grouping follows Lean', () => {
     ['f (x + 1) y * z', '[[f ([x + 1]) y] * z]'],
     ['_ <= a + b', '[_ <= [a + b]]'],
     ['_= a', '[_ = a]'],
+    ['a = b ∧ c ≠ d', '[[a = b] ∧ [c ≠ d]]'],
+    ['p ∨ q ∧ r ∧ s ∨ t', '[p ∨ [[q ∧ [r ∧ s]] ∨ t]]'],
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
-test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a < b < c', 'a ∧ b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
+test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a < b < c', 'a ∧', 'a → b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
   'unsupported: %j',
   (text) => expect(() => parseExpr(text)).toThrow(),
 )
@@ -50,6 +52,10 @@ test('nodes know their source positions', () => {
   const e = parseExpr(text)
   if (e.kind !== 'binary') throw new Error('expected a product')
   expect([e, e.left, e.right].map((n) => text.slice(n.start, n.end))).toEqual([text, 'a', '(b+ 1)'])
+})
+
+test('toLean keeps the grouping of ∧ and ∨', () => {
+  expect(toLean(parseExpr('(p ∨ q)∧r ∨ s'))).toBe('(p ∨ q) ∧ r ∨ s')
 })
 
 test('toLean uses Mathlib spacing and keeps brackets', () => {
@@ -82,6 +88,7 @@ describe('toLatex', () => {
     ['a <= b', 'a \\le b'],
     ['a ≠ 0', 'a \\ne 0'],
     ['h * x', 'h x'],
+    ['a = 0 ∧ (b = 0 ∨ p)', 'a = 0 \\land \\left(b = 0 \\lor p\\right)'],
     ['hx * y', '\\mathrm{hx} \\cdot y'],
     ["x₁₂' + 1", "x_{12}' + 1"],
     ['f x * y', 'f\\,x \\cdot y'],

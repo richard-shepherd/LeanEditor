@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is in progress (steps 1 and 2 of 6 built).** Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 are built. M3 is in progress (steps 1 to 3 of 6 built).** Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -60,7 +60,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - Anything the parser can't handle: that range is left as plain text (never an error, never a wrong rendering).
 
 ### 5.2 WA-style input → Lean text
-- MathLive gives LaTeX. `src/core/fromLatex.ts` converts it straight to Lean text, one line at a time, without building a tree, because a line may be only part of an expression. The whole expression is then parsed to check it. (Built in M3 step 2. Of the rules below, only number·letter multiplication, `*`, `<=` `>=` `!=`, and `/` and `^` are in so far. Adjacent letters are always multiplied.)
+- MathLive gives LaTeX. `src/core/fromLatex.ts` converts it straight to Lean text, one line at a time, without building a tree, because a line may be only part of an expression. The whole expression is then parsed to check it. (Built in M3 step 2, and the rules below in step 3. Details: `discussion-notes.md`, "Where we left off".)
 - Printing to Lean adds explicit `*`, ` ^ `, ` / `, and brackets **only where precedence needs them**, plus any brackets the user typed.
   - Stacked fraction: (3w+1) over 3 → `(3 * w + 1) / 3`.
   - Exponent box: x to the power k+1 → `x ^ (k + 1)`.
@@ -70,8 +70,8 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
   2. Function application is Lean-style with a space: `f x`, `f (x + 1)`. A name followed by brackets, e.g. `a(b+c)`, means multiplication unless the name is a known function (from a binder like `f : ℝ → ℝ`, or a small built-in list).
   3. Symbols: WA shortcuts (`<=` `>=` `!=`) and Lean abbreviations (`\le`, `\R`, `\ne` …) both work.
   4. Valid Lean typed directly passes through unchanged.
-  5. Editor feel follows WA/MathLive defaults: `/` starts a stacked fraction, `^` enters an exponent, → or Tab leaves it. To be tuned by trying it.
-- "Variables in scope" comes from the binders in the enclosing `example` / `theorem` (`{a b : ℝ}`, `(n : ℤ)`) plus `have` names. It's a simple syntactic scan.
+  5. Editor feel follows WA/MathLive defaults: `/` starts a stacked fraction, `^` enters an exponent, →, Tab or space leaves it. To be tuned by trying it.
+- "Variables in scope" comes from the binders in the enclosing `example` / `theorem` (`{a b : ℝ}`, `(n : ℤ)`) plus `have` names and the like. It's a simple syntactic scan (`src/core/scope.ts`).
 
 ### 5.3 Round-trip guarantee
 - Lean text → tree → Lean text must reproduce the original up to whitespace. If it doesn't, the range isn't rendered.
@@ -100,7 +100,7 @@ Edge cases found in the fixtures (session 3), for the scanner to handle or skip 
 - **Untidy spacing:** `-1/3`, `128/3`, `_=`, `b ^2`, `z ^ 3  -` (double spaces).
 - **Maths in doc comments** (`/-- ... -/`) written WA-style by hand, e.g. `y≤1/1`, `x≠0`, `a^3 ≤ a^3 + (b^3 - a^3)`. Out of scope (left as comment text), but it shows the notation the user reaches for.
 
-Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus, brackets, `= ≠ < > ≤ ≥ <= >=`, and simple function application. Coercions (`↑n`, `(n : ℝ)`), `|x|`, √, Σ: later.
+Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus, brackets, `= ≠ < > ≤ ≥ <= >=`, `∧`, `∨`, and simple function application. Coercions (`↑n`, `(n : ℝ)`), `|x|`, √, Σ: later.
 
 ## 7. Rendering rules (default)
 - `x ^ 2` → x², and `x ^ (k + 1)` → x with k+1 as the exponent (2-D).
@@ -131,7 +131,7 @@ Each one ends with something the user can try.
   - CodeMirror with rendered widgets.
   - The server opens the file from the command line.
   - Live reload when the file changes in VS Code (one-way sync).
-- **M3 — WA-style editing.** *(In progress. Moving in and out of fields, and a tooltip showing the Lean source, were built 2026-12-15, and so was maths → Lean. Steps and status: `discussion-notes.md`, "Where we left off".)*
+- **M3 — WA-style editing.** *(In progress. Moving in and out of fields, and a tooltip showing the Lean source, were built 2026-12-15, and so was maths → Lean. The input rules were built 2026-12-16. Steps and status: `discussion-notes.md`, "Where we left off".)*
   - Click an expression to get a MathLive field; commit to get Lean text.
   - Implement input rules 1–5.
   - Multi-line input (added in session 6), after the input rules:

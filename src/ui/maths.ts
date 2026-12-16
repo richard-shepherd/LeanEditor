@@ -6,7 +6,9 @@ import 'mathlive/static.css'
 export function renderMaths(latex: string, tag: 'span' | 'div'): HTMLElement {
   const el = document.createElement(tag)
   el.className = 'maths'
-  el.innerHTML = convertLatexToMarkup(latex, { defaultMode: 'math' })
+  // By default `∧` and `∨` are spaced more tightly than the `=` signs on either side.
+  const spaced = latex.replace(/\\(?:land|lor)(?![a-zA-Z])/g, '\\;$&\\;')
+  el.innerHTML = convertLatexToMarkup(spaced, { defaultMode: 'math' })
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const text = walker.currentNode.textContent!.trim()

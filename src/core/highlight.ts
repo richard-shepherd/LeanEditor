@@ -1,6 +1,6 @@
 import { tokenize } from './lexer.ts'
 import { KEYWORDS } from './parser.ts'
-import { STATEMENTS } from './scanner.ts'
+import { Scope } from './scope.ts'
 
 export type HighlightKind = 'comment' | 'keyword' | 'tactic' | 'constant' | 'variable' | 'string'
 
@@ -33,27 +33,15 @@ export function highlight(text: string): Highlight[] {
   const comments: { start: number; end: number }[] = []
   const tokens = tokenize(text, comments)
   const found: Highlight[] = comments.map((c) => ({ kind: 'comment', ...c }))
-  /** Variables and hypotheses declared so far in the current statement. */
-  let declared = new Set<string>()
-
-  /** Declares the names in a binder, such as `a b` in `{a b : ℝ}`, whose bracket is at `open`. */
-  const declareBinder = (open: number) => {
-    let i = open + 1
-    while (tokens[i]?.kind === 'ident') i++
-    if (tokens[i]?.text !== ':') return
-    for (const t of tokens.slice(open + 1, i)) declared.add(t.text)
-  }
+  const scope = new Scope(tokens)
 
   tokens.forEach(({ kind, text: word, start, end }, i) => {
     const add = (as: HighlightKind) => found.push({ kind: as, start, end })
+    scope.visit(i)
     if (kind === 'num') add('constant')
     else if (kind === 'string') add('string')
-    else if (kind === 'sym') {
-      if (word === '(' || word === '{') declareBinder(i)
-    } else {
-      if (STATEMENTS.has(word)) declared = new Set()
-      if (word === 'have' && tokens[i + 1]?.kind === 'ident') declared.add(tokens[i + 1]!.text)
-      if (declared.has(word)) add('variable')
+    else if (kind === 'ident') {
+      if (scope.names.has(word)) add('variable')
       else if (TACTICS.has(word)) add('tactic')
       else if (KEYWORDS.has(word) || EXTRA_KEYWORDS.has(word)) add('keyword')
     }

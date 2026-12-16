@@ -44,7 +44,7 @@ test('comments and strings are not scanned', () => {
 })
 
 test('unsupported maths is reported but not parsed', () => {
-  expect(scan('example (h : |x| < 1) : a = 1 ∧ b = 2 := by simp')).toEqual(['!hypothesis: |x| < 1', '!goal: a = 1 ∧ b = 2'])
+  expect(scan('example (h : |x| < 1) : a = 1 ∧ b = 2 := by simp')).toEqual(['!hypothesis: |x| < 1', 'goal: a = 1 ∧ b = 2'])
 })
 
 test('CRLF gives the same ranges as LF', () => {

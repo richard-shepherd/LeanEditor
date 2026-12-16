@@ -1,0 +1,131 @@
+import { tokenize, type Token } from './lexer.ts'
+import { KEYWORDS } from './parser.ts'
+import { STATEMENTS } from './scanner.ts'
+
+/**
+ * What's known about a name: a number, a function, or a hypothesis. `unknown` is for names that
+ * are declared, but whose type isn't given or isn't one of the usual ones.
+ */
+export type NameKind = 'value' | 'function' | 'proof' | 'unknown'
+export type Names = ReadonlyMap<string, NameKind>
+
+const NUMBER_TYPES = new Set(['ℕ', 'ℤ', 'ℚ', 'ℝ', 'ℂ'])
+const PROOF_SYMBOLS = new Set(['=', '≠', '<', '>', '≤', '≥', '<=', '>=', '∧', '∨', '¬', '∣', '∈', '↔'])
+const OPENERS = new Set(['(', '{', '[', '⦃', '⟨'])
+const CLOSERS = new Set([')', '}', ']', '⦄', '⟩'])
+/** Tactics followed by the names or patterns they introduce. */
+const INTRODUCERS = new Set(['intro', 'intros', 'rintro', 'obtain'])
+
+/**
+ * Keeps track of the names declared in a Lean file, by visiting its tokens in order. Like the
+ * range scanner, it only goes by the syntax. Names last until the next statement, except those
+ * from `variable` and `def`.
+ */
+export class Scope {
+  names = new Map<string, NameKind>()
+  private readonly lasting = new Map<string, NameKind>()
+  private isLasting = false
+  private readonly tokens: Token[]
+
+  constructor(tokens: Token[]) {
+    this.tokens = tokens
+  }
+
+  visit(i: number) {
+    const { kind, text, col, firstOnLine } = this.tokens[i]!
+    if (kind === 'sym') {
+      if (text === '(' || text === '{' || text === '⦃') this.group(i + 1, 'must have a type')
+      else if (text === '∀' || text === '∃' || text === 'λ') this.group(i + 1)
+      return
+    }
+    if (kind !== 'ident') return
+    if (firstOnLine && col === 0) this.isLasting = text === 'variable'
+    if (STATEMENTS.has(text)) {
+      this.isLasting = false
+      this.names = new Map(this.lasting)
+      if (text === 'def' || text === 'abbrev') this.definition(i + 1)
+    } else if (text === 'have') this.declare(i + 1, 'proof')
+    else if (text === 'let' || text === 'set') this.declare(i + 1, this.typeAfter(i + 2))
+    else if (text === 'fun') this.group(i + 1)
+    else if (INTRODUCERS.has(text)) this.pattern(i + 1)
+  }
+
+  private is = (i: number, text: string) => this.tokens[i]?.text === text
+
+  private isName(i: number): boolean {
+    const token = this.tokens[i]
+    return token?.kind === 'ident' && !KEYWORDS.has(token.text) && token.text !== '_' && token.text !== 'rfl'
+  }
+
+  private declare(i: number, kind: NameKind) {
+    if (!this.isName(i)) return
+    this.names.set(this.tokens[i]!.text, kind)
+    if (this.isLasting) this.lasting.set(this.tokens[i]!.text, kind)
+  }
+
+  /** Names that share a type, such as `a b : ℝ`. */
+  private group(from: number, type?: 'must have a type') {
+    let end = from
+    while (this.tokens[end]?.kind === 'ident' && !KEYWORDS.has(this.tokens[end]!.text)) end++
+    if (type && !this.is(end, ':')) return
+    const kind = this.typeAfter(end)
+    for (let i = from; i < end; i++) this.declare(i, kind)
+  }
+
+  private pattern(from: number) {
+    for (let i = from; this.isName(i) || ['⟨', '⟩', ',', '_', 'rfl', '|'].includes(this.tokens[i]?.text ?? ''); i++) {
+      if (i > from && this.tokens[i]!.firstOnLine) return
+      this.declare(i, 'unknown')
+    }
+  }
+
+  private definition(i: number) {
+    if (!this.isName(i)) return
+    const hasArguments = OPENERS.has(this.tokens[i + 1]?.text ?? '')
+    const kind = hasArguments ? 'function' : this.typeAfter(i + 1)
+    this.lasting.set(this.tokens[i]!.text, kind)
+    this.names.set(this.tokens[i]!.text, kind)
+  }
+
+  /** The kind of name that the type after the `:` at `colon` gives. */
+  private typeAfter(colon: number): NameKind {
+    if (!this.is(colon, ':')) return 'unknown'
+    let depth = 0
+    let end = colon + 1
+    for (; end < this.tokens.length; end++) {
+      const { text } = this.tokens[end]!
+      if (OPENERS.has(text)) depth++
+      else if (CLOSERS.has(text) && --depth < 0) break
+      else if (depth === 0 && (text === ':=' || text === ',' || text === '=>' || text === '↦')) break
+    }
+    const type = this.tokens.slice(colon + 1, end).map((t) => t.text)
+    if (type.some((text) => PROOF_SYMBOLS.has(text))) return 'proof'
+    if (type.includes('→')) return 'function'
+    return type.length === 1 && NUMBER_TYPES.has(type[0]!) ? 'value' : 'unknown'
+  }
+}
+
+/**
+ * The names that can be used in the expression at `start` to `end`. As well as the declared ones,
+ * these are the names that it already contains, so that editing `a * b` can't turn it into `ab`.
+ */
+export function namesFor(text: string, start: number, end: number): Names {
+  const tokens = tokenize(text)
+  const scope = new Scope(tokens)
+  let i = 0
+  for (; i < tokens.length && tokens[i]!.start < start; i++) scope.visit(i)
+  const names = new Map(scope.names)
+  for (; i < tokens.length && tokens[i]!.start < end; i++) {
+    const { kind, text: name } = tokens[i]!
+    if (kind !== 'ident' || KEYWORDS.has(name) || name === '_') continue
+    const next = tokens[i + 1]
+    const isApplied =
+      next && next.start < end && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
+    const known = names.get(name)
+    if (isApplied && known !== 'value') names.set(name, 'function')
+    // A product of functions, `f * (g + h)`, is drawn just like f applied to g + h.
+    else if (known === 'function' && next?.text === '*' && tokens[i + 2]?.text === '(') names.set(name, 'unknown')
+    else if (known === undefined || known === 'proof') names.set(name, 'unknown')
+  }
+  return names
+}

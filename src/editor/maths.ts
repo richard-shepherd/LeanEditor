@@ -18,19 +18,15 @@ import {
 } from '@codemirror/view'
 import { MathfieldElement } from 'mathlive'
 import { highlight } from '../core/highlight.ts'
+import { namesFor } from '../core/scope.ts'
 import { renderMaths } from '../ui/maths.ts'
 import { convertEdit } from './convertEdit.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
+import { handleTyping, readLatex, setUpTyping } from './typing.ts'
 
 // The fonts come from the page's stylesheet (see ui/maths.ts).
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
-
-/**
- * What typing these characters gives. This replaces MathLive's own long list, in which `dx` and
- * `in`, for example, turn into symbols.
- */
-const SHORTCUTS = { '<=': '\\le', '>=': '\\ge', '!=': '\\ne', '*': '\\cdot' }
 
 const isTall = (latex: string) => latex.includes('\\frac')
 
@@ -182,7 +178,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   // The rest needs the field to be on the page, which dispatch has just done. Focusing also draws
   // its contents, so that has to come before finding a position from coordinates.
   field.menuItems = []
-  field.inlineShortcuts = SHORTCUTS
+  setUpTyping(field)
   field.focus()
   // MathLive waits 60 ms before taking the keyboard focus. Keys pressed in that time would be lost.
   field.shadowRoot?.querySelector<HTMLElement>('[part=keyboard-sink]')?.focus({ preventScroll: true })
@@ -191,7 +187,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   else field.position = Math.max(0, field.getOffsetFromPoint(entry.x, entry.y))
 
   // MathLive may write the same maths differently, so changes are judged against its own version.
-  originals.set(field, field.value)
+  originals.set(field, readLatex(field))
   showPreview(view)
 }
 
@@ -208,10 +204,11 @@ function showPreview(view: EditorView) {
   const { piece, field } = editing
   const doc = view.state.doc.toString()
   // Maths that hasn't been changed shows the Lean exactly as it is in the text.
-  const isUntouched = field.value === originals.get(field) && piece.problem === undefined
+  const latex = readLatex(field)
+  const isUntouched = latex === originals.get(field) && piece.problem === undefined
   const { lean, text, problem } = isUntouched
     ? { lean: doc.slice(piece.from, piece.to), text: doc, problem: null }
-    : convertEdit(doc, piece, endOfExpression(pieces, piece), field.value)
+    : convertEdit(doc, piece, endOfExpression(pieces, piece), latex)
   const dom = document.createElement('div')
   if (lean !== null) dom.append(drawSource(text, piece.from, piece.from + lean.length))
   if (problem !== null) dom.append(drawProblem(problem))
@@ -237,7 +234,7 @@ function keepChanges(view: EditorView): ChangeSet {
   const none = view.state.changes()
   if (!editing) return none
   const { piece, field } = editing
-  const latex = field.value
+  const latex = readLatex(field)
   if (latex === originals.get(field)) {
     view.dispatch({ effects: setEditing.of(null) })
     return none
@@ -296,13 +293,24 @@ function createField(view: EditorView, latex: string): MathfieldElement {
       const isUndo = isUndoKey(event)
       if (isUndo || isRedoKey(event)) {
         // The field has its own undo. Past the ends of that, these keys act on the whole file.
-        if (field.value !== originals.get(field) || (isUndo ? field.canUndo() : field.canRedo())) return
+        if (readLatex(field) !== originals.get(field) || (isUndo ? field.canUndo() : field.canRedo())) return
         event.preventDefault()
         event.stopPropagation()
         const current = editing()
         if (!current) return
         stopEditing(view, current.piece.from)
         ;(isUndo ? undo : redo)(view)
+        return
+      }
+      const names = () => {
+        const { pieces, editing } = view.state.field(mathsState)
+        if (!editing) return new Map()
+        const { piece } = editing
+        return namesFor(view.state.doc.toString(), piece.expression, endOfExpression(pieces, piece))
+      }
+      if (handleTyping(field, event, names)) {
+        event.preventDefault()
+        event.stopPropagation()
         return
       }
       // While a \command is being typed, these keys finish it.

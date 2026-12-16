@@ -1,4 +1,5 @@
 import { UnsupportedError } from './parser.ts'
+import type { Names } from './scope.ts'
 import { PREC } from './tree.ts'
 
 /**
@@ -9,11 +10,24 @@ import { PREC } from './tree.ts'
  * did the grouping. These have to be the brackets that toLatex leaves out.
  *
  * `previous` is the Lean token before the line, if the expression started on an earlier one.
+ * `names` says which letters are variables, and which names are functions.
  * Throws UnsupportedError for anything that has no Lean version yet, including empty boxes.
  */
-export function fromLatex(latex: string, previous?: string): string {
-  // Digits are separate tokens, because `\frac12` is a half.
-  return new Line(latex.match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? [], previous).read().text
+export function fromLatex(latex: string, previous?: string, names: Names = new Map()): string {
+  return new Line(tokens(latex), names, previous).read().text
+}
+
+/** Digits are separate tokens, because `\frac12` is a half. */
+const tokens = (latex: string): string[] => latex.match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? []
+
+/** Whether the maths ends with a known function, or one that's being given its arguments. */
+export function endsWithFunction(latex: string, names: Names): boolean {
+  try {
+    return new Line(tokens(latex), names).endsWithFunction()
+  } catch (e) {
+    if (e instanceof UnsupportedError) return false
+    throw e
+  }
 }
 
 /** Writes relations the way `source` does, so that editing `a <= b` doesn't turn it into `a ≤ b`. */
@@ -33,6 +47,16 @@ const OPERATORS: Record<string, string> = {
   '\\ast': '*',
   '/': '/',
   '\\div': '/',
+  '\\land': '∧',
+  '\\wedge': '∧',
+  '∧': '∧',
+  '\\lor': '∨',
+  '\\vee': '∨',
+  '∨': '∨',
+}
+
+const OPERATOR_PREC: Record<string, number> = {
+  '+': PREC.add, '-': PREC.add, '*': PREC.mul, '/': PREC.mul, '∧': PREC.and, '∨': PREC.or,
 }
 
 const RELATIONS: Record<string, string> = {
@@ -62,9 +86,13 @@ const LETTERS: Record<string, string> = {
   R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', reals: 'ℝ', naturals: 'ℕ', integers: 'ℤ', rationals: 'ℚ', complexes: 'ℂ',
 }
 
+/** Functions that are known without being declared. */
+const FUNCTIONS = new Set(['abs', 'cos', 'exp', 'gcd', 'lcm', 'log', 'max', 'min', 'sin', 'sqrt', 'tan'])
+const isBuiltIn = (name: string) => FUNCTIONS.has(name.replace(/^(Real|Nat|Int|Complex)\./, ''))
+
 const NAME_COMMANDS = new Set(['\\mathrm', '\\operatorname', '\\mathit', '\\mathbb'])
 /** Spacing that has no meaning. `\,` isn't here: it separates a function from its arguments. */
-const SPACES = new Set(['\\:', '\;', '\\!', '\\ ', '~', '\\quad'])
+const SPACES = new Set(['\\:', '\\;', '\\!', '\\ ', '~', '\\quad'])
 
 interface Lean {
   text: string
@@ -72,30 +100,49 @@ interface Lean {
   prec: number
 }
 
+interface NamePart {
+  text: string
+  power: string[] | null
+}
+
+/** Whether a token can carry on a name that's already started. */
+const isNameStart = (token = '') =>
+  NAME_COMMANDS.has(token) || /^[\p{L}]$/u.test(token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token)
+
 const bracketed = ({ text, prec }: Lean, minPrec: number) => (prec < minPrec ? `(${text})` : text)
 
 class Line {
   private readonly tokens: string[]
+  private readonly names: Names
   private pos = 0
   private text = ''
   private prec: number = PREC.atom
   /** What came just before: a complete operand, a minus sign, or some other operator (if any). */
   private last: string
-  /** Whether a `\,` here would separate a function from its argument. */
-  private callable = false
+  /**
+   * Whether what came just before can be applied to an argument. Any name can be, if there's a
+   * space between them, unless it's known to be a number. A known function only needs a bracket.
+   */
+  private callable: 'no' | 'with a space' | 'yes' = 'no'
   private space = false
-  /** Open brackets: where they are in `text`, and whether they hold a function's argument. */
-  private readonly open: { at: number; isArgument: boolean }[] = []
+  /** The open brackets. For each, whether it holds a function's argument. */
+  private readonly open: boolean[] = []
   private isBalanced = true
 
-  constructor(tokens: string[], previous = '') {
+  constructor(tokens: string[], names: Names, previous = '') {
     this.tokens = tokens
+    this.names = names
     this.last = /[\p{L}\p{N}_')]$/u.test(previous) ? 'operand' : previous
   }
 
   read(): Lean {
     while (this.pos < this.tokens.length) this.item(this.tokens[this.pos++]!)
     return { text: this.text.trimEnd(), prec: this.prec }
+  }
+
+  endsWithFunction(): boolean {
+    this.read()
+    return this.callable === 'yes'
   }
 
   private item(token: string) {
@@ -125,7 +172,39 @@ class Line {
     else this.name(token)
   }
 
-  private name(token: string) {
+  /**
+   * Reads letters that are next to each other. They're a product if they're all variables, as in
+   * `ab`. Otherwise they're one name, as in Lean.
+   */
+  private name(first: string) {
+    const parts = [this.namePart(first)]
+    let text = parts[0]!.text
+    let hasDot = false
+    while (!parts.at(-1)!.power) {
+      this.skipSpaces()
+      if (this.peek() === '.' && /^\p{L}$/u.test(this.tokens[this.pos + 1] ?? '')) {
+        this.pos++
+        text += '.'
+        hasDot = true
+      } else if (!isNameStart(this.peek())) break
+      const part = this.namePart(this.tokens[this.pos++]!)
+      parts.push(part)
+      text += part.text
+    }
+    const isVariable = ({ text }: NamePart) => text === 'π' || (this.names.get(text) ?? 'proof') !== 'proof'
+    const isProduct = parts.length > 1 && !hasDot && parts.every(isVariable)
+    for (const { text: name, power } of isProduct ? parts : [{ text, power: parts.at(-1)!.power }]) {
+      const atom = { text: name, prec: PREC.atom }
+      if (power) this.operand(this.raise(atom, power))
+      else {
+        const kind = this.names.get(name) ?? (isBuiltIn(name) ? 'function' : 'unknown')
+        this.operand(atom, kind === 'function' ? 'yes' : kind === 'value' ? 'no' : 'with a space')
+      }
+    }
+  }
+
+  /** A letter or an upright name, with the digits, subscript and primes that belong to it. */
+  private namePart(token: string): NamePart {
     let text: string
     if (NAME_COMMANDS.has(token)) {
       text = this.argument().join('').replaceAll('\\_', '_')
@@ -134,15 +213,18 @@ class Line {
     else text = token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token
     if (!/^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}' yet`)
 
-    // Subscripts and primes are part of the name. MathLive may write a prime as a superscript.
+    while (/^\d$/.test(this.peek() ?? '')) text += this.tokens[this.pos++]
     this.skipSpaces()
     if (this.peek() === '_') {
       this.pos++
-      const digits = this.argument().join('')
-      if (!digits) throw new UnsupportedError('empty box')
-      if (!/^\d+$/.test(digits)) throw new UnsupportedError('only numbers can be subscripts')
-      text += digits.replace(/\d/g, (d) => String.fromCharCode(0x2080 + Number(d)))
+      const subscript = this.argument().filter((t) => !/^[{}\s]/.test(t)).join('').replaceAll('\\_', '_')
+      if (!subscript) throw new UnsupportedError('empty box')
+      if (/^\d+$/.test(subscript)) text += subscript.replace(/\d/g, (d) => String.fromCharCode(0x2080 + Number(d)))
+      // Typing the name `h_pos` gives a subscript.
+      else if (/^[\p{L}\p{N}_']+$/u.test(subscript)) text += `_${subscript}`
+      else throw new UnsupportedError('only numbers and names can be subscripts')
     }
+    // MathLive may write a prime as a superscript.
     const power = this.power()
     if (power?.length === 0) throw new UnsupportedError('empty box')
     while (power?.[0] === '\\prime' || power?.[0] === '\\doubleprime') {
@@ -153,12 +235,8 @@ class Line {
       this.pos++
       text += "'"
     }
-    const name = { text, prec: PREC.atom }
-    if (power?.length) this.operand(raise(name, power))
-    else {
-      this.operand(this.withPower(name))
-      this.callable ||= this.text.endsWith(text)
-    }
+    // After `'` written as a character, the power is still to come.
+    return { text, power: power?.length ? power : this.power() }
   }
 
   private peek = (): string | undefined => this.tokens[this.pos]
@@ -181,19 +259,20 @@ class Line {
     return this.tokens[start] === '{' ? this.tokens.slice(start + 1, this.pos - 1) : [this.tokens[start]!]
   }
 
-  private box = (): Lean => convertBox(this.argument())
+  private box = (): Lean => this.convertBox(this.argument())
 
   /** The contents of a superscript, if there's one next. */
   private power(): string[] | null {
-    this.skipSpaces()
-    if (this.peek() !== '^') return null
-    this.pos++
+    let next = this.pos
+    while (this.tokens[next]?.trim() === '' || this.tokens[next] === '\\,') next++
+    if (this.tokens[next] !== '^') return null
+    this.pos = next + 1
     return this.argument()
   }
 
   private withPower(base: Lean): Lean {
     const power = this.power()
-    return power ? raise(base, power) : base
+    return power ? this.raise(base, power) : base
   }
 
   private lower(prec: number) {
@@ -201,8 +280,9 @@ class Line {
   }
 
   /** Deals with whatever is needed before an operand. Returns whether it's a function's argument. */
-  private beforeOperand(): boolean {
-    const isArgument = this.last === 'operand' && this.callable && this.space
+  private beforeOperand(isBracket = false): boolean {
+    const isArgument =
+      this.last === 'operand' && this.callable !== 'no' && (this.space || (isBracket && this.callable === 'yes'))
     this.space = false
     // At the start of a line, an operand that follows another is left for the parser to judge.
     if (this.last === 'operand' && this.text) {
@@ -214,7 +294,7 @@ class Line {
     return isArgument
   }
 
-  private operand(value: Lean) {
+  private operand(value: Lean, callable: 'no' | 'with a space' | 'yes' = 'no') {
     const isArgument = this.beforeOperand()
     const minPrec = isArgument
       ? PREC.atom
@@ -226,12 +306,12 @@ class Line {
     this.lower(value.prec < minPrec ? PREC.atom : value.prec)
     this.text += bracketed(value, minPrec)
     this.last = 'operand'
-    this.callable = isArgument
+    this.callable = isArgument ? 'yes' : callable
   }
 
   private operator(symbol: string) {
     this.space = false
-    this.callable = false
+    this.callable = 'no'
     if (symbol === '-' && this.last !== 'operand') {
       // `--` would start a comment.
       this.text += this.text.endsWith('-') ? ' -' : '-'
@@ -241,35 +321,31 @@ class Line {
     }
     const before = this.text.trimEnd()
     this.text = `${before}${before ? ' ' : ''}${symbol} `
-    this.lower(symbol === '+' || symbol === '-' ? PREC.add : symbol === '*' || symbol === '/' ? PREC.mul : PREC.relation)
+    this.lower(OPERATOR_PREC[symbol] ?? PREC.relation)
     this.last = symbol
   }
 
   private openBracket() {
-    const isArgument = this.beforeOperand()
-    this.open.push({ at: this.text.length, isArgument })
+    this.open.push(this.beforeOperand(true))
     this.text += '('
     this.last = '('
-    this.callable = false
+    this.callable = 'no'
   }
 
   private closeBracket() {
-    const opening = this.open.pop()
-    if (!opening) this.isBalanced = false
+    const isArgument = this.open.pop()
+    if (isArgument === undefined) this.isBalanced = false
     this.text = `${this.text.trimEnd()})`
     this.last = 'operand'
     this.space = false
-    this.callable = opening?.isArgument ?? false
+    // After `f (x)`, another argument needs a space: `f (x) (y + 1)` with none is a product.
+    this.callable = isArgument ? 'with a space' : 'no'
     const power = this.power()
     if (!power) return
-    const exponent = ` ^ ${exponentText(power)}`
-    if (opening?.isArgument) {
-      // Otherwise `f (x) ^ 2` would be the square of f x.
-      this.text = `${this.text.slice(0, opening.at)}(${this.text.slice(opening.at)}${exponent})`
-    } else {
-      this.text += exponent
-      this.lower(PREC.pow)
-    }
+    // For a function's argument, this is the power of the whole application, as in Lean.
+    this.text += ` ^ ${this.exponentText(power)}`
+    this.lower(PREC.pow)
+    this.callable = 'no'
   }
 
   /** For the parts of a fraction and for exponents, which can't be left unfinished. */
@@ -279,13 +355,13 @@ class Line {
     if (!this.isBalanced || this.open.length > 0) throw new UnsupportedError('unmatched bracket')
     return result
   }
+
+  private convertBox = (tokens: string[]): Lean => new Line([...tokens], this.names).readBox()
+
+  private exponentText = (tokens: string[]) => bracketed(this.convertBox(tokens), PREC.pow)
+
+  private raise = (base: Lean, power: string[]): Lean => ({
+    text: `${bracketed(base, PREC.pow + 1)} ^ ${this.exponentText(power)}`,
+    prec: PREC.pow,
+  })
 }
-
-const convertBox = (tokens: string[]): Lean => new Line([...tokens]).readBox()
-
-const exponentText = (tokens: string[]) => bracketed(convertBox(tokens), PREC.pow)
-
-const raise = (base: Lean, power: string[]): Lean => ({
-  text: `${bracketed(base, PREC.pow + 1)} ^ ${exponentText(power)}`,
-  prec: PREC.pow,
-})

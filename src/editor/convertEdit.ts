@@ -2,6 +2,7 @@ import { fromLatex, matchSpelling } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
 import { UnsupportedError } from '../core/parser.ts'
 import { findMathRanges } from '../core/scanner.ts'
+import { namesFor } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
 import type { Piece } from './pieces.ts'
 
@@ -25,7 +26,7 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
   const previous = tokenize(text.slice(piece.expression, piece.from)).at(-1)?.text
   let lean: string
   try {
-    lean = matchSpelling(fromLatex(latex, previous), source)
+    lean = matchSpelling(fromLatex(latex, previous, namesFor(text, piece.expression, end)), source)
   } catch (e) {
     if (e instanceof UnsupportedError) return { lean: null, text, problem: e.message }
     throw e

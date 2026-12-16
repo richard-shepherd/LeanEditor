@@ -17,6 +17,13 @@ test('puts the new Lean in place of the old', () => {
   expect(result).toEqual({ lean: 'a / 2 <= 2 * b', text: oneLine.replace('a*b <= 2', 'a / 2 <= 2 * b'), problem: null })
 })
 
+test('letters are multiplied if they are declared, or already in the expression', () => {
+  const text = 'example {a b : ℝ} (h : p * q = 2) : a = 2 := by simp\n'
+  expect(edit(text, 'a = 2', 'a=ab')).toMatchObject({ lean: 'a = a * b', problem: null })
+  expect(edit(text, 'a = 2', 'a=pq')).toMatchObject({ lean: 'a = pq', problem: null })
+  expect(edit(text, 'p * q = 2', 'pq=3')).toMatchObject({ lean: 'p * q = 3', problem: null })
+})
+
 test("keeps the user's spacing if nothing else changed", () => {
   expect(edit(oneLine, 'a*b <= 2', 'ab\\le2').text).toBe(oneLine)
 })

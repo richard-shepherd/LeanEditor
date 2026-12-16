@@ -1,8 +1,18 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
-import { fromLatex, matchSpelling } from '../src/core/fromLatex.ts'
+import { endsWithFunction, fromLatex, matchSpelling } from '../src/core/fromLatex.ts'
 import { tokenize } from '../src/core/lexer.ts'
+import { namesFor, type Names } from '../src/core/scope.ts'
 import { findPieces } from '../src/editor/pieces.ts'
+
+/** Every letter except f, g and h is a number. */
+const names: Names = new Map([
+  ...[...'abcdekmnpqrtwxyzεδ'].map((letter) => [letter, 'value'] as const),
+  ['f', 'function'],
+  ['g', 'unknown'],
+  ['h', 'proof'],
+])
+const convert = (latex: string, previous?: string) => fromLatex(latex, previous, names)
 
 describe('converts maths to Lean', () => {
   test.each([
@@ -35,9 +45,9 @@ describe('converts maths to Lean', () => {
     ['f\\,x', 'f x'],
     ['f\\,x\\,y\\cdot z', 'f x y * z'],
     ['f\\,x^2', 'f (x ^ 2)'],
-    ['f\\,\\left(x\\right)^2', 'f ((x) ^ 2)'],
+    ['f\\,\\left(x\\right)^2', 'f (x) ^ 2'],
     ['\\left(f\\,x\\right)^2', '(f x) ^ 2'],
-    ['2\\,x\\,y', '2 * x y'],
+    ['2\\,x\\,y', '2 * x * y'],
     ['\\frac{f\\,x}{2}', 'f x / 2'],
     ['a\\,+\\,b', 'a + b'],
     ['\\mathrm{hx\\_1}+x_1', 'hx_1 + x₁'],
@@ -47,23 +57,75 @@ describe('converts maths to Lean', () => {
     ['x^{\\prime2}', "x' ^ 2"],
     ['\\varepsilon\\delta', 'ε * δ'],
     ['\\_\\le a\\ne b', '_ ≤ a ≠ b'],
-  ])('%s', (latex, lean) => expect(fromLatex(latex)).toBe(lean))
+    ['a=0\\land b=0\\lor-c=1', 'a = 0 ∧ b = 0 ∨ -c = 1'],
+    ['a\\;b', 'a * b'],
+  ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
+})
+
+describe('tells names from products', () => {
+  test.each([
+    ['3ab', '3 * a * b'],
+    ['ab^2', 'a * b ^ 2'],
+    ['a_1b', 'a₁b'], // a₁ isn't declared
+    ['as', 'as'], // nor is s
+    ['as^2+1', 'as ^ 2 + 1'],
+    ['3as', '3 * as'],
+    ['hx', 'hx'], // h is a hypothesis
+    ['h1', 'h1'],
+    ['x2', 'x2'],
+    ['2h1^2', '2 * h1 ^ 2'],
+    ['hx_{pos}', 'hx_pos'],
+    ['hx_{pos_{1}}', 'hx_pos_1'],
+    ["x'y", "x'y"],
+    ['\\mathrm{as}k', 'ask'],
+    ['2\\pi r', '2 * π * r'],
+    ['Real.sqrt\\left(2\\right)', 'Real.sqrt (2)'],
+    ['0.5x', '0.5 * x'],
+  ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
+})
+
+describe('tells functions from products', () => {
+  test.each([
+    ['a\\left(x+1\\right)', 'a * (x + 1)'],
+    ['a\\,\\left(x+1\\right)', 'a * (x + 1)'],
+    ['f\\left(x+1\\right)', 'f (x + 1)'],
+    ['2f\\left(x\\right)^2', '2 * f (x) ^ 2'],
+    ['f\\left(x\\right)\\left(y+1\\right)', 'f (x) * (y + 1)'],
+    ['af\\left(x\\right)', 'a * f (x)'],
+    ['g\\,x', 'g x'],
+    ['g\\left(x\\right)', 'g * (x)'],
+    ['sqrt\\left(x\\right)', 'sqrt (x)'],
+    ['s\\,2', 's 2'],
+    ['4\\,a\\,^2', '4 * a ^ 2'],
+    ['\\frac{f\\left(x\\right)}{2}', 'f (x) / 2'],
+  ])('%s', (latex, lean) => expect(convert(latex)).toBe(lean))
+
+  test.each<[string, boolean]>([
+    ['f', true],
+    ['2+f', true],
+    ['f\\,x', true],
+    ['x', false],
+    ['g', false],
+    ['f+', false],
+    ['', false],
+    ['\\placeholder{}', false],
+  ])('endsWithFunction: %s', (latex, expected) => expect(endsWithFunction(latex, names)).toBe(expected))
 })
 
 test('converts lines that are only part of an expression', () => {
-  expect(fromLatex('x+')).toBe('x +')
-  expect(fromLatex('\\left(x+\\right.')).toBe('(x +')
-  expect(fromLatex('(')).toBe('(')
-  expect(fromLatex('b)^2 =', '+')).toBe('b) ^ 2 =')
-  expect(fromLatex('- \\: b', 'a')).toBe('- b')
-  expect(fromLatex('-b', '+')).toBe('-b')
-  expect(fromLatex('\\frac{a}{b}', '*')).toBe('(a / b)')
-  expect(fromLatex('')).toBe('')
+  expect(convert('x+')).toBe('x +')
+  expect(convert('\\left(x+\\right.')).toBe('(x +')
+  expect(convert('(')).toBe('(')
+  expect(convert('b)^2 =', '+')).toBe('b) ^ 2 =')
+  expect(convert('- \\: b', 'a')).toBe('- b')
+  expect(convert('-b', '+')).toBe('-b')
+  expect(convert('\\frac{a}{b}', '*')).toBe('(a / b)')
+  expect(convert('')).toBe('')
 })
 
-test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt{x}', '\\frac{(a}{b)}', 'x!', 'x_n', '|x|', '+^2'])(
+test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt{x}', '\\frac{(a}{b)}', 'x!', 'x_{n+1}', '|x|', '+^2'])(
   'unsupported: %s',
-  (latex) => expect(() => fromLatex(latex)).toThrow(),
+  (latex) => expect(() => convert(latex)).toThrow(),
 )
 
 const dir = new URL('./fixtures/', import.meta.url)
@@ -71,11 +133,13 @@ test.each(readdirSync(dir).filter((f) => f.endsWith('.lean')))('every line of ma
   const text = readFileSync(new URL(encodeURIComponent(file), dir), 'utf8').replace(/\r\n/g, '\n')
   const words = (s: string) => tokenize(s).map((t) => t.text).join(' ')
   const different: string[] = []
-  for (const { from, to, latex, expression } of findPieces(text)) {
+  const pieces = findPieces(text)
+  for (const { from, to, latex, expression } of pieces) {
+    const end = pieces.findLast((p) => p.expression === expression)!.to
     const source = text.slice(from, to)
     const previous = tokenize(text.slice(expression, from)).at(-1)?.text
     // `2 * -1` is drawn with brackets, so it gets them in Lean too.
-    const result = matchSpelling(fromLatex(latex, previous), source).replace(/\* \((-\d+)\)/g, (all, n) =>
+    const result = matchSpelling(fromLatex(latex, previous, namesFor(text, expression, end)), source).replace(/\* \((-\d+)\)/g, (all, n) =>
       source.includes(`* ${n}`) ? `* ${n}` : all,
     )
     if (words(result) !== words(source)) different.push(`${source}  →  ${result}`)

@@ -53,7 +53,7 @@ export function findMathRanges(text: string): MathRange[] {
     const result = tryParse(part)
     // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as maths yet.
     // A calc block may start with a bare term, so calc steps don't need a relation.
-    if (typeof result !== 'string' && result.kind !== 'relation' && kind !== 'calc') return
+    if (typeof result !== 'string' && result.kind !== 'relation' && result.kind !== 'logic' && kind !== 'calc') return
     ranges.push(typeof result === 'string' ? { ...range, expr: null, problem: result } : { ...range, expr: result })
   }
 

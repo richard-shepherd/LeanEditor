@@ -1,4 +1,4 @@
-import { PREC, binaryPrec, precOf, type Expr, type RelationOp } from './tree.ts'
+import { PREC, binaryPrec, logicPrec, precOf, type Expr, type RelationOp } from './tree.ts'
 
 const RELATION_LATEX: Record<RelationOp, string> = {
   '=': '=',
@@ -48,6 +48,8 @@ class Renderer {
         return `-${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.neg)}`
       case 'relation':
         return this.infix(e, RELATION_LATEX[e.op], PREC.relation + 1, PREC.relation + 1)
+      case 'logic':
+        return this.infix(e, e.op === '∧' ? '\\land' : '\\lor', logicPrec(e.op) + 1, logicPrec(e.op))
       case 'app':
         return [e.fn, ...e.args]
           .map((part, i, parts) => {
@@ -122,7 +124,7 @@ class Renderer {
   }
 }
 
-type InfixExpr = Extract<Expr, { kind: 'binary' | 'relation' }>
+type InfixExpr = Extract<Expr, { kind: 'binary' | 'relation' | 'logic' }>
 
 /** Brackets grow to fit their contents, unless those are split over several lines. */
 const brackets = (latex: string) => (latex.includes('\n') ? `(${latex})` : `\\left(${latex}\\right)`)

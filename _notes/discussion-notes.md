@@ -163,6 +163,16 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
+- **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. Waiting for the user to try it.
+  - **Names:** `src/core/scope.ts` finds what's declared (binders, `have`, `let`, `intro`, `obtain`, `fun`, `∀`, and lasting ones from `variable` and `def`) and whether each is a number, function or hypothesis. Colouring uses it too. Names already in the expression count as variables, so undeclared products in the source survive.
+  - **Letters:** next to each other, they're multiplied only if all are variables (π counts). Otherwise they're one name, as in Lean (agreed by the user). Hypotheses don't count as variables, so `hx` stays whole even if `h` and `x` are declared. `h1` is never split, and `hx_pos` can be typed.
+  - **Functions:** a known function needs only a bracket, `f(x+1)`. Any other name needs a space, `g x`, unless it's known to be a number. The known functions are the declared ones, and a short list in `fromLatex.ts` (`sqrt`, `abs`, `sin` …).
+  - `f(x)^2` is now `f (x) ^ 2`, the square of f(x), as in Lean. It was `f ((x) ^ 2)`. But `f x^2` still gives `f (x ^ 2)`, because that's how it looks on the page. This is the one known case where typed Lean changes meaning.
+  - **Keys** are in `src/editor/typing.ts`. These choices are Claude's, for the user to judge: space leaves an exponent or denominator, as it would end there in Lean; `/` takes the whole product before it, so `a * b / c` has `a * b` on top; further digits after `x^1` join the exponent; Tab leaves a box or goes to the next empty one, but never leaves the field.
+  - Abbreviations: MathLive knows most of Lean's. `\\and`, `\\or`, and `\\a` `\\b` `\\g` `\\d` `\\e` `\\m` (Greek) were added.
+  - `typing.ts` reads MathLive's internal tree (`_mathfield.model`) to see what's before the cursor, as the public API doesn't say. Check it when upgrading MathLive.
+  - Not handled: typing a literal `₁` character (type `x_1` instead).
+  - Checked by typing about 65 expressions in Edge with a throwaway `playwright-core` script, and by putting every fixture line through a real field. These would be a good start for the browser test in step 6.
 - **End of session 6 (2026-12-15). M3 step 2 is built: maths → Lean.** Edits are kept in the browser, and not saved to the file until M4.
   - `src/core/fromLatex.ts` converts one line of LaTeX straight to Lean text, without building a tree, so part-lines like `a +` work. `src/editor/convertEdit.ts` puts it in the text and checks the whole expression.
   - Enter, clicking away or arrowing out keeps the change. Esc cancels. If nothing changed, the text isn't touched.
@@ -184,13 +194,12 @@ My recommendation (round 3):
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Ask for any more feedback on M3 step 2.
-  3. Get the OK for **M3 step 3, input rules** (§5.2 of the plan), and an answer on undeclared letters (see the open questions). It was summarised for the user in session 6, but they stopped before starting it, so give a short reminder. Until it's built, adjacent letters are always multiplied, and a function can't be typed: the space in `f x` survives from the source, but the space bar does nothing.
+  2. Ask for feedback on M3 step 3, especially the space bar and `/`.
+  3. Summarise **M3 step 4, multi-line input** (§8 of the plan), and get the OK.
 - **Things to know for M3:**
   - Text outside the maths can't be edited yet: `noTyping` in `src/editor/main.ts` blocks it. It isn't `readOnly`, because that turns off undo.
   - Changes to the page only need a browser refresh. Changes in `server/`, and new packages, need `npm start` again: tell the user when that happens.
   - Required brackets are hidden in fractions and exponents, and the printer puts them back (`unwrapped` in `src/core/toLatex.ts`). `fromLatex.ts` has to match this, and a test checks it on every line of the fixtures.
-  - "Variables in scope" (input rule 1) isn't built. `src/core/highlight.ts` collects the declared names of each statement for colouring, which is a possible starting point.
   - MathLive quirks handled in `maths.ts`: it takes keyboard focus 60 ms late, only draws its contents once focused, breaks if removed during its `move-out` event, and needs a wrapper element because CodeMirror makes widgets uneditable.
   - MathLive ignores `{}` for operator spacing, so a leading `+` or `-` gets an explicit space instead.
 - **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too, also from outside the repo (`playwright-core` isn't one of its packages). A proper browser test is M3 step 6.
@@ -205,7 +214,6 @@ Input and editing (M3):
 - Cursor movement needs refining later, especially when editing at the end of a line (user, session 5).
 - `tt` → `t * t`: yes for now, but the user isn't sure.
 - Multi-line input: which key adds a calc step?
-- Undeclared letters such as `xy`: one name, as Lean would read it? Suggested by Claude, not yet answered. Needed for M3 step 3.
 - Editing a multi-line expression one line at a time: yes for now. ↑/↓ moves between its lines (built in step 1).
 - How does WA's editor behave exactly (`/`, `^`, leaving an exponent)? We want its feel. It's worth looking at it together. Can MathLive be configured to get close enough?
 - The other input rules (round 4, and §5.2 of the plan) are still provisional, to be tuned by trying them.
@@ -213,7 +221,7 @@ Input and editing (M3):
 Rendering:
 - `-1/3`: keep −1 in the numerator, or put the minus in front as WA does? Kept for now.
 - Should floor division on ℤ/ℕ be flagged? It's drawn as an ordinary fraction for now.
-- How should coercions (`↑n`, `(n : ℝ)`) be shown? They're left as text for now, like `|x|`, √, Σ, `∧` and `→`. `∧` now appears in the user's own files (2.2), so it may be worth doing soon.
+- How should coercions (`↑n`, `(n : ℝ)`) be shown? They're left as text for now, like `|x|`, √, Σ and `→`.
 - Optional brackets in a numerator are kept, e.g. `((3 * b - 8) ^ 2) / 3`. Too heavy?
 
 Deferred (come back to these):
@@ -228,6 +236,7 @@ Technical unknowns (for the Option B spike):
 - Our own syntactic parser vs using Lean's parser/elaborator info. Ours has been enough for every expression in the fixtures so far.
 
 Resolved (kept for history):
+- ~~Undeclared letters such as `xy`?~~ One name, as in Lean (session 7).
 - ~~Live preview acceptable?~~ Not enough on its own: WA-style entry is essential (round 3).
 - ~~Inline 2-D importance?~~ Entry must support stacked fractions etc. (round 3).
 - ~~Normalise brackets?~~ Keep as written (round 3). *Provisional: reasons and caveats under the round 3 decisions.*
@@ -266,3 +275,4 @@ Resolved (kept for history):
 - 2026-12-15: Summarised M3 step 3 (input rules) and asked for the OK, and whether undeclared letters such as `xy` should be one name (suggested: yes). The user asked about multi-line input, which wasn't planned.
 - 2026-12-15: The user agreed to add multi-line input to the plan (M3 step 4, Shift+Enter to split a line), and editing of non-maths text (start of M4). Session 6 ended before M3 step 3.
 - **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), which stays as text and is listed in `test/corpus.test.ts` as not drawn yet.
+- 2026-12-16: The user gave the OK for M3 step 3, with `∧` and `∨` added and undeclared letters read as one name. Built, for the user to try.

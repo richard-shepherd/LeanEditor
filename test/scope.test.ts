@@ -1,0 +1,43 @@
+import { expect, test } from 'vitest'
+import { namesFor } from '../src/core/scope.ts'
+
+/** The names known at the `|` in the text, and the names in the expression up to the next `|`. */
+function names(text: string) {
+  const [before, expression, after] = text.split('|')
+  const start = before!.length
+  return Object.fromEntries(namesFor(before! + expression! + after!, start, start + expression!.length))
+}
+
+test('binders', () => {
+  expect(names('example {a b : ℝ} (f : ℝ → ℝ) [Foo R] (s : Set ℝ) (h : a = b) : || := x')).toEqual({
+    a: 'value',
+    b: 'value',
+    f: 'function',
+    s: 'unknown',
+    h: 'proof',
+  })
+})
+
+test('names are forgotten at the next statement, except from variable and def', () => {
+  const text = 'variable {n : ℕ}\ndef sq (x : ℝ) := x * x\ndef two : ℕ := 2\nexample (y : ℤ) : || := foo'
+  expect(names(text)).toEqual({ n: 'value', sq: 'function', two: 'value', y: 'value' })
+})
+
+test('names introduced inside a proof', () => {
+  const text = `example : foo := by
+  intro x y
+  obtain ⟨k, hk, rfl⟩ := bar
+  have hz : x = 2 := by simp
+  let w : ℝ := 2
+  have : ∀ t : ℝ, || := later`
+  expect(names(text)).toEqual({
+    x: 'unknown', y: 'unknown', k: 'unknown', hk: 'unknown', hz: 'proof', w: 'value', t: 'value',
+  })
+})
+
+test('the expression gives names too, so that editing it keeps its meaning', () => {
+  expect(names('example : |p * q = u x + v (y)| := x')).toEqual({
+    p: 'unknown', q: 'unknown', u: 'function', x: 'unknown', v: 'function', y: 'unknown',
+  })
+  expect(names('example (f g : ℝ → ℝ) : |f * (g + g)| := x')).toEqual({ f: 'unknown', g: 'function' })
+})

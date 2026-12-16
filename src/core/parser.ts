@@ -1,5 +1,5 @@
 import { tokenize, type Token } from './lexer.ts'
-import { PREC, binaryPrec, type BinaryOp, type Expr, type RelationOp } from './tree.ts'
+import { PREC, binaryPrec, logicPrec, type BinaryOp, type Expr, type LogicOp, type RelationOp } from './tree.ts'
 
 /** Thrown for anything outside the supported subset. Callers leave such text unrendered. */
 export class UnsupportedError extends Error {}
@@ -48,7 +48,7 @@ export function parseTokens(tokens: Token[]): Expr {
     }
     if (isSym('(')) {
       pos++
-      const body = relation()
+      const body = logic(0)
       if (!isSym(')')) fail()
       return { kind: 'paren', body, start, end: tokens[pos++]!.end }
     }
@@ -96,7 +96,20 @@ export function parseTokens(tokens: Token[]): Expr {
     return { kind: 'relation', op, left, right, start: left.start, end: right.end }
   }
 
-  const result = relation()
+  /** `∧` and `∨` group to the right, and `∧` binds more tightly. */
+  function logic(minPrec: number): Expr {
+    let left = relation()
+    while (isSym('∧') || isSym('∨')) {
+      const op = tokens[pos]!.text as LogicOp
+      if (logicPrec(op) < minPrec) break
+      pos++
+      const right = logic(logicPrec(op))
+      left = { kind: 'logic', op, left, right, start: left.start, end: right.end }
+    }
+    return left
+  }
+
+  const result = logic(0)
   if (pos < tokens.length) fail()
   return result
 }
