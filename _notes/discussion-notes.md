@@ -163,7 +163,7 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. Waiting for the user to try it.
+- **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. The user says it looks good, but expects to have real feedback only once they write real proofs with it.
   - **Names:** `src/core/scope.ts` finds what's declared (binders, `have`, `let`, `intro`, `obtain`, `fun`, `∀`, and lasting ones from `variable` and `def`) and whether each is a number, function or hypothesis. Colouring uses it too. Names already in the expression count as variables, so undeclared products in the source survive.
   - **Letters:** next to each other, they're multiplied only if all are variables (π counts). Otherwise they're one name, as in Lean (agreed by the user). Hypotheses don't count as variables, so `hx` stays whole even if `h` and `x` are declared. `h1` is never split, and `hx_pos` can be typed.
   - **Functions:** a known function needs only a bracket, `f(x+1)`. Any other name needs a space, `g x`, unless it's known to be a number. The known functions are the declared ones, and a short list in `fromLatex.ts` (`sqrt`, `abs`, `sin` …).
@@ -194,8 +194,8 @@ My recommendation (round 3):
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
 - **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Ask for feedback on M3 step 3, especially the space bar and `/`.
-  3. Summarise **M3 step 4, multi-line input** (§8 of the plan), and get the OK.
+  2. Get an answer on the order. Claude suggested doing **M4 (saving, and editing the other text) next**, since real use depends on it, then M3 steps 4 to 6 with feedback from that. The alternative is M3 step 4, multi-line input, as planned.
+  3. Ask for feedback on typing (the space bar, `/`) once the user has written real proofs with it.
 - **Things to know for M3:**
   - Text outside the maths can't be edited yet: `noTyping` in `src/editor/main.ts` blocks it. It isn't `readOnly`, because that turns off undo.
   - Changes to the page only need a browser refresh. Changes in `server/`, and new packages, need `npm start` again: tell the user when that happens.
@@ -276,3 +276,4 @@ Resolved (kept for history):
 - 2026-12-15: The user agreed to add multi-line input to the plan (M3 step 4, Shift+Enter to split a line), and editing of non-maths text (start of M4). Session 6 ended before M3 step 3.
 - **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), which stays as text and is listed in `test/corpus.test.ts` as not drawn yet.
 - 2026-12-16: The user gave the OK for M3 step 3, with `∧` and `∨` added and undeclared letters read as one name. Built, for the user to try.
+- 2026-12-16: The user is happy with M3 step 3 and pushed it. Real feedback will come from writing real proofs, so Claude suggested bringing M4 forward.
