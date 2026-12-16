@@ -227,6 +227,11 @@ My recommendation (round 3):
 - **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too, also from outside the repo (`playwright-core` isn't one of its packages). A proper browser test is M3 step 6.
 
 ## Open questions (current)
+MN in comments (user's idea, session 7; being discussed, not agreed):
+- The user writes maths in comments, such as `a^2+b^2=0`, and would like it drawn as MN. Perhaps a key (they suggested Ctrl+Shift+M) to open an MN box, with light markup in the `.lean` file so that it can be drawn again, e.g. `<a^2>`.
+- Claude's suggestion: use backticks as the markup, holding Lean. They're already the Mathlib convention for code in comments. Draw what's in them only if it parses as maths and isn't just a name, so `simp` or `h1` stays as text.
+- A comment comes before the `example` that declares its variables, so the names have to come from the statement after it.
+
 Direction:
 - **Host choice** is still open (A / B / C). It depends on the Option B spike after the playground, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
 - How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? Trying M3 should help answer this.
@@ -303,3 +308,4 @@ Resolved (kept for history):
 - 2026-12-16: The user tried M4 part 1. Typing maths has to use MN by default, with plain Lean as a deliberate choice, and an empty box couldn't be deleted. Both were changed, for the user to try again.
 - 2026-12-16: The user tested M4 part 1 and it looks good. They gave the OK for part 2 (saving and sync), with undo of outside changes also saved. Built.
 - 2026-12-16: The user wrote a short proof from scratch in the page, with VS Code open. Editing was smooth and it synced well. Pushed.
+- 2026-12-16: Feedback from the first proof: typing `/-` should add the closing `-/` (built, `src/editor/comments.ts`), and the idea of MN in comments (see the open questions).

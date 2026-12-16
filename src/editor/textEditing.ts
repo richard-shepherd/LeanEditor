@@ -1,8 +1,9 @@
-/** Typing in the text around the maths: ordinary editing keys, and Lean's abbreviations. */
+/** Typing in the text around the maths: ordinary editing keys, Lean's abbreviations, and block comments. */
 import { defaultKeymap, indentLess, indentMore, insertNewlineKeepIndent } from '@codemirror/commands'
 import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { replaceAbbreviation } from './abbreviations.ts'
+import { editComment } from './comments.ts'
 
 /** Replaces an abbreviation just before the cursor, if `next` ends it. Then types `next`. */
 function finishAbbreviation(view: EditorView, next = ''): boolean {
@@ -22,6 +23,20 @@ function finishAbbreviation(view: EditorView, next = ''): boolean {
   return true
 }
 
+const inComment = (key: string) => (view: EditorView): boolean => {
+  const { main } = view.state.selection
+  const edit = main.empty ? editComment(view.state.doc.toString(), main.head, key) : null
+  if (!edit) return false
+  const { from, to, insert, cursor } = edit
+  view.dispatch({
+    changes: { from, to, insert },
+    selection: { anchor: cursor },
+    scrollIntoView: true,
+    userEvent: key === 'Backspace' ? 'delete.backward' : 'input.type',
+  })
+  return true
+}
+
 const INDENT = 2
 
 /** Inserts spaces up to the next tab stop, or indents the selected lines. */
@@ -37,7 +52,8 @@ function tab(view: EditorView): boolean {
 export const textEditing: Extension = [
   EditorView.inputHandler.of((view, from, to, text) => {
     const { main } = view.state.selection
-    return from === to && from === main.head && text.length === 1 && finishAbbreviation(view, text)
+    if (from !== to || from !== main.head || text.length !== 1) return false
+    return finishAbbreviation(view, text) || inComment(text)(view)
   }),
   EditorState.languageData.of(() => [{ commentTokens: { line: '--', block: { open: '/-', close: '-/' } } }]),
   keymap.of([
@@ -45,9 +61,10 @@ export const textEditing: Extension = [
       key: 'Enter',
       run: (view) => {
         finishAbbreviation(view)
-        return insertNewlineKeepIndent(view)
+        return inComment('Enter')(view) || insertNewlineKeepIndent(view)
       },
     },
+    { key: 'Backspace', run: inComment('Backspace') },
     { key: 'Tab', run: tab, shift: indentLess },
     ...defaultKeymap,
   ]),

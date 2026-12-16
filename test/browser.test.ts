@@ -98,6 +98,17 @@ example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
   await status('Saved')
 })
 
+test('a block comment is closed as it is typed', { timeout: 30_000 }, async () => {
+  await open(START)
+  await goToEnd()
+  await type('\n/--\nShow a^2=0.')
+  await fileIs(`${START}\n/--\nShow a^2=0.\n-/`)
+  await press('ArrowDown')
+  await type('\nexample {a : \\R} : a=1')
+  await press('Enter')
+  await fileIs(`${START}\n/--\nShow a^2=0.\n-/\nexample {a : ℝ} : a = 1`)
+})
+
 test('looking without changing anything never writes, and line endings are kept', { timeout: 30_000 }, async () => {
   const mixed = START.replace(/\n/g, '\r\n').replace('\r\n  calc', '\n  calc')
   await open(mixed)
