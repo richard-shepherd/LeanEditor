@@ -163,6 +163,12 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
+- **MN anywhere, and in comments (2026-12-16; built, for the user to try).**
+  - **Ctrl+M** opens an MN box at the cursor, or turns the selected text into maths. **Ctrl+L** switches to plain Lean, replacing Ctrl+Shift+L. The user suggested chords; these are single presses, and a second press does nothing, so pressing twice works too. They should be remappable in a VS Code version.
+  - **Comments:** maths is stored as Lean in backticks, the Mathlib convention, and drawn without them (`src/core/commentMaths.ts`). It's only drawn if it parses as maths, and isn't just a name or a lemma with arguments, so `simp`, `h1` and `sq_nonneg a` stay as text. Comments are prose by default, so MN only opens there with Ctrl+M. Existing comments without backticks aren't changed.
+  - The variables for a comment come from the statement after it, or from the proof it's in.
+  - **Other code**, such as `nlinarith [sq_nonneg (a - b)]`: the box leaves plain Lean behind, as there's no markup to say what to draw. Frequent use somewhere suggests an automatic rule to add.
+  - Ctrl+M on invalid Lean, such as `3x`, opens it as maths, so it can be repaired (`src/editor/newMaths.ts`).
 - **M4 is finished (2026-12-16): edits are saved to the opened file.** The user will now try it on real proofs, and expects to give much more feedback then. That feedback sets what's next. **First try with VS Code open alongside: smooth, and it synced well.** It was a short proof written from scratch, and only in one direction (editing here, seeing the results in VS Code). Still to try: editing in VS Code or with Claude while the page is open, and longer proofs. Left over: M3 step 4 (multi-line input), the browser tests for typing (M3 step 6), and M5.
   - `src/editor/fileSync.ts` decides when to save and what to do about changes from elsewhere. It saves 0.3 s after an edit, and at once when the window loses focus or closes. An open field with changes is kept and closed at that point, so VS Code sees them.
   - `server/openFile.ts` gives each version of the file a number. A save made from an old version is refused, which gives a conflict: a banner offers the file's version or the page's. Nothing is merged.
@@ -176,12 +182,12 @@ My recommendation (round 3):
     - `src/editor/slot.ts` decides where maths belongs, by putting a dummy `x` at the cursor and seeing what the range scanner makes of it. That covers calc steps (from the `_`), `(h : `, goals, `have h : `, and the next line of an unfinished expression.
     - A type or a maths statement can follow `(h : `. A small letter, digit, `(`, `-` or declared variable opens MN. A capital (`Even n`), `\` or ℝ stays as text. After `{x : ` it's always text.
     - `:` or an unmatched `)` ends the field. `:` puts in the whole ` := `, or moves past the one that's there, and then ignores the `=` and space if they're typed too.
-    - Ctrl+Shift+L switches to plain Lean, until the cursor leaves the expression (`typing` in `maths.ts`). This is most of M3 step 5.
+    - Ctrl+L (first Ctrl+Shift+L) switches to plain Lean, until the cursor leaves the expression (`typing` in `maths.ts`). This is most of M3 step 5.
     - Backspace in an empty field deletes it, and so does leaving it empty.
     - New maths that the scanner can't find yet (no `:=` typed) is kept in the `unfinished` list without a `problem`.
     - A `.` that isn't a decimal point means multiply: the user typed `2.(1/3)`.
     - Relations leave fractions and exponents by themselves, so `x^2/3>=1` works.
-    - Limits: invalid Lean that's already in the text, such as `3x`, stays as text. A hypothesis starting with a Greek letter typed as `\a` does too.
+    - Limits: invalid Lean that's already in the text, such as `3x`, stays as text unless Ctrl+M is used. A hypothesis starting with a Greek letter typed as `\a` does too.
   - Maths that's already drawn stays drawn when something is typed next to it, unless the two run together, as in `x = 7+`.
   - Backspace and Delete next to drawn maths open it, instead of deleting all of it.
   - Lean's abbreviations work in the text (`src/editor/abbreviations.ts`). They come from `@leanprover/unicode-input`, the package VS Code's Lean extension uses. Maths fields still have their own short list. `\d` was wrong there (it's ↓ in Lean, not δ) and was removed.
@@ -227,13 +233,6 @@ My recommendation (round 3):
 - **How the page was checked in session 4:** a throwaway Node script drove headless Edge over the DevTools protocol, taking screenshots and editing a copy of a file on disk. It isn't in the repo. Session 5 did the same with `playwright-core`, driving the installed Edge. Session 6 did too, also from outside the repo (`playwright-core` isn't one of its packages). A proper browser test is M3 step 6.
 
 ## Open questions (current)
-MN in comments (user's idea, session 7; being discussed, not agreed):
-- The user writes maths in comments, such as `a^2+b^2=0`, and would like it drawn as MN. Perhaps a key (they suggested Ctrl+Shift+M) to open an MN box, with light markup in the `.lean` file so that it can be drawn again, e.g. `<a^2>`.
-- Claude's suggestion: use backticks as the markup, holding Lean. They're already the Mathlib convention for code in comments. Draw what's in them only if it parses as maths and isn't just a name, so `simp` or `h1` stays as text.
-- **Keys (being discussed):** the user suggests Ctrl+M, Ctrl+M for an MN box and Ctrl+L, Ctrl+L for plain Lean (instead of Ctrl+Shift+L), and wants MN to be available **anywhere**, as a way out where the automatic rules don't cover something. Claude suggests single presses, with a second press doing nothing, so that both ways work. The keys should be remappable in a VS Code version.
-- In code outside the recognised places, such as `nlinarith [sq_nonneg (a - b)]`, there's no markup to say what to draw, so an MN box would leave plain Lean behind. Pressing the key on that Lean could open it as MN again.
-- A comment comes before the `example` that declares its variables, so the names have to come from the statement after it.
-
 Direction:
 - **Host choice** is still open (A / B / C). It depends on the Option B spike after the playground, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
 - How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? Trying M3 should help answer this.
@@ -311,3 +310,4 @@ Resolved (kept for history):
 - 2026-12-16: The user tested M4 part 1 and it looks good. They gave the OK for part 2 (saving and sync), with undo of outside changes also saved. Built.
 - 2026-12-16: The user wrote a short proof from scratch in the page, with VS Code open. Editing was smooth and it synced well. Pushed.
 - 2026-12-16: Feedback from the first proof: typing `/-` should add the closing `-/` (built, `src/editor/comments.ts`), and the idea of MN in comments (see the open questions).
+- 2026-12-16: Agreed and built: Ctrl+M for MN anywhere, with backticks in comments, and Ctrl+L for plain Lean.

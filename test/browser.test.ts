@@ -109,6 +109,61 @@ test('a block comment is closed as it is typed', { timeout: 30_000 }, async () =
   await fileIs(`${START}\n/--\nShow a^2=0.\n-/\nexample {a : ℝ} : a = 1`)
 })
 
+test('maths in comments', { timeout: 40_000 }, async () => {
+  const before = '/-- For a,b: a^2+3ab=0. -/\nexample {a b : ℝ} : a = b := by\n  nlinarith\n'
+  await open(before)
+  // Entering it, with punctuation typed straight after
+  await page.locator('.cm-line').first().click()
+  await press('Home')
+  for (let i = 0; i < 4; i++) await press('ArrowRight')
+  await press('Control+m')
+  await press('Control+m')
+  await type('a^2/2, so ')
+  const entered = before.replace('/-- ', '/-- `a ^ 2 / 2`, so ')
+  await fileIs(entered)
+  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(2))
+  // Converting what's there
+  await press('End')
+  for (let i = 0; i < 4; i++) await press('ArrowLeft')
+  for (let i = 0; i < 9; i++) await press('Shift+ArrowLeft')
+  await press('Control+m')
+  await pause(150)
+  await press('Enter')
+  const converted = entered.replace('a^2+3ab=0', '`a ^ 2 + 3 * a * b = 0`')
+  await fileIs(converted)
+  // Plain Lean and back
+  await press('Control+l')
+  await press('Control+l')
+  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(2))
+  await press('Control+m')
+  await pause(150)
+  await press('Escape')
+  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(3))
+  await pause(500)
+  expect(await file()).toBe(converted)
+  await press('Control+z')
+  await fileIs(entered)
+})
+
+test('maths can be entered anywhere', { timeout: 30_000 }, async () => {
+  await open('example {a b : ℝ} : a = b := by\n  nlinarith')
+  await goToEnd()
+  await type(' [sq_nonneg (')
+  await press('Control+m')
+  await type('3a-b^2)]')
+  await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2)]')
+  // Selecting that Lean opens it as maths again
+  await press('ArrowLeft')
+  await press('ArrowLeft')
+  for (let i = 0; i < 13; i++) await press('Shift+ArrowLeft')
+  await press('Control+m')
+  await pause(150)
+  await press('End')
+  await type('+1')
+  await press('Enter')
+  await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2 + 1)]')
+})
+
 test('looking without changing anything never writes, and line endings are kept', { timeout: 30_000 }, async () => {
   const mixed = START.replace(/\n/g, '\r\n').replace('\r\n  calc', '\n  calc')
   await open(mixed)

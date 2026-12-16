@@ -114,13 +114,31 @@ export function namesFor(text: string, start: number, end: number): Names {
   const scope = new Scope(tokens)
   let i = 0
   for (; i < tokens.length && tokens[i]!.start < start; i++) scope.visit(i)
-  const names = new Map(scope.names)
-  for (; i < tokens.length && tokens[i]!.start < end; i++) {
+  return addNames(new Map(scope.names), tokens.slice(i).filter((t) => t.start < end))
+}
+
+/**
+ * The names for maths in a comment at `pos`, which now contains `lean`. A comment that isn't
+ * inside a proof is usually about the statement after it.
+ */
+export function namesInComment(text: string, pos: number, lean: string): Names {
+  const tokens = tokenize(text)
+  const scope = new Scope(tokens)
+  let i = 0
+  for (; i < tokens.length && tokens[i]!.start < pos; i++) scope.visit(i)
+  if (tokens[i]?.firstOnLine && tokens[i]!.col === 0) {
+    for (; i < tokens.length && tokens[i]!.text !== ':='; i++) scope.visit(i)
+  }
+  return addNames(new Map(scope.names), tokenize(lean))
+}
+
+function addNames(names: Map<string, NameKind>, tokens: Token[]): Names {
+  for (let i = 0; i < tokens.length; i++) {
     const { kind, text: name } = tokens[i]!
     if (kind !== 'ident' || KEYWORDS.has(name) || name === '_') continue
     const next = tokens[i + 1]
     const isApplied =
-      next && next.start < end && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
+      next && (next.kind === 'num' || next.text === '(' || (next.kind === 'ident' && !KEYWORDS.has(next.text)))
     const known = names.get(name)
     if (isApplied && known !== 'value') names.set(name, 'function')
     // A product of functions, `f * (g + h)`, is drawn just like f applied to g + h.

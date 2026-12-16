@@ -44,7 +44,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was. A multi-line expression is edited one line at a time (provisional), with an easy way to move between its lines.
 - **Unfinished maths is kept** (session 6). If the whole expression doesn't parse, the text still gets what was typed, and it stays drawn, marked and editable. Maths with no Lean version, such as an empty box, leaves the old text in place. Unfinished Lean is written to the file too (session 7).
 - **New maths is entered as MN too** (session 7). Typing where maths belongs opens a field.
-- **Plain-text escape hatch.** (Built in session 7.) A key (default: Ctrl+Shift+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
+- **Plain-text escape hatch.** (Built in session 7.) A key (default: Ctrl+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
 - **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
 - **Two-way sync:**
   - When the file changes on disk and the playground has no uncommitted edit, reload it silently, keeping the scroll position.
@@ -99,7 +99,7 @@ Edge cases found in the fixtures (session 3), for the scanner to handle or skip 
 - **Binder spacing:** `(h3: a + b <= 8)` has no space before the colon. Names can start with an underscore: `(_h1 : 0 < A)`.
 - **Uppercase variables** (`A`, `B` in 1.4.4).
 - **Untidy spacing:** `-1/3`, `128/3`, `_=`, `b ^2`, `z ^ 3  -` (double spaces).
-- **Maths in doc comments** (`/-- ... -/`) written WA-style by hand, e.g. `y≤1/1`, `x≠0`, `a^3 ≤ a^3 + (b^3 - a^3)`. Out of scope (left as comment text), but it shows the notation the user reaches for.
+- **Maths in doc comments** (`/-- ... -/`) written WA-style by hand, e.g. `y≤1/1`, `x≠0`, `a^3 ≤ a^3 + (b^3 - a^3)`. Left as comment text unless it's in backticks (session 7). It shows the notation the user reaches for.
 
 Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus, brackets, `= ≠ < > ≤ ≥ <= >=`, `∧`, `∨`, and simple function application. Coercions (`↑n`, `(n : ℝ)`), `|x|`, √, Σ: later.
 

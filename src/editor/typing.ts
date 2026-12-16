@@ -5,6 +5,7 @@
 import type { MathfieldElement } from 'mathlive'
 import { endsWithFunction } from '../core/fromLatex.ts'
 import type { Names } from '../core/scope.ts'
+import type { Piece } from './pieces.ts'
 
 /**
  * What typing these characters gives. This replaces MathLive's own long list, in which `dx` and
@@ -165,11 +166,12 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
 
 /**
  * Whether a key ends the maths: `:`, or a closing bracket that has no partner. `earlier` is the
- * part of the expression on the lines before.
+ * part of the expression on the lines before. Outside the usual places for maths, other
+ * punctuation ends it too.
  */
-export function endsMaths(field: MathfieldElement, key: string, earlier: string): boolean {
+export function endsMaths(field: MathfieldElement, key: string, earlier: string, place: Piece['place']): boolean {
   if (field.mode !== 'math') return false
-  if (key === ':') return true
+  if (key === ':' || (place && /[,;\]`]/.test(key))) return true
   if (key !== ')' && key !== '}') return false
   const model = modelOf(field)
   for (let atom = model?.at(field.position); atom; atom = atom.parent) if (atom.type === 'leftright') return false

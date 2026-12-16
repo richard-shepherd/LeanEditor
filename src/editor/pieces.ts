@@ -1,5 +1,6 @@
+import { findCommentMaths } from '../core/commentMaths.ts'
 import { findMathRanges } from '../core/scanner.ts'
-import { toLatexLines } from '../core/toLatex.ts'
+import { toLatex, toLatexLines } from '../core/toLatex.ts'
 
 /**
  * The part of a maths expression that lies on one line. Drawn, and edited, as a unit. `from` and
@@ -11,6 +12,11 @@ export interface Piece {
   latex: string
   /** Where the whole expression starts. Pieces of the same expression share this. */
   expression: number
+  /**
+   * Set for maths outside the usual places. In a comment, `from` and `to` include the backticks
+   * around it. In other code, it's only drawn while it's being edited.
+   */
+  place?: 'comment' | 'code'
   /** Why the expression isn't finished. Only for maths that was edited and then left like that. */
   problem?: string
   /** True if `latex` has no Lean version, so the text still holds what was there before. */
@@ -37,8 +43,13 @@ export function findPieces(text: string): Piece[] {
       lineStart = lineEnd + 1
     }
   }
-  return pieces
+  for (const { start, end, expr } of findCommentMaths(text)) {
+    pieces.push({ from: start, to: end, latex: toLatex(expr), expression: start, place: 'comment' })
+  }
+  return pieces.sort((a, b) => a.from - b.from)
 }
+
+export const withoutBackticks = (source: string) => source.replace(/^`|`$/g, '')
 
 /**
  * The stretches of `text` that make up an expression's source, one per line. Indentation that all

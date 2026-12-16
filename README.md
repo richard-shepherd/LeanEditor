@@ -10,7 +10,9 @@ edited, and changes are saved to the file.
   declared variables, and otherwise make one name. `f x` applies a function.
 - Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
 - Typing where maths belongs, such as a calc step or after `(h : `, opens a maths field. `:` or `)` ends it and carries on in the text.
-- Ctrl+Shift+L switches some maths to plain Lean, until the cursor leaves it.
+- Ctrl+M opens a maths field anywhere else, or turns the selected text into maths. In comments, maths is stored in backticks, as in
+  `` `a ^ 2 = 0` ``, and drawn. In other code it goes back to plain Lean afterwards.
+- Ctrl+L switches some maths to plain Lean, until the cursor leaves it.
 - Lean's abbreviations work in the text, such as `\R` for ℝ.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. Ctrl+Z undoes, and Ctrl+Y redoes.
 - A dotted red underline marks maths that isn't finished. Rest the mouse on it to see why.
