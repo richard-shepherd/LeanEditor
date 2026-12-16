@@ -449,6 +449,26 @@ function createField(view: EditorView, latex: string): MathfieldElement {
   return field
 }
 
+/** Whether there's an open field with changes that haven't been put in the text. */
+const isFieldChanged = ({ editing }: Maths) =>
+  editing !== null && readLatex(editing.field) !== originals.get(editing.field)
+
+/** Keeps what's in the open field and closes it, if anything in it was changed. */
+export function leaveChangedField(view: EditorView) {
+  const maths = view.state.field(mathsState, false)
+  if (!maths?.editing || !isFieldChanged(maths)) return
+  const { to } = maths.editing.piece
+  stopEditing(view, keepChanges(view).mapPos(to, 1))
+}
+
+/** The same, but only if a change that's about to come in would replace the maths in the field. */
+export function keepFieldIfReplaced(view: EditorView, change: { from: number; to: number }) {
+  const maths = view.state.field(mathsState)
+  if (!maths.editing) return
+  const { piece } = maths.editing
+  if (change.from <= endOfExpression(maths.pieces, piece) && piece.expression <= change.to) leaveChangedField(view)
+}
+
 function namesInField(view: EditorView): Names {
   const { pieces, editing } = view.state.field(mathsState)
   if (!editing) return new Map()

@@ -140,7 +140,7 @@ Each one ends with something the user can try.
     - Backspace at the start of a line joins it to the one above, which also removes an emptied line.
     - A key to add a calc step (`_ = … := by`) below the current one. Can come later; key not chosen.
   - ~~Raw-text escape hatch.~~ Built with M4 part 1.
-- **M4 — Write-back and two-way sync.** *(In progress, brought forward ahead of M3 steps 4 to 6 in session 7.)*
+- **M4 — Write-back and two-way sync.** *(Done 2026-12-16, ahead of M3 steps 4 to 6.)*
   - ~~First, make the text outside the maths (tactics, names) editable, as §4 says.~~ Done 2026-12-16.
   - Debounced writes, conflict banner, ignoring our own writes.
   - Test with the file open in VS Code: edit in the playground and watch the squiggles and goals update.

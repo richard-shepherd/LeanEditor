@@ -1,8 +1,10 @@
-import type { FileUpdate } from './fileUpdate.ts'
+import type { FileUpdate, FileVersion } from './fileUpdate.ts'
 
 export interface SourceFile {
   name: string
   text: string
+  /** Only for the file opened on the command line. */
+  version?: number
 }
 
 const fixtures: SourceFile[] = Object.entries(
@@ -11,10 +13,11 @@ const fixtures: SourceFile[] = Object.entries(
 
 /**
  * Fills `#files` with a button for the file opened on the command line, if any, and one for each
- * fixture. Calls `show` when a file is chosen, and again when the chosen file changes on disk.
+ * fixture. Calls `show` when a file is chosen. When the opened file changes on disk, calls `update`
+ * if it's given, whichever file is chosen. Otherwise calls `show` again, if it's the chosen one.
  * Connection and read problems go in `#problem`.
  */
-export function startFilePicker(show: (file: SourceFile) => void) {
+export function startFilePicker(show: (file: SourceFile) => void, update?: (version: FileVersion) => void) {
   const nav = document.querySelector('#files')!
   const problem = document.querySelector('#problem')!
 
@@ -35,20 +38,21 @@ export function startFilePicker(show: (file: SourceFile) => void) {
   let opened: { file: SourceFile; button: HTMLButtonElement } | undefined
   const events = new EventSource('/api/file')
   events.onmessage = (event: MessageEvent<string>) => {
-    const update = JSON.parse(event.data) as FileUpdate
-    if ('error' in update) {
-      problem.textContent = `Can't read ${update.name}: ${update.error}`
+    const latest = JSON.parse(event.data) as FileUpdate
+    if ('error' in latest) {
+      problem.textContent = `Can't read ${latest.name}: ${latest.error}`
       return
     }
     problem.textContent = ''
     if (!opened) {
-      const file = { ...update }
+      const file = { ...latest }
       opened = { file, button: addFile(file, 'prepend') }
       opened.button.click()
       return
     }
-    opened.file.text = update.text
-    if (opened.button.getAttribute('aria-pressed') === 'true') show(opened.file)
+    Object.assign(opened.file, latest)
+    if (update) update(latest)
+    else if (opened.button.getAttribute('aria-pressed') === 'true') show(opened.file)
   }
   events.onerror = () => {
     // The browser gives up if the server has no file open. Otherwise it keeps trying.

@@ -90,6 +90,27 @@ button[aria-pressed='true'] {
   color: light-dark(#b91c1c, #fca5a5);
 }
 
+#status {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--faint);
+}
+
+#status.problem {
+  color: light-dark(#b91c1c, #fca5a5);
+}
+
+#conflict:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid light-dark(#b91c1c, #fca5a5);
+  border-radius: 0.375rem;
+}
+
 /* The whole-file view fills the window, and the editor scrolls inside it. */
 .whole-file {
   box-sizing: border-box;

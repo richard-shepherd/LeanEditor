@@ -163,7 +163,15 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-- **Session 7, continued (2026-12-16). M4 part 1 is built: editing the text around the maths.** The user agreed to do M4 before M3 steps 4 to 6, in two parts, trying each one. Part 1 is waiting for the user to try it. **Nothing is saved to the file yet: that's part 2.**
+- **M4 is finished (2026-12-16): edits are saved to the opened file.** The user will now try it on real proofs, and expects to give much more feedback then. That feedback sets what's next. Left over: M3 step 4 (multi-line input), the browser tests for typing (M3 step 6), and M5.
+  - `src/editor/fileSync.ts` decides when to save and what to do about changes from elsewhere. It saves 0.3 s after an edit, and at once when the window loses focus or closes. An open field with changes is kept and closed at that point, so VS Code sees them.
+  - `server/openFile.ts` gives each version of the file a number. A save made from an old version is refused, which gives a conflict: a banner offers the file's version or the page's. Nothing is merged.
+  - Undoing a change that came from disk is saved (user's decision).
+  - Line endings are kept line by line (`src/editor/lineEndings.ts`). Files that aren't UTF-8 can't be opened, and a deleted file isn't recreated.
+  - `server/api.ts` only accepts requests from our own page. Otherwise any website could change the Lean file, and Lean runs code in the files it checks.
+  - The examples are never saved. Each file keeps its edits and undo history while another one is shown.
+  - `test/browser.test.ts` runs the real page in Edge, using `playwright-core`. It's part of `npm test`, and takes about 20 s.
+- **Session 7, continued (2026-12-16). M4 part 1 is built: editing the text around the maths.** The user agreed to do M4 before M3 steps 4 to 6, in two parts, trying each one. The user tested part 1 and it looks good.
   - **MN by default (user's decision):** typing where maths belongs opens a maths field by itself, as entering MN is a main point of the project. Plain Lean is only by deliberate choice. (At first, maths typed as text stayed as Lean until the cursor left it, which the user rejected.)
     - `src/editor/slot.ts` decides where maths belongs, by putting a dummy `x` at the cursor and seeing what the range scanner makes of it. That covers calc steps (from the `_`), `(h : `, goals, `have h : `, and the next line of an unfinished expression.
     - A type or a maths statement can follow `(h : `. A small letter, digit, `(`, `-` or declared variable opens MN. A capital (`Even n`), `\` or ℝ stays as text. After `{x : ` it's always text.
@@ -178,7 +186,6 @@ My recommendation (round 3):
   - Backspace and Delete next to drawn maths open it, instead of deleting all of it.
   - Lean's abbreviations work in the text (`src/editor/abbreviations.ts`). They come from `@leanprover/unicode-input`, the package VS Code's Lean extension uses. Maths fields still have their own short list. `\d` was wrong there (it's ↓ in Lean, not δ) and was removed.
   - Enter keeps the indentation, Tab goes to the next multiple of 2, and Ctrl+/ comments lines out (`src/editor/textEditing.ts`).
-- **Next: M4 part 2, saving and two-way sync** (§4 of the plan). Agreed: save about 0.3 s after an edit, including unfinished maths that has some Lean. With no Lean version (an empty box), the file keeps the old text. Keep each file's line endings, never write if nothing changed, show a banner if both sides changed, and test on copies. Also a small browser test, brought forward from M3 step 6. Still to decide: whether undoing a change that came from disk writes to the file.
 - **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. The user says it looks good, but expects to have real feedback only once they write real proofs with it.
   - **Names:** `src/core/scope.ts` finds what's declared (binders, `have`, `let`, `intro`, `obtain`, `fun`, `∀`, and lasting ones from `variable` and `def`) and whether each is a number, function or hypothesis. Colouring uses it too. Names already in the expression count as variables, so undeclared products in the source survive.
   - **Letters:** next to each other, they're multiplied only if all are variables (π counts). Otherwise they're one name, as in Lean (agreed by the user). Hypotheses don't count as variables, so `hx` stays whole even if `h` and `x` are declared. `h1` is never split, and `hx_pos` can be typed.
@@ -208,9 +215,9 @@ My recommendation (round 3):
 - **User feedback on M2, all done:** better line spacing, colours, and padding on the left (which also leaves room for Lean's ✓ marks later).
 - **Colours** follow the user's VS Code screenshot and are hard-coded for now, as `--lean-*` variables in `src/ui/style.css`: comments, keywords, tactics (same blue as keywords, as in VS Code), constants (numbers), variables and hypothesis names, and maths operators. Numbers and variables have the same colours inside MN. **Later:** make them configurable, or take them from the VS Code theme if hosted there.
   - What counts as a tactic or keyword comes from word lists in `src/core/highlight.ts`, so an unlisted tactic stays uncoloured. **To revisit (user's point):** Mathlib and its extensions have many tactics and can add more, so a fixed list won't last. Options: go by position (the first word after `by`, `;`, `<;>`, `·`, or at the start of a line in a tactic block), or ask the Lean server for semantic tokens once we're connected to it, as VS Code does.
-- **Next steps when resuming:** (as well as M4 part 2, above)
+- **Next steps when resuming:**
   1. Check for unpushed commits (`git status -sb`) and remind the user if there are any.
-  2. Get feedback on M4 part 1, then build part 2. M3 steps 4 to 6 come after that.
+  2. Ask how it went on real proofs, and let that set the order of what's next.
   3. Ask for feedback on typing (the space bar, `/`) once the user has written real proofs with it.
 - **Things to know for M3:**
   - Changes to the page only need a browser refresh. Changes in `server/`, and new packages, need `npm start` again: tell the user when that happens.
@@ -294,3 +301,4 @@ Resolved (kept for history):
 - 2026-12-16: The user is happy with M3 step 3 and pushed it. Real feedback will come from writing real proofs, so Claude suggested bringing M4 forward.
 - 2026-12-16: The user agreed to bring M4 forward, and to save unfinished maths to the file. Built part 1 (text editing), for the user to try before part 2 (saving).
 - 2026-12-16: The user tried M4 part 1. Typing maths has to use MN by default, with plain Lean as a deliberate choice, and an empty box couldn't be deleted. Both were changed, for the user to try again.
+- 2026-12-16: The user tested M4 part 1 and it looks good. They gave the OK for part 2 (saving and sync), with undo of outside changes also saved. Built.

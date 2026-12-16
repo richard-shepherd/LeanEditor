@@ -11,6 +11,12 @@
       <h1>LeanEditor</h1>
       <nav id="files"></nav>
       <p id="problem" role="status"></p>
+      <p id="status" role="status"></p>
+      <div id="conflict" role="alert" hidden>
+        The file was changed somewhere else while you had unsaved changes here.
+        <button id="take-file">Load the file's version</button>
+        <button id="keep-mine">Keep mine, and replace the file's</button>
+      </div>
     </header>
     <main id="editor"></main>
     <script type="module" src="/src/editor/main.ts"></script>

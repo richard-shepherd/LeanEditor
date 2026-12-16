@@ -1,10 +1,11 @@
 /** Local server: serves the page, and the Lean file named on the command line. */
 import { readFile } from 'node:fs/promises'
-import { createServer, type ServerResponse } from 'node:http'
-import { basename, resolve } from 'node:path'
+import { createServer } from 'node:http'
+import { resolve } from 'node:path'
+import type { AddressInfo } from 'node:net'
 import { createServer as createViteServer } from 'vite'
-import type { FileUpdate } from '../src/ui/fileUpdate.ts'
-import { watchFile } from './watchFile.ts'
+import { handleFile } from './api.ts'
+import { OpenFile } from './openFile.ts'
 
 const HOST = '127.0.0.1'
 const PORT = Number(process.env.PORT ?? 5173)
@@ -19,26 +20,10 @@ if (path) {
   }
 }
 
-/** Streams the file to the page as server-sent events: its text now, and again after each change. */
-function streamFile(res: ServerResponse) {
-  if (!path) {
-    // Tells the browser not to try again.
-    res.writeHead(204).end()
-    return
-  }
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
-  const send = (update: FileUpdate) => res.write(`data: ${JSON.stringify(update)}\n\n`)
-  const name = basename(path)
-  const stop = watchFile(
-    path,
-    (text) => send({ name, text }),
-    (error) => send({ name, error }),
-  )
-  res.on('close', stop)
-}
+const file = path ? new OpenFile(path) : null
 
 const server = createServer((req, res) => {
-  if (req.url === '/api/file') streamFile(res)
+  if (req.url === '/api/file') handleFile(req, res, file).catch(() => res.destroy())
   else vite.middlewares(req, res)
 })
 // Sharing the HTTP server lets Vite's hot-reload socket use the same port.
@@ -52,6 +37,6 @@ server.on('error', (e) => {
   process.exit(1)
 })
 server.listen(PORT, HOST, () => {
-  console.log(`LeanEditor is running at http://${HOST}:${PORT}/`)
+  console.log(`LeanEditor is running at http://${HOST}:${(server.address() as AddressInfo).port}/`)
   console.log(path ? `File: ${path}` : 'No file given, so only the test fixtures are shown.')
 })

@@ -1,36 +1,130 @@
-/** The whole-file view: Lean source with the maths drawn in place. Both can be edited, but changes aren't saved to the file yet. */
+/** The whole-file view: Lean source with the maths drawn in place. Changes are saved to the file opened on the command line. */
 import { isolateHistory } from '@codemirror/commands'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { startFilePicker, type SourceFile } from '../ui/files.ts'
+import type { SaveRequest, SaveResult } from '../ui/fileUpdate.ts'
 import '../ui/style.css'
+import { FileSync, type SyncStatus } from './fileSync.ts'
 import { highlighting } from './highlighting.ts'
-import { maths } from './maths.ts'
+import { normalise } from './lineEndings.ts'
+import { keepFieldIfReplaced, leaveChangedField, maths } from './maths.ts'
 import { minimalChange } from './minimalChange.ts'
 import { textEditing } from './textEditing.ts'
 
 const view = new EditorView({ parent: document.querySelector('#editor')! })
 let shown: SourceFile | undefined
+/** The files that aren't being shown, as they were left. */
+const states = new Map<SourceFile, EditorState>()
+/** The file opened on the command line. The examples are never saved. */
+let opened: { file: SourceFile; sync: FileSync } | undefined
 
-startFilePicker((file) => {
-  // CodeMirror always uses \n, so comparisons need to as well.
-  const text = file.text.replace(/\r\n?/g, '\n')
-  if (file === shown) {
-    const change = minimalChange(view.state.doc.toString(), text)
-    if (!change) return
-    // Keeps the same text at the top of the window when lines are added or removed above it.
-    const changes = view.state.changes(change)
-    view.dispatch({
-      changes,
-      effects: view.scrollSnapshot().map(changes) ?? [],
-      // Undo can then bring back edits that the new version of the file replaced.
-      annotations: isolateHistory.of('full'),
-    })
-    return
-  }
-  shown = file
-  view.setState(
-    EditorState.create({ doc: text, extensions: [lineNumbers(), maths, textEditing, highlighting] }),
-  )
-  view.scrollDOM.scrollTop = 0
+const statusLine = document.querySelector('#status')!
+const conflictBanner = document.querySelector<HTMLElement>('#conflict')!
+let status: SyncStatus = { kind: 'saved' }
+
+function showStatus() {
+  const isOpened = shown !== undefined && shown === opened?.file
+  const texts = { saved: 'Saved', unsaved: 'Saving…', conflict: 'Not saved', error: '' }
+  statusLine.textContent = !isOpened
+    ? "Example: changes aren't saved"
+    : status.kind === 'error'
+      ? `Not saved: ${status.message}. Trying again…`
+      : texts[status.kind]
+  statusLine.classList.toggle('problem', isOpened && (status.kind === 'error' || status.kind === 'conflict'))
+  conflictBanner.hidden = !isOpened || status.kind !== 'conflict'
+}
+
+const stateOf = (file: SourceFile): EditorState =>
+  file === shown ? view.state : (states.get(file) ?? createState(file.text))
+
+const createState = (text: string) =>
+  EditorState.create({
+    doc: normalise(text),
+    extensions: [
+      lineNumbers(),
+      maths,
+      textEditing,
+      highlighting,
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged && shown === opened?.file) opened?.sync.edited()
+      }),
+    ],
+  })
+
+function setText(file: SourceFile, text: string) {
+  const state = stateOf(file)
+  const change = minimalChange(state.doc.toString(), text)
+  if (!change) return
+  const changes = state.changes(change)
+  // Undo can then bring back edits that the new version of the file replaced.
+  const annotations = isolateHistory.of('full')
+  if (file !== shown) states.set(file, state.update({ changes, annotations }).state)
+  // Keeps the same text at the top of the window when lines are added or removed above it.
+  else view.dispatch({ changes, annotations, effects: view.scrollSnapshot().map(changes) ?? [] })
+}
+
+async function save(request: SaveRequest): Promise<SaveResult> {
+  const body = JSON.stringify(request)
+  const response = await fetch('/api/file', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    // Lets a save finish after the page is closed. Browsers only allow this for small requests.
+    keepalive: body.length < MAX_KEEPALIVE,
+  })
+  if (!response.ok) throw new Error(`the server answered ${response.status}`)
+  return (await response.json()) as SaveResult
+}
+/** The browser's limit is 64 KB, and Lean's symbols take up to 4 bytes each. */
+const MAX_KEEPALIVE = 16_000
+
+startFilePicker(
+  (file) => {
+    if (file === shown) return
+    const state = stateOf(file)
+    if (shown) states.set(shown, view.state)
+    shown = file
+    states.delete(file)
+    if (file.version !== undefined && !opened) {
+      const sync = new FileSync(
+        { version: file.version, text: file.text },
+        {
+          getText: () => stateOf(file).doc.toString(),
+          setText: (text) => setText(file, text),
+          beforeReload: (text) => {
+            const change = file === shown && minimalChange(view.state.doc.toString(), text)
+            if (change) keepFieldIfReplaced(view, change)
+          },
+          save,
+          show: (newStatus) => {
+            status = newStatus
+            showStatus()
+          },
+        },
+      )
+      opened = { file, sync }
+    }
+    view.setState(state)
+    view.scrollDOM.scrollTop = 0
+    showStatus()
+  },
+  ({ version, text }) => opened?.sync.received({ version, text }),
+)
+
+conflictBanner.querySelector('#take-file')!.addEventListener('click', () => opened?.sync.resolve('file'))
+conflictBanner.querySelector('#keep-mine')!.addEventListener('click', () => opened?.sync.resolve('editor'))
+
+// Switching to VS Code is when the changes matter there, so this doesn't wait for a field to be left.
+window.addEventListener('blur', () => {
+  leaveChangedField(view)
+  void opened?.sync.saveNow()
+})
+
+window.addEventListener('beforeunload', (event) => {
+  leaveChangedField(view)
+  if (!opened?.sync.isUnsaved) return
+  void opened.sync.saveNow()
+  const canFinish = status.kind === 'unsaved' && opened.file.text.length < MAX_KEEPALIVE / 2
+  if (!canFinish) event.preventDefault()
 })

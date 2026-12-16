@@ -2,7 +2,8 @@
 
 Wolfram Alpha-style maths entry and rendering for Lean 4 / Mathlib proofs. Early days: for now
 this is a view of a Lean file with the maths drawn in place. It updates when the file is saved in
-another editor, such as VS Code. The maths and the text around it can be edited, but changes aren't saved to the file yet.
+another editor, such as VS Code. The maths and the text around it can be
+edited, and changes are saved to the file.
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -15,7 +16,13 @@ another editor, such as VS Code. The maths and the text around it can be edited,
 - A dotted red underline marks maths that isn't finished. Rest the mouse on it to see why.
 - Rest the mouse on any maths to see its Lean source.
 
-Needs Node 24 or later.
+## Using it with VS Code
+Open the same file in both. Changes made here are saved after a moment, and VS Code then shows Lean's errors and goals for them.
+VS Code only loads them by itself if it has no unsaved changes of its own, so turn on its auto-save (File > Auto Save). If the file
+changes in both places at once, you're asked which version to keep. The practice examples are never saved.
+
+## Running it
+Needs Node 24 or later, and Microsoft Edge for the tests.
 
 ```
 npm install
