@@ -163,17 +163,19 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-**Summary at the end of session 8 (2026-12-17).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural, and already did before this session's fixes.
+**Summary at the end of session 9 (2026-12-17).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural, and already did before the fixes in session 8.
 
-Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L. Session 8 added saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, and a warning for long lines. It also left errors in maths to Lean.
+Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L. Session 8 added saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, and a warning for long lines. It also left errors in maths to Lean. Session 9 added scrolling past the end of the file, drew chains such as `a = b = c`, and tidied what's saved, all from the user's feedback.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
 2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** They prefer this to starting a new milestone step for now.
-3. Not yet tried by the user, as far as we know: changes coming in from VS Code or Claude while the page is open (the browser tests cover this).
+3. Not yet tried by the user, as far as we know:
+   - Changes coming in from VS Code or Claude while the page is open (the browser tests cover this).
+   - The session 9 changes. In particular, ask whether Lean's linter is now happy with the end of the file, as Claude hasn't run it on a saved file.
 4. Candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
-   - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first.
+   - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first. Claude suggested this one next.
    - M3 step 6: add the typing checks in `typing-checks.md` to the browser test.
    - M5, settings and polish. Then the Option B spike.
 
@@ -355,9 +357,10 @@ Resolved (kept for history):
 - 2026-12-17: The user suggested that validation (line length, unfinished expressions) should come from Lean in a future version, and asked whether to remove our expression validation now. Noted, with Claude's suggestion.
 - 2026-12-17: The user agreed. Our messages are now only for maths that has no Lean version.
 - 2026-12-17: The user says the editor feels very natural to use, and did even before this session's changes. Everything was pushed. The notes, plan and README were brought up to date, and session 8 ended.
-- 2026-12-17 (session 9): The user asked to be able to scroll below the end of the file. Built, with a browser test.
+- **2026-12-17 (session 9):** The user asked to be able to scroll below the end of the file. Built, with a browser test.
 - 2026-12-17: The user found that `a = b = c` entered as MN in a comment was drawn as text. Fixed, for comments only.
 - 2026-12-17: The user asked whether our code should decide what Lean allows at all. Claude agreed that it shouldn't, and the open questions now have a suggested test for such rules.
 - 2026-12-17: With the user's OK, chains are now drawn in code too. A browser test that sometimes failed, because it typed faster than MathLive reports changes, was fixed.
 - 2026-12-17: The user pointed out that Lean wants files to end with a single newline. Claude suggested tidying the saved copy only.
 - 2026-12-17: The user agreed to tidying the saved copy only. Built.
+- 2026-12-17: Everything was pushed. The notes, plan and README were brought up to date, and session 9 ended.

@@ -20,6 +20,7 @@ another editor, such as VS Code.
   see why. Other mistakes are left for Lean to report.
 - An orange wavy underline marks whatever is past 100 characters of Lean, which is Mathlib's limit.
 - Rest the mouse on any maths to see its Lean source.
+- You can scroll past the end of the file, to type at a comfortable height.
 
 ## Using it with VS Code
 Open the same file in both. Changes made here are saved after a moment, even while some maths is still being edited, and VS Code then shows Lean's errors and goals for them.

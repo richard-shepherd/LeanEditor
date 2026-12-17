@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use, which session 8 was spent on. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use, which sessions 8 and 9 were spent on. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -45,7 +45,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - **Unfinished maths is kept** (session 6). If the whole expression doesn't parse, the text still gets what was typed, and it stays drawn and editable. Any error is for Lean to report (session 8). Maths with no Lean version, such as an empty box, is marked, and the text keeps the last version that had one. Unfinished Lean is written to the file too (session 7).
 - **New maths is entered as MN too** (session 7). Typing where maths belongs opens a field.
 - **Plain-text escape hatch.** (Built in session 7.) A key (default: Ctrl+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
-- **Saving:** write to disk about 300 ms after each change, so VS Code updates without a manual save. Since session 8 this includes maths that's still being edited. Esc puts the file back.
+- **Saving:** write to disk about 300 ms after each change, so VS Code updates without a manual save. Since session 8 this includes maths that's still being edited. Esc puts the file back. Since session 9 the saved copy is tidied (one newline at the end, no spaces at the ends of lines), while the page stays as typed.
 - **Two-way sync:**
   - When the file changes on disk and the playground has no unsaved edit, reload it silently, keeping the scroll position.
   - If the playground does have an unsaved edit, show a banner: "File changed on disk: reload / keep mine". The most recent save wins.
@@ -54,7 +54,7 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 
 ## 5. Conversion core
 ### 5.1 Lean text → tree → maths
-- A hand-written **syntactic parser** for the expression subset (§6), with Lean's precedences: `^` binds tighter than unary `-`, which binds tighter than `* /`, then `+ -`, then relations. `^` groups to the right; `* / + -` group to the left.
+- A hand-written **syntactic parser** for the expression subset (§6), with Lean's precedences: `^` binds tighter than unary `-`, which binds tighter than `* /`, then `+ -`, then relations. `^` groups to the right; `* / + -` group to the left. Chains such as `a = b = c` are accepted, though Lean rejects them: the parser's job is to find the structure to draw, not to check validity (session 9).
 - **Brackets are kept as nodes** in the tree (`Paren(e)`), so the user's brackets survive (provisional decision, round 3).
 - **Source positions** are recorded for every node, to map edits and selections back to the text.
 - Tree → LaTeX for MathLive, using the rendering rules in §7.
