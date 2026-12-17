@@ -391,3 +391,22 @@ test('changes from elsewhere while maths is being typed', { timeout: 40_000 }, a
   expect(await file()).toBe(replaced)
   await status('Saved')
 })
+
+test('the end of the file can be scrolled up the screen, and typed at there', { timeout: 30_000 }, async () => {
+  const long = START + '-- A line\n'.repeat(60)
+  await open(long)
+  await goToEnd()
+  await page.locator('.cm-scroller').hover()
+  await page.mouse.wheel(0, 10_000)
+  const lastLine = async () => (await page.locator('.cm-line').last().boundingBox())!.y
+  const { y: top, height } = (await page.locator('.cm-scroller').boundingBox())!
+  await vi.waitFor(async () => expect(await lastLine()).toBeLessThan(top + height / 4), 3000)
+  // Typing stays at that height, and so does clicking in the space below
+  const before = await lastLine()
+  await type('-- One')
+  expect(Math.abs((await lastLine()) - before)).toBeLessThan(2)
+  await page.mouse.click(300, top + height * 0.8)
+  await type(' two')
+  expect(Math.abs((await lastLine()) - before)).toBeLessThan(2)
+  await fileIs(`${long}-- One two`)
+})

@@ -179,6 +179,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
+- **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file. Not yet tried by the user.
 - **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
   - **Maths is saved while its field is open**, 0.3 s after typing stops, whether or not it's finished. Claude suggested holding back unfinished maths, but the user wants Lean's feedback on what has actually been typed, as in VS Code. Only the file gets it: the editor's text is changed when the field is left, so it's one undo step, and Esc cancels and puts the file back (`textWithField` in `maths.ts`). Maths with no Lean version, such as an empty denominator, leaves the file at the last version that had one, and so does leaving the field like that. Switching windows no longer closes the field, and nor do outside changes to other parts of the file.
   - **End and Home in a field** take two presses: first the end of the maths, then the end of the line. One press is enough if the cursor is already at the end of the maths. The alternative was straight to the end of the line. The user said the changes all look good, without choosing between the two, so this stays unless they say otherwise.
@@ -345,3 +346,4 @@ Resolved (kept for history):
 - 2026-12-17: The user suggested that validation (line length, unfinished expressions) should come from Lean in a future version, and asked whether to remove our expression validation now. Noted, with Claude's suggestion.
 - 2026-12-17: The user agreed. Our messages are now only for maths that has no Lean version.
 - 2026-12-17: The user says the editor feels very natural to use, and did even before this session's changes. Everything was pushed. The notes, plan and README were brought up to date, and session 8 ended.
+- 2026-12-17 (session 9): The user asked to be able to scroll below the end of the file. Built, with a browser test.

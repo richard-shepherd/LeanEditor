@@ -1,7 +1,7 @@
 /** The whole-file view: Lean source with the maths drawn in place. Changes are saved to the file opened on the command line. */
 import { isolateHistory } from '@codemirror/commands'
 import { EditorState } from '@codemirror/state'
-import { EditorView, drawSelection, lineNumbers } from '@codemirror/view'
+import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
 import { startFilePicker, type SourceFile } from '../ui/files.ts'
 import type { SaveRequest, SaveResult } from '../ui/fileUpdate.ts'
 import '../ui/style.css'
@@ -44,6 +44,7 @@ const createState = (text: string) =>
       lineNumbers(),
       // The browser's own highlighting of selected text leaves out the maths.
       drawSelection(),
+      scrollPastEnd(),
       maths,
       textEditing,
       highlighting,
