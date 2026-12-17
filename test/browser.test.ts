@@ -94,7 +94,8 @@ test('a proof typed straight through is saved', { timeout: 30_000 }, async () =>
 example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
   calc
     x ^ 2 / 4 = (3 * x) ^ 2 / 36 := by ring
-    _ = 1 := by rw [h]`)
+    _ = 1 := by rw [h]
+`)
   await status('Saved')
 })
 
@@ -102,11 +103,11 @@ test('a block comment is closed as it is typed', { timeout: 30_000 }, async () =
   await open(START)
   await goToEnd()
   await type('\n/--\nShow a^2=0.')
-  await fileIs(`${START}\n/--\nShow a^2=0.\n-/`)
+  await fileIs(`${START}\n/--\nShow a^2=0.\n-/\n`)
   await press('ArrowDown')
   await type('\nexample {a : \\R} : a=1')
   await press('Enter')
-  await fileIs(`${START}\n/--\nShow a^2=0.\n-/\nexample {a : ℝ} : a = 1`)
+  await fileIs(`${START}\n/--\nShow a^2=0.\n-/\nexample {a : ℝ} : a = 1\n`)
 })
 
 test('maths in comments', { timeout: 40_000 }, async () => {
@@ -154,7 +155,7 @@ test('a chain such as a = b = c is drawn in a comment', { timeout: 30_000 }, asy
   await pause(150)
   await type('3m=3*4=12')
   await press('Enter')
-  await fileIs(`${START}\n-- a) \`3 * m = 3 * 4 = 12\``)
+  await fileIs(`${START}\n-- a) \`3 * m = 3 * 4 = 12\`\n`)
   // After a reload, it can only come from the file
   await page.reload()
   await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(count + 1), 5000)
@@ -166,7 +167,7 @@ test('maths can be entered anywhere', { timeout: 30_000 }, async () => {
   await type(' [sq_nonneg (')
   await press('Control+m')
   await type('3a-b^2)]')
-  await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2)]')
+  await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2)]\n')
   // Selecting that Lean opens it as maths again
   await press('ArrowLeft')
   await press('ArrowLeft')
@@ -175,7 +176,7 @@ test('maths can be entered anywhere', { timeout: 30_000 }, async () => {
   await pause(150)
   await type('+1')
   await press('Enter')
-  await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2 + 1)]')
+  await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2 + 1)]\n')
 })
 
 test('looking without changing anything never writes, and line endings are kept', { timeout: 30_000 }, async () => {
@@ -295,7 +296,7 @@ test('turning text into maths tidies its spacing', { timeout: 30_000 }, async ()
   await press('Control+m')
   await pause(150)
   await press('Enter')
-  await fileIs('-- so `a ^ 2` here\nexample {a b : ℝ} : a = b := by\n  simp')
+  await fileIs('-- so `a ^ 2` here\nexample {a b : ℝ} : a = b := by\n  simp\n')
 })
 
 test('End and Home go to the end of the maths, then of the line', { timeout: 30_000 }, async () => {
@@ -410,6 +411,25 @@ test('changes from elsewhere while maths is being typed', { timeout: 40_000 }, a
   await status('Saved')
 })
 
+test('the file is saved tidily, but the page stays as typed', { timeout: 30_000 }, async () => {
+  const before = START.replace('by\n  calc', 'by  \n  calc') + '\n'
+  await open(before)
+  await goToEnd()
+  await pause(500)
+  expect(await file()).toBe(before)
+  await type('-- One\n  -- Two\n')
+  await fileIs(`${START}\n-- One\n  -- Two\n`)
+  await status('Saved')
+  // A change from elsewhere leaves the new line, with its indentation and the cursor
+  const changed = `${START.replace('simp', 'norm_num')}\n-- One\n  -- Two\n`
+  await writeFile(path, changed)
+  await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('norm_num'), 3000)
+  await pause(500)
+  expect(await file()).toBe(changed)
+  await type('-- Three')
+  await fileIs(`${changed}  -- Three\n`)
+})
+
 test('the end of the file can be scrolled up the screen, and typed at there', { timeout: 30_000 }, async () => {
   const long = START + '-- A line\n'.repeat(60)
   await open(long)
@@ -426,5 +446,5 @@ test('the end of the file can be scrolled up the screen, and typed at there', { 
   await page.mouse.click(300, top + height * 0.8)
   await type(' two')
   expect(Math.abs((await lastLine()) - before)).toBeLessThan(2)
-  await fileIs(`${long}-- One two`)
+  await fileIs(`${long}-- One two\n`)
 })

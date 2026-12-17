@@ -181,6 +181,9 @@ The details follow, newest first. Older entries describe things as they were bui
 
 - **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file. Not yet tried by the user.
 - **Session 9: chains such as `a = b = c` in comments are drawn** (reported by the user: they stayed as text). Lean doesn't allow them, so the parser didn't either. Now it accepts them everywhere, in code too (user's decision): they can be drawn faithfully, and Lean says they're wrong. See "Don't decide what Lean allows" in the open questions.
+- **Session 9: the file is saved tidily, and the page stays as typed** (the user's point about Lean wanting one newline at the end, with Claude's suggestion, agreed). The rules are those of VS Code's Lean extension: one newline at the end, no blank lines before it, and no spaces at the ends of lines (`src/editor/tidy.ts`).
+  - `FileSync` tidies what it saves, so the page and the file can differ in spacing and still count as saved. An untidy file isn't changed until it's edited.
+  - Changes from elsewhere are brought in line by line (`bringIn`), so they don't remove the blank line being typed on.
 - **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
   - **Maths is saved while its field is open**, 0.3 s after typing stops, whether or not it's finished. Claude suggested holding back unfinished maths, but the user wants Lean's feedback on what has actually been typed, as in VS Code. Only the file gets it: the editor's text is changed when the field is left, so it's one undo step, and Esc cancels and puts the file back (`textWithField` in `maths.ts`). Maths with no Lean version, such as an empty denominator, leaves the file at the last version that had one, and so does leaving the field like that. Switching windows no longer closes the field, and nor do outside changes to other parts of the file.
   - **End and Home in a field** take two presses: first the end of the maths, then the end of the line. One press is enough if the cursor is already at the end of the maths. The alternative was straight to the end of the line. The user said the changes all look good, without choosing between the two, so this stays unless they say otherwise.
@@ -285,9 +288,6 @@ Deferred (come back to these):
   - The rule against `a = b = c` was purely about validity, so it was removed (session 9).
   - `3x` in the source should stay as text. Drawn, it would look the same as `3 * x`, and hide the mistake that Lean is reporting.
   - The code would be a little simpler, not a lot. Most of it is for conversion, drawing and typing. The `unfinished` list could shrink if part-expressions such as `a +` were drawn from the text, but that needs some thought.
-- **Newline at the end of the file** (user, 2026-12-17): Lean wants exactly one, and no spare whitespace, but the editor saves just what was typed. VS Code's Lean extension hides this by tidying on each save (`insertFinalNewline`, `trimFinalNewlines`, `trimTrailingWhitespace` in its `package.json`).
-  - Claude's suggestion, awaiting the user's OK: tidy the saved copy only, and leave the page as typed, so the cursor and the indentation are never disturbed (the file already differs from the page while a maths field is open). Same three rules as VS Code.
-  - To get right: just opening an untidy file mustn't write to it, and a change from VS Code mustn't remove the blank line being typed on.
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
@@ -360,3 +360,4 @@ Resolved (kept for history):
 - 2026-12-17: The user asked whether our code should decide what Lean allows at all. Claude agreed that it shouldn't, and the open questions now have a suggested test for such rules.
 - 2026-12-17: With the user's OK, chains are now drawn in code too. A browser test that sometimes failed, because it typed faster than MathLive reports changes, was fixed.
 - 2026-12-17: The user pointed out that Lean wants files to end with a single newline. Claude suggested tidying the saved copy only.
+- 2026-12-17: The user agreed to tidying the saved copy only. Built.

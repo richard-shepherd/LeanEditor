@@ -26,6 +26,8 @@ Open the same file in both. Changes made here are saved after a moment, even whi
 VS Code only loads them by itself if it has no unsaved changes of its own, so turn on its auto-save (File > Auto Save). If the file
 changes in both places at once, you're asked which version to keep. The practice examples are never saved.
 
+The saved file always ends with one newline, and has no spaces at the ends of lines, as Lean prefers. The page keeps what you typed.
+
 ## Running it
 Needs Node 24 or later, and Microsoft Edge for the tests.
 

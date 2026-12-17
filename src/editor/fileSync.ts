@@ -1,5 +1,6 @@
 import type { FileVersion, SaveRequest, SaveResult } from '../ui/fileUpdate.ts'
 import { normalise, withLineEndings } from './lineEndings.ts'
+import { bringIn, tidy } from './tidy.ts'
 
 export type SyncStatus =
   | { kind: 'saved' | 'unsaved' }
@@ -23,7 +24,7 @@ const RETRY_MS = 2000
 /** Keeps the editor and the file on disk the same, without either overwriting the other's changes unasked. */
 export class FileSync {
   private readonly host: SyncHost
-  /** The file as last read or saved. The editor's text has been edited if it's different from this. */
+  /** The file as last read or saved. There's something to save if `newText` is different from this. */
   private disk: FileVersion
   private conflict: FileVersion | undefined
   private isSaving = false
@@ -92,9 +93,11 @@ export class FileSync {
       this.conflict = undefined
       return this.edited()
     }
-    const text = normalise(update.text)
+    const theirs = normalise(update.text)
+    const text = this.isUnsaved ? theirs : bringIn(this.host.getText(), normalise(this.disk.text), theirs)
     this.host.beforeReload(text)
-    const isSame = this.host.getText() === text
+    const now = this.host.getText()
+    const isSame = now === text || tidy(now) === theirs
     if (this.isUnsaved && !isSame) {
       clearTimeout(this.timer)
       this.conflict = update
@@ -117,7 +120,11 @@ export class FileSync {
     } else void this.saveNow()
   }
 
-  private newText = () => withLineEndings(this.disk.text, this.host.getText())
+  /** What the file should contain. It's only tidied if there are edits, so looking at a file never changes it. */
+  private newText(): string {
+    const text = this.host.getText()
+    return text === normalise(this.disk.text) ? this.disk.text : withLineEndings(this.disk.text, tidy(text))
+  }
 
   private wait(update: FileVersion) {
     if (!this.waiting || update.version > this.waiting.version) this.waiting = update

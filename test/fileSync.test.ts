@@ -148,3 +148,26 @@ test('a failed save is tried again, and a lost answer is not a conflict', async 
   await wait()
   expect([saves.at(-1), status]).toEqual([{ version: 9, text: 'cd\r\n' }, 'saved'])
 })
+
+test('saves a tidy copy, and leaves the editor alone', async () => {
+  edit('a\nb \n  ')
+  await wait()
+  expect([saves, text, status]).toEqual([[{ version: 1, text: 'a\r\nb\r\n' }], 'a\nb \n  ', 'saved'])
+  // Only the spacing is different, so there's nothing to save
+  edit('a\nb\n\n')
+  expect(status).toBe('saved')
+  sync.received({ version: 3, text: 'A\r\nb\r\n' })
+  await wait(5000)
+  expect([saves.length, text, status]).toEqual([1, 'A\nb\n\n', 'saved'])
+})
+
+test('an untidy file is only tidied once it is edited', async () => {
+  start('a  \n\n')
+  sync.edited()
+  sync.received({ version: 2, text: 'b  ' })
+  await wait(5000)
+  expect([saves, text, status]).toEqual([[], 'b  ', 'saved'])
+  edit('c  ')
+  await wait()
+  expect([saves, text]).toEqual([[{ version: 2, text: 'c\n' }], 'c  '])
+})
