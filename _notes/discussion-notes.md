@@ -170,7 +170,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
 2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** They prefer this to starting a new milestone step for now.
-3. Nothing is waiting to be tried. The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
+3. Ask which size the user chose for the maths (session 10, below). Nothing else is waiting to be tried. The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
 4. Candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
    - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first. Claude suggested this one next.
@@ -179,6 +179,9 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
+- **Session 10 (2026-12-17): a temporary slider for the size of the maths**, next to the "Saved" label (user's request, as the MN looks slightly too large to them). It's relative to the text around it, from 80% to 140%, and the browser remembers it. The default is still 120%. Waiting for the user to choose a size.
+  - Measured against Cascadia Code: small letters match at about 117%, digits and capitals at about 105%. So no size matches both, and a choice in between is likely.
+  - Once chosen: set `--maths-size` in `style.css`, and remove `src/editor/mathsSize.ts`, its controls in `index.html` and its test (or keep it for the settings in M5).
 - **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file.
 - **Session 9: chains such as `a = b = c` in comments are drawn** (reported by the user: they stayed as text). Lean doesn't allow them, so the parser didn't either. Now it accepts them everywhere, in code too (user's decision): they can be drawn faithfully, and Lean says they're wrong. See "Don't decide what Lean allows" in the open questions.
 - **Session 9: the file is saved tidily, and the page stays as typed** (the user's point about Lean wanting one newline at the end, with Claude's suggestion, agreed). The rules are those of VS Code's Lean extension: one newline at the end, no blank lines before it, and no spaces at the ends of lines (`src/editor/tidy.ts`).
@@ -363,3 +366,4 @@ Resolved (kept for history):
 - 2026-12-17: The user agreed to tidying the saved copy only. Built.
 - 2026-12-17: Everything was pushed. The notes, plan and README were brought up to date, and session 9 ended.
 - 2026-12-17: The user confirmed that the linter is happy, and that changes from VS Code come in. All looks good.
+- **2026-12-17 (session 10):** The user finds the MN slightly too large. Added a temporary size slider so that they can compare.

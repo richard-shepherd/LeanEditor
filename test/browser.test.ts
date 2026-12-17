@@ -448,3 +448,24 @@ test('the end of the file can be scrolled up the screen, and typed at there', { 
   expect(Math.abs((await lastLine()) - before)).toBeLessThan(2)
   await fileIs(`${long}-- One two\n`)
 })
+
+test('the size of the maths can be changed, and is remembered', { timeout: 30_000 }, async () => {
+  await open(START)
+  const ratio = (selector: string) =>
+    page.locator(selector).first().evaluate((el) => {
+      const size = (e: Element) => parseFloat(getComputedStyle(e).fontSize)
+      return Math.round((100 * size(el)) / size(el.closest('.cm-line')!))
+    })
+  expect(await ratio('.maths')).toBe(120)
+  await page.locator('#maths-size').fill('105')
+  expect(await page.locator('#maths-size-value').innerText()).toBe('105%')
+  expect(await ratio('.maths')).toBe(105)
+  await page.reload()
+  await page.waitForSelector('.maths')
+  expect(await ratio('.maths')).toBe(105)
+  await openMaths(0)
+  expect(await ratio('math-field')).toBe(105)
+  await page.locator('#maths-size-reset').click()
+  expect(await ratio('.maths')).toBe(120)
+  expect(await file()).toBe(START)
+})

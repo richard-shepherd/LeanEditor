@@ -12,6 +12,8 @@
   --lean-variable: light-dark(#7a3e9d, #c8a0e8);
   --lean-string: light-dark(#448c27, #9ece6a);
   --lean-maths: light-dark(#333, #e5e7eb);
+  /* Relative to the text around it. The slider in `mathsSize.ts` changes it. */
+  --maths-size: 1.2em;
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
@@ -91,10 +93,30 @@ button[aria-pressed='true'] {
   color: light-dark(#b91c1c, #fca5a5);
 }
 
-#status {
-  margin: 0.5rem 0 0;
+#status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
   font-size: 0.85rem;
   color: var(--faint);
+}
+
+/* Wide enough for most messages, so that the slider doesn't move each time something is saved. */
+#status {
+  min-width: 5rem;
+  margin: 0;
+}
+
+#maths-size {
+  width: 12rem;
+  vertical-align: middle;
+}
+
+#maths-size-value {
+  min-width: 2.5rem;
+  font-variant-numeric: tabular-nums;
 }
 
 #status.problem {
@@ -179,7 +201,7 @@ button[aria-pressed='true'] {
 
 #editor .maths {
   display: inline-block;
-  font-size: 1.2em;
+  font-size: var(--maths-size);
   /* Low enough that simple maths doesn't make its line taller than a line of text. */
   line-height: 1.2;
 }
@@ -225,7 +247,7 @@ button[aria-pressed='true'] {
 
 /* The field an expression turns into while it's being edited. Sized to match the drawn maths. */
 #editor .maths-field {
-  font-size: 1.2em;
+  font-size: var(--maths-size);
   line-height: 1.2;
   vertical-align: baseline;
   border: none;

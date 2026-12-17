@@ -9,6 +9,7 @@ import { FileSync, type SyncStatus } from './fileSync.ts'
 import { highlighting, longLines } from './highlighting.ts'
 import { normalise } from './lineEndings.ts'
 import { changesSavedText, incomingChange, keepFieldIfReplaced, maths, textWithField } from './maths.ts'
+import { startMathsSize } from './mathsSize.ts'
 import { textEditing } from './textEditing.ts'
 
 const view = new EditorView({ parent: document.querySelector('#editor')! })
@@ -81,6 +82,8 @@ async function save(request: SaveRequest): Promise<SaveResult> {
 }
 /** The browser's limit is 64 KB, and Lean's symbols take up to 4 bytes each. */
 const MAX_KEEPALIVE = 16_000
+
+startMathsSize(() => view.requestMeasure())
 
 startFilePicker(
   (file) => {
