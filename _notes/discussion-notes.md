@@ -48,7 +48,7 @@ Freeform running notes from the project discussion. The plan is in `playground-p
 3. **Scope: everything in the proof**, including intermediate steps (calc lines, `have` statements, hypotheses, goals).
 4. **Layout is fine** (line breaks, indentation). The focus is on how the **maths expressions** look.
 - **Audience:** the user first. Possibly others later if it works well across many cases.
-- The user is new to Lean (working through *The Mechanics of Proof*), so they know only a subset of the notation. Design around what they actually use first, and grow later.
+- The user is new to Lean (working through *The Mechanics of Proof*), so he knows only a subset of the notation. Design around what he actually uses first, and grow later.
 
 ## Observations from the user's Lean scratchpad (`D:\code\Lean\Scratchpad\Scratchpad`)
 Files: Mechanics of Proof 1.3, 1.4, 1.5, 2.1.
@@ -56,7 +56,7 @@ Files: Mechanics of Proof 1.3, 1.4, 1.5, 2.1.
 - Operators: `+ - * / ^`, unary minus, `= ≤ ≥ < > ≠`. Uses both ASCII `<=`/`>=` and Unicode `≤`/`≥` (could render all as ≤ ≥).
 - Very heavy use of `calc` chains with `_ = ...` / `_ ≤ ...` steps. These are where most of the maths is.
 - Tactics: ring, norm_num, rel [..], linarith [only], positivity, rw [..], exact, have. Lemma names like `sq_eq_zero_iff.mp`, `le_add_of_nonneg_right`, `mul_right_cancel₀`.
-- **Telling detail:** the user already writes WA-style maths by hand in doc comments, e.g. `n^2 - 4n + 4 = 0`, `(n - 2)^2 = 0`, `a^3 ≤ a^3 + (b^3 - a^3)`. So the readable form is what they actually think in.
+- **Telling detail:** the user already writes WA-style maths by hand in doc comments, e.g. `n^2 - 4n + 4 = 0`, `(n - 2)^2 = 0`, `a^3 ≤ a^3 + (b^3 - a^3)`. So the readable form is what he actually thinks in.
 - Rendering edge cases spotted in real code:
   - `2 * -1` must render as 2·(−1) or 2(−1), never "2−1".
   - `4 * 3` (number × number) can't use juxtaposition (it would read as "43"), so it needs · or ×.
@@ -169,7 +169,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** They prefer this to starting a new milestone step for now.
+2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** He prefers this to starting a new milestone step for now.
 3. Ask which size the user chose for the maths (session 10, below). Nothing else is waiting to be tried. The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
 4. Candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
@@ -179,7 +179,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
-- **Session 10 (2026-12-17): a temporary slider for the size of the maths**, next to the "Saved" label (user's request, as the MN looks slightly too large to them). It's relative to the text around it, from 80% to 140%, and the browser remembers it. The default is still 120%. Waiting for the user to choose a size.
+- **Session 10 (2026-12-17): a temporary slider for the size of the maths**, next to the "Saved" label (user's request, as the MN looks slightly too large to him). It's relative to the text around it, from 80% to 140%, and the browser remembers it. The default is still 120%. Waiting for the user to choose a size.
   - Measured against Cascadia Code: small letters match at about 117%, digits and capitals at about 105%. So no size matches both, and a choice in between is likely.
   - Once chosen: set `--maths-size` in `style.css`, and remove `src/editor/mathsSize.ts`, its controls in `index.html` and its test (or keep it for the settings in M5).
 - **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file.
@@ -187,16 +187,16 @@ The details follow, newest first. Older entries describe things as they were bui
 - **Session 9: the file is saved tidily, and the page stays as typed** (the user's point about Lean wanting one newline at the end, with Claude's suggestion, agreed). The rules are those of VS Code's Lean extension: one newline at the end, no blank lines before it, and no spaces at the ends of lines (`src/editor/tidy.ts`).
   - `FileSync` tidies what it saves, so the page and the file can differ in spacing and still count as saved. An untidy file isn't changed until it's edited.
   - Changes from elsewhere are brought in line by line (`bringIn`), so they don't remove the blank line being typed on.
-- **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
+- **Session 8 (2026-12-17): the user's feedback from writing more proofs.** He wants to keep using it and giving feedback for now.
   - **Maths is saved while its field is open**, 0.3 s after typing stops, whether or not it's finished. Claude suggested holding back unfinished maths, but the user wants Lean's feedback on what has actually been typed, as in VS Code. Only the file gets it: the editor's text is changed when the field is left, so it's one undo step, and Esc cancels and puts the file back (`textWithField` in `maths.ts`). Maths with no Lean version, such as an empty denominator, leaves the file at the last version that had one, and so does leaving the field like that. Switching windows no longer closes the field, and nor do outside changes to other parts of the file.
-  - **End and Home in a field** take two presses: first the end of the maths, then the end of the line. One press is enough if the cursor is already at the end of the maths. The alternative was straight to the end of the line. The user said the changes all look good, without choosing between the two, so this stays unless they say otherwise.
+  - **End and Home in a field** take two presses: first the end of the maths, then the end of the line. One press is enough if the cursor is already at the end of the maths. The alternative was straight to the end of the line. The user said the changes all look good, without choosing between the two, so this stays unless he says otherwise.
   - Built: statements after `show` and `change` are maths. Ctrl+M on existing text tidies its spacing (`a^2` becomes `a ^ 2`), but maths that's already drawn keeps its spacing unless it's edited. Ctrl+S does nothing. Selected maths is highlighted (CodeMirror's `drawSelection`).
   - **Long lines:** whatever is past 100 characters of Lean has an orange wavy underline (`src/editor/longLines.ts`). Maths that crosses the limit is underlined from its start. Imports and lines with links are left out, as in Mathlib. While a field is open, the note is in its preview instead, as redrawing the line would interrupt the typing.
   - **Errors in maths are left to Lean** (user's idea). Maths that has a Lean version gets no message or underline from us, as ours could be wrong. The dotted red underline and "Not saved yet: …" are only for maths with no Lean version, such as an empty fraction. In the code, `problem` is why there's no Lean version, and `isUnfinished` means it can't be found in the text, so has to be remembered. See "Validation should come from Lean" in the open questions for the longer-term plan.
 - **MN anywhere, and in comments (2026-12-16).** The user says MN in comments looks great.
   - **Ctrl+M** opens an MN box at the cursor, or turns the selected text into maths. **Ctrl+L** switches to plain Lean, replacing Ctrl+Shift+L. The user suggested chords; these are single presses, and a second press does nothing, so pressing twice works too. They should be remappable in a VS Code version.
   - **Comments:** maths is stored as Lean in backticks, the Mathlib convention, and drawn without them (`src/core/commentMaths.ts`). It's only drawn if it parses as maths, and isn't just a name or a lemma with arguments, so `simp`, `h1` and `sq_nonneg a` stay as text. Comments are prose by default, so MN only opens there with Ctrl+M. Existing comments without backticks aren't changed.
-  - **Colour (user's idea, and they like it):** it's drawn in the comment colour rather than the usual maths colours. The light theme's comment green was then darkened from `#448c27` to `#397621`, a contrast of 5.5 to 1 (the accessibility guideline is at least 4.5). The user changed VS Code to match (see below). It's one rule in `style.css` (`.in-comment`), and should be configurable later.
+  - **Colour (user's idea, and he likes it):** it's drawn in the comment colour rather than the usual maths colours. The light theme's comment green was then darkened from `#448c27` to `#397621`, a contrast of 5.5 to 1 (the accessibility guideline is at least 4.5). The user changed VS Code to match (see below). It's one rule in `style.css` (`.in-comment`), and should be configurable later.
   - The variables for a comment come from the statement after it, or from the proof it's in.
   - **Other code**, such as `nlinarith [sq_nonneg (a - b)]`: the box leaves plain Lean behind, as there's no markup to say what to draw. Frequent use somewhere suggests an automatic rule to add.
   - Ctrl+M on invalid Lean, such as `3x`, opens it as maths, so it can be repaired (`src/editor/newMaths.ts`).
@@ -225,7 +225,7 @@ The details follow, newest first. Older entries describe things as they were bui
   - Backspace and Delete next to drawn maths open it, instead of deleting all of it.
   - Lean's abbreviations work in the text (`src/editor/abbreviations.ts`). They come from `@leanprover/unicode-input`, the package VS Code's Lean extension uses. Maths fields still have their own short list. `\d` was wrong there (it's ↓ in Lean, not δ) and was removed.
   - Enter keeps the indentation, Tab goes to the next multiple of 2, and Ctrl+/ comments lines out (`src/editor/textEditing.ts`).
-- **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. The user says it looks good, but expects to have real feedback only once they write real proofs with it.
+- **Session 7 (2026-12-16). M3 step 3 is built: input rules**, plus drawing and typing `∧` and `∨`. The user says it looks good, but expects to have real feedback only once he writes real proofs with it.
   - **Names:** `src/core/scope.ts` finds what's declared (binders, `have`, `let`, `intro`, `obtain`, `fun`, `∀`, and lasting ones from `variable` and `def`) and whether each is a number, function or hypothesis. Colouring uses it too. Names already in the expression count as variables, so undeclared products in the source survive.
   - **Letters:** next to each other, they're multiplied only if all are variables (π counts). Otherwise they're one name, as in Lean (agreed by the user). Hypotheses don't count as variables, so `hx` stays whole even if `h` and `x` are declared. `h1` is never split, and `hx_pos` can be typed.
   - **Functions:** a known function needs only a bracket, `f(x+1)`. Any other name needs a space, `g x`, unless it's known to be a number. The known functions are the declared ones, and a short list in `fromLatex.ts` (`sqrt`, `abs`, `sin` …).
@@ -333,11 +333,11 @@ Resolved (kept for history):
 - 2026-12-15: Session 4 ended. All notes were brought up to date. M3 is next, when the user is ready.
 - 2026-12-15: Session 5. The user asked for a summary of what each milestone involves as we reach it (added to `CLAUDE.md`). Summarised M3 and asked for the OK to start.
 - 2026-12-15: The user gave the OK for M3 step 1 only (cursor movement). Built, for the user to try before step 2.
-- 2026-12-15: The user tried M3 step 1 and likes it. Cursor refinements can wait. They asked about a way to see the Lean version of an expression; Claude suggested a tooltip now and a live preview in step 2.
+- 2026-12-15: The user tried M3 step 1 and likes it. Cursor refinements can wait. He asked about a way to see the Lean version of an expression; Claude suggested a tooltip now and a live preview in step 2.
 - 2026-12-15: Added the hover tooltip showing the Lean source, with the user's OK.
-- 2026-12-15: Summarised M3 step 2 for the user. Session 5 ended before they answered. Notes brought up to date.
+- 2026-12-15: Summarised M3 step 2 for the user. Session 5 ended before he answered. Notes brought up to date.
 - **2026-12-15 (session 6):** The user said the hover tooltip is great, and that a field left with `x +` should be kept, since the line may continue below. Built M3 step 2 on that basis. Checked by driving Edge, including all 553 fixture lines through a real MathLive field.
-- 2026-12-15: The user tried step 2 and likes the preview. At their request, it now shows as soon as an expression is opened, and undo was added.
+- 2026-12-15: The user tried step 2 and likes the preview. At his request, it now shows as soon as an expression is opened, and undo was added.
 - 2026-12-15: Summarised M3 step 3 (input rules) and asked for the OK, and whether undeclared letters such as `xy` should be one name (suggested: yes). The user asked about multi-line input, which wasn't planned.
 - 2026-12-15: The user agreed to add multi-line input to the plan (M3 step 4, Shift+Enter to split a line), and editing of non-maths text (start of M4). Session 6 ended before M3 step 3.
 - **2026-12-16 (session 7):** Summarised M3 step 3 again and asked for the OK. First, at the user's request, the fixtures were refreshed from the scratchpad: 2.2 is new, and 2.1 has one more example. They include the first `∧` (`a ^ 2 = 0 ∧ b ^ 2 = 0`), drawn since step 3.
@@ -345,16 +345,16 @@ Resolved (kept for history):
 - 2026-12-16: The user is happy with M3 step 3 and pushed it. Real feedback will come from writing real proofs, so Claude suggested bringing M4 forward.
 - 2026-12-16: The user agreed to bring M4 forward, and to save unfinished maths to the file. Built part 1 (text editing), for the user to try before part 2 (saving).
 - 2026-12-16: The user tried M4 part 1. Typing maths has to use MN by default, with plain Lean as a deliberate choice, and an empty box couldn't be deleted. Both were changed, for the user to try again.
-- 2026-12-16: The user tested M4 part 1 and it looks good. They gave the OK for part 2 (saving and sync), with undo of outside changes also saved. Built.
+- 2026-12-16: The user tested M4 part 1 and it looks good. He gave the OK for part 2 (saving and sync), with undo of outside changes also saved. Built.
 - 2026-12-16: The user wrote a short proof from scratch in the page, with VS Code open. Editing was smooth and it synced well. Pushed.
 - 2026-12-16: Feedback from the first proof: typing `/-` should add the closing `-/` (built, `src/editor/comments.ts`), and the idea of MN in comments (see the open questions).
 - 2026-12-16: Agreed and built: Ctrl+M for MN anywhere, with backticks in comments, and Ctrl+L for plain Lean.
-- 2026-12-16: The user prefers maths in comments in the comment colour. The green was darkened for contrast, and VS Code was changed to match. They want frank views on design, especially where something goes against common guidelines. Session 7 ended, with everything pushed and the notes brought up to date.
-- **2026-12-17 (session 8):** The user wants to keep using the playground and giving feedback for now, rather than start a new milestone step. At their request, the fixtures were refreshed: 2.2 has a new example, with the first maths in comments among the fixtures. It also uses `change a ^ 2 ≤ 0`, which wasn't drawn as maths.
+- 2026-12-16: The user prefers maths in comments in the comment colour. The green was darkened for contrast, and VS Code was changed to match. He wants frank views on design, especially where something goes against common guidelines. Session 7 ended, with everything pushed and the notes brought up to date.
+- **2026-12-17 (session 8):** The user wants to keep using the playground and giving feedback for now, rather than start a new milestone step. At his request, the fixtures were refreshed: 2.2 has a new example, with the first maths in comments among the fixtures. It also uses `change a ^ 2 ≤ 0`, which wasn't drawn as maths.
 - 2026-12-17: With the user's OK, statements after `change` and `show` are now maths: drawn, and typing there opens MN (`src/core/scanner.ts`). The user's feedback comes next.
-- 2026-12-17: The user gave feedback on six points. Four were built straight away, along with a second End press to leave a maths field. Whether End should take one press or two, and saving while a field is open, are for them to decide.
+- 2026-12-17: The user gave feedback on six points. Four were built straight away, along with a second End press to leave a maths field. Whether End should take one press or two, and saving while a field is open, are for him to decide.
 - 2026-12-17: The user chose to save maths at the usual interval while it's being typed, whatever state it's in. Built.
-- 2026-12-17: The user tried the changes, says they all look good, and pushed them. More feedback will follow as they write proofs.
+- 2026-12-17: The user tried the changes, says they all look good, and pushed them. More feedback will follow as he writes proofs.
 - 2026-12-17: The user suggested that validation (line length, unfinished expressions) should come from Lean in a future version, and asked whether to remove our expression validation now. Noted, with Claude's suggestion.
 - 2026-12-17: The user agreed. Our messages are now only for maths that has no Lean version.
 - 2026-12-17: The user says the editor feels very natural to use, and did even before this session's changes. Everything was pushed. The notes, plan and README were brought up to date, and session 8 ended.
@@ -366,4 +366,4 @@ Resolved (kept for history):
 - 2026-12-17: The user agreed to tidying the saved copy only. Built.
 - 2026-12-17: Everything was pushed. The notes, plan and README were brought up to date, and session 9 ended.
 - 2026-12-17: The user confirmed that the linter is happy, and that changes from VS Code come in. All looks good.
-- **2026-12-17 (session 10):** The user finds the MN slightly too large. Added a temporary size slider so that they can compare.
+- **2026-12-17 (session 10):** The user finds the MN slightly too large. Added a temporary size slider so that he can compare.

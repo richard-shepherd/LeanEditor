@@ -6,9 +6,9 @@ first build step is in `_notes/playground-plan.md`.
 
 ## Current phase
 - **The playground is in use.** M0 to M2, most of M3, and M4 are built (see the plan, §8). The user
-  is trying it on real proofs, and their feedback sets what comes next. Before starting each
+  is trying it on real proofs, and his feedback sets what comes next. Before starting each
   milestone, M3 step or other sizeable piece of work, give the user a summary of what it involves,
-  and get their OK.
+  and get his OK.
 - Run `npm test` and `npm run typecheck` before committing code.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn: decisions, open
   questions, the log, and "Where we left off".
