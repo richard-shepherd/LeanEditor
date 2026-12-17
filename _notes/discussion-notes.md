@@ -170,7 +170,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
 2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** He prefers this to starting a new milestone step for now.
-3. Ask which exponent size, thickness and weight the user chose for the maths (session 10, below). Nothing else is waiting to be tried. The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
+3. Ask whether to remove the controls for how the maths looks, or keep them as settings (session 10, below). Nothing else is waiting to be tried. The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
 4. Candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
    - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first. Claude suggested this one next.
@@ -179,15 +179,14 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
-- **Session 10 (2026-12-17): temporary controls for how the maths looks**, next to the "Saved" label (user's request). The browser remembers them. Waiting for the user to choose the last three.
+- **Session 10 (2026-12-17): temporary controls for how the maths looks**, next to the "Saved" label (user's request). The browser remembers them. **The user's choices, now the defaults: size 110%, exponents 70%, thickness 1%, not bold, italic.** Still to decide: whether to remove the controls or keep them as settings.
   - **Size**, relative to the text around it. The user thinks **110%** looks about right, so it's now the default (it was 120%). Small letters match Cascadia Code's at about 117%, digits and capitals at about 105%.
   - At 110%, he finds some letters and especially exponents "a bit weedy". The code isn't bold (both are weight 400): the maths font just has thinner strokes. So there are also:
     - **Exponents**, relative to the rest of the maths (70% is MathLive's size). Subscripts change too. The rule is `lookStyle` in `src/ui/maths.ts`, and depends on MathLive's markup, so check it when upgrading.
     - **Thickness**, an outline added to the strokes (`-webkit-text-stroke`). Exponents get as much as full-size letters, so it helps them most.
     - **Bold**, the font's real bold. It's heavier than the code, and wider.
     - **Italic**, on by default. Turning it off makes variables upright, except small Greek letters. The user suspects italic looks best, but wants to compare. Claude agrees with italic: upright is how names of several letters are drawn (`hx`, as against h times x), so without it the two look the same.
-  - Claude's suggestion: exponents 80%, thickness 1 to 2%, not bold.
-  - Once chosen: set the `--maths-…` values in `style.css`, and remove `src/editor/mathsLook.ts`, its controls in `index.html` and its test (or keep them for the settings in M5). Keep `lookStyle`.
+  - The defaults are in both `style.css` (`--maths-…`) and `src/editor/mathsLook.ts`. To remove the controls, delete `mathsLook.ts`, its call in `main.ts`, its controls in `index.html` and its test. `lookStyle` can then go too, as 70% and italic are MathLive's own.
 - **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file.
 - **Session 9: chains such as `a = b = c` in comments are drawn** (reported by the user: they stayed as text). Lean doesn't allow them, so the parser didn't either. Now it accepts them everywhere, in code too (user's decision): they can be drawn faithfully, and Lean says they're wrong. See "Don't decide what Lean allows" in the open questions.
 - **Session 9: the file is saved tidily, and the page stays as typed** (the user's point about Lean wanting one newline at the end, with Claude's suggestion, agreed). The rules are those of VS Code's Lean extension: one newline at the end, no blank lines before it, and no spaces at the ends of lines (`src/editor/tidy.ts`).
@@ -374,3 +373,4 @@ Resolved (kept for history):
 - 2026-12-17: The user confirmed that the linter is happy, and that changes from VS Code come in. All looks good.
 - **2026-12-17 (session 10):** The user finds the MN slightly too large. Added a temporary size slider so that he can compare.
 - 2026-12-17: The user chose 110% for the size, and asked for a bold checkbox and a way to make exponents more prominent. Added those, and a thickness slider.
+- 2026-12-17: After trying the controls, with an italic checkbox added, the user chose the defaults: 110%, exponents 70%, thickness 1%, not bold, italic.

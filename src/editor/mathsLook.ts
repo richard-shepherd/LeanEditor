@@ -5,7 +5,7 @@ const LOOKS = {
   /** Relative to the rest of the maths. */
   exponents: { start: 70, css: (value: number) => `${value}%` },
   /** Added to the width of the strokes, as a percentage of the maths size. Exponents get as much as full-size letters. */
-  thickness: { start: 0, css: (value: number) => `${value / 100}em` },
+  thickness: { start: 1, css: (value: number) => `${value / 100}em` },
 }
 
 const CHECKBOXES = {

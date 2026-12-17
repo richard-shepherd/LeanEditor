@@ -15,7 +15,7 @@
   /* How maths looks. The controls in `mathsLook.ts` change these, and say what they're relative to. */
   --maths-size: 1.1em;
   --maths-exponents: 70%;
-  --maths-thickness: 0em;
+  --maths-thickness: 0.01em;
   --maths-weight: normal;
   --maths-letters: KaTeX_Math;
   --maths-slant: italic;

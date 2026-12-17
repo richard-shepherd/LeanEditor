@@ -467,12 +467,12 @@ test('the look of the maths can be changed, and is remembered', { timeout: 30_00
         isThick: parseFloat(webkitTextStrokeWidth) > 0,
       }
     })
-  const start = { size: 110, exponent: 70, isBold: false, isItalic: true, isThick: false }
-  const chosen = { size: 105, exponent: 85, isBold: true, isItalic: false, isThick: true }
+  const start = { size: 110, exponent: 70, isBold: false, isItalic: true, isThick: true }
+  const chosen = { size: 105, exponent: 85, isBold: true, isItalic: false, isThick: false }
   expect(await look('.maths')).toEqual(start)
   await page.locator('#maths-size').fill('105')
   await page.locator('#maths-exponents').fill('85')
-  await page.locator('#maths-thickness').fill('3')
+  await page.locator('#maths-thickness').fill('0')
   await page.locator('#maths-bold').check()
   await page.locator('#maths-italic').uncheck()
   expect(await page.locator('#maths-exponents-value').innerText()).toBe('85%')
