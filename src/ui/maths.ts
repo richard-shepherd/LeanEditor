@@ -2,12 +2,16 @@ import { convertLatexToMarkup } from 'mathlive'
 import 'mathlive/fonts.css'
 import 'mathlive/static.css'
 
-/** The size of exponents and subscripts, which MathLive sets to 70%. A maths field needs its own copy, as the page's styles don't reach inside it. */
-export const exponentStyle = new CSSStyleSheet()
-exponentStyle.replaceSync(
-  `.ML__msubsup > .ML__vlist-t > .ML__vlist-r > .ML__vlist > span > [style*='font-size: 70%'] { font-size: var(--maths-exponents, 70%) !important; }`,
+/**
+ * The size of exponents and subscripts, which MathLive sets to 70%, and the font for variables, which it makes italic.
+ * A maths field needs its own copy, as the page's styles don't reach inside it.
+ */
+export const lookStyle = new CSSStyleSheet()
+lookStyle.replaceSync(
+  `.ML__msubsup > .ML__vlist-t > .ML__vlist-r > .ML__vlist > span > [style*='font-size: 70%'] { font-size: var(--maths-exponents, 70%) !important; }
+  .ML__mathit { font-family: var(--maths-letters, KaTeX_Math); font-style: var(--maths-slant, italic); }`,
 )
-document.adoptedStyleSheets.push(exponentStyle)
+document.adoptedStyleSheets.push(lookStyle)
 
 /** Draws LaTeX, with numbers and names marked up so that they can be coloured. */
 export function renderMaths(latex: string, tag: 'span' | 'div'): HTMLElement {

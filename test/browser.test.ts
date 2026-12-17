@@ -463,16 +463,18 @@ test('the look of the maths can be changed, and is remembered', { timeout: 30_00
         size: Math.round((100 * size(x)) / size(el.closest('.cm-line')!)),
         exponent: Math.round((100 * size(two)) / size(x)),
         isBold: Number(fontWeight) > 400,
+        isItalic: getComputedStyle(x).fontStyle === 'italic',
         isThick: parseFloat(webkitTextStrokeWidth) > 0,
       }
     })
-  const start = { size: 110, exponent: 70, isBold: false, isThick: false }
-  const chosen = { size: 105, exponent: 85, isBold: true, isThick: true }
+  const start = { size: 110, exponent: 70, isBold: false, isItalic: true, isThick: false }
+  const chosen = { size: 105, exponent: 85, isBold: true, isItalic: false, isThick: true }
   expect(await look('.maths')).toEqual(start)
   await page.locator('#maths-size').fill('105')
   await page.locator('#maths-exponents').fill('85')
   await page.locator('#maths-thickness').fill('3')
   await page.locator('#maths-bold').check()
+  await page.locator('#maths-italic').uncheck()
   expect(await page.locator('#maths-exponents-value').innerText()).toBe('85%')
   expect(await look('.maths')).toEqual(chosen)
   await page.reload()

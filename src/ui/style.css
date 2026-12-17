@@ -17,6 +17,8 @@
   --maths-exponents: 70%;
   --maths-thickness: 0em;
   --maths-weight: normal;
+  --maths-letters: KaTeX_Math;
+  --maths-slant: italic;
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
