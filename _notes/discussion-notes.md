@@ -299,6 +299,13 @@ Deferred (come back to these):
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
+- **Text that's lined up in the file isn't always lined up on the page** (noticed by the user, 2026-12-17). He isn't sure what's best, so come back to this later. Nothing is built.
+  - Example: `  apply le_antisymm  -- a)` and `  · change s ≤ -2    -- b)`. Both comments start at column 21 in the file, but MN is narrower than its Lean, so b) moves left.
+  - **Option 1:** put everything after maths back at its column in the file. Simple, but leaves big gaps after long expressions.
+  - **Option 2 (Claude's suggestion):** only line up comments that start at the same column in the file, in the same proof with no blank line between, where extra spaces put them there. They're drawn level, just past the longest of those lines. It could cover `:=` in calc steps too. The file isn't changed.
+  - Two spaces before a comment aren't enough to show it's lined up: in the fixtures that's mostly just style, as in `:= by ring  -- 1`.
+  - The catch with option 2: while spaces are being added to line up a new comment, it looks slightly off until the columns match, then snaps into place.
+  - **Option 3:** leave it as it is.
 - **Settings for how the maths looks** (user's request, 2026-12-17): size, exponents, thickness, bold and italic. They're temporary controls in the page for now. Later they'd be our own settings in a standalone editor, or VS Code's if hosted there. VS Code supports this: an extension declares its settings in its `package.json` (`contributes.configuration`), and they appear in the Settings page and `settings.json`, per user or per workspace. The extension is told when they change, so it could pass them on to a custom editor's webview. The colours below would go in the same place.
 - **Configurable colours**, including whether maths in comments uses the comment colour, or taking them from the VS Code theme.
 - Dimming tactic text: a config option, off by default (M5).
@@ -376,3 +383,4 @@ Resolved (kept for history):
 - 2026-12-17: The user chose 110% for the size, and asked for a bold checkbox and a way to make exponents more prominent. Added those, and a thickness slider.
 - 2026-12-17: After trying the controls, with an italic checkbox added, the user chose the defaults: 110%, exponents 70%, thickness 1%, not bold, italic.
 - 2026-12-17: The controls stay for now. In a later version they become settings, our own or VS Code's.
+- 2026-12-17: The user noticed that comments lined up in the file aren't always lined up on the page. Discussed, and left for later (see the open questions).
