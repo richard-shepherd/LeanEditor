@@ -285,6 +285,9 @@ Deferred (come back to these):
   - The rule against `a = b = c` was purely about validity, so it was removed (session 9).
   - `3x` in the source should stay as text. Drawn, it would look the same as `3 * x`, and hide the mistake that Lean is reporting.
   - The code would be a little simpler, not a lot. Most of it is for conversion, drawing and typing. The `unfinished` list could shrink if part-expressions such as `a +` were drawn from the text, but that needs some thought.
+- **Newline at the end of the file** (user, 2026-12-17): Lean wants exactly one, and no spare whitespace, but the editor saves just what was typed. VS Code's Lean extension hides this by tidying on each save (`insertFinalNewline`, `trimFinalNewlines`, `trimTrailingWhitespace` in its `package.json`).
+  - Claude's suggestion, awaiting the user's OK: tidy the saved copy only, and leave the page as typed, so the cursor and the indentation are never disturbed (the file already differs from the page while a maths field is open). Same three rules as VS Code.
+  - To get right: just opening an untidy file mustn't write to it, and a change from VS Code mustn't remove the blank line being typed on.
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
@@ -356,3 +359,4 @@ Resolved (kept for history):
 - 2026-12-17: The user found that `a = b = c` entered as MN in a comment was drawn as text. Fixed, for comments only.
 - 2026-12-17: The user asked whether our code should decide what Lean allows at all. Claude agreed that it shouldn't, and the open questions now have a suggested test for such rules.
 - 2026-12-17: With the user's OK, chains are now drawn in code too. A browser test that sometimes failed, because it typed faster than MathLive reports changes, was fixed.
+- 2026-12-17: The user pointed out that Lean wants files to end with a single newline. Claude suggested tidying the saved copy only.
