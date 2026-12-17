@@ -7,6 +7,7 @@ import type { SaveRequest, SaveResult } from '../ui/fileUpdate.ts'
 import '../ui/style.css'
 import { FileSync, type SyncStatus } from './fileSync.ts'
 import { highlighting, longLines } from './highlighting.ts'
+import { indentGuides } from './indentGuides.ts'
 import { normalise } from './lineEndings.ts'
 import { changesSavedText, incomingChange, keepFieldIfReplaced, maths, textWithField } from './maths.ts'
 import { startMathsLook } from './mathsLook.ts'
@@ -50,6 +51,7 @@ const createState = (text: string) =>
       textEditing,
       highlighting,
       longLines,
+      indentGuides,
       EditorView.updateListener.of((update) => {
         if (changesSavedText(update) && shown === opened?.file) opened?.sync.edited()
       }),

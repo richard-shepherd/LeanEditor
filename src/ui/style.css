@@ -2,6 +2,8 @@
   color-scheme: light dark;
   --faint: light-dark(#6b7280, #9ca3af);
   --rule: light-dark(#e5e7eb, #374151);
+  /* The vertical lines that show the indentation. */
+  --guide: light-dark(#d9dce1, #374151);
   --accent: light-dark(#1d4ed8, #93c5fd);
   /* Lean colours. The light ones follow the user's VS Code theme. */
   /* Darker than the theme's #448c27, for a contrast of 5.5 to 1 on white. The guideline is at least 4.5. */
@@ -195,7 +197,8 @@ button[aria-pressed='true'] {
 
 /* Later, part of this space can hold Lean's status marks, such as the proof checkmark. */
 #editor .cm-line {
-  padding-left: 1.75rem;
+  --line-start: 1.75rem;
+  padding-left: var(--line-start);
 }
 
 #editor .cm-lineNumbers .cm-gutterElement {

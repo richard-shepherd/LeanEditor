@@ -179,6 +179,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
+- **Session 10: indentation guides**, faint vertical lines every 2 spaces, as in VS Code (user's request). They're in `src/editor/indentGuides.ts`, and the colour is `--guide` in `style.css`. VS Code also darkens the guide of the block the cursor is in, which isn't built.
 - **Session 10 (2026-12-17): temporary controls for how the maths looks**, next to the "Saved" label (user's request). The browser remembers them. **The user's choices, now the defaults: size 110%, exponents 70%, thickness 1%, not bold, italic.** The controls stay for now (user's decision), and later become settings: see "Settings" in the open questions.
   - **Size**, relative to the text around it. The user thinks **110%** looks about right, so it's now the default (it was 120%). Small letters match Cascadia Code's at about 117%, digits and capitals at about 105%.
   - At 110%, he finds some letters and especially exponents "a bit weedy". The code isn't bold (both are weight 400): the maths font just has thinner strokes. So there are also:
@@ -384,3 +385,4 @@ Resolved (kept for history):
 - 2026-12-17: After trying the controls, with an italic checkbox added, the user chose the defaults: 110%, exponents 70%, thickness 1%, not bold, italic.
 - 2026-12-17: The controls stay for now. In a later version they become settings, our own or VS Code's.
 - 2026-12-17: The user noticed that comments lined up in the file aren't always lined up on the page. Discussed, and left for later (see the open questions).
+- 2026-12-17: The user asked for VS Code's indentation guides. Built.
