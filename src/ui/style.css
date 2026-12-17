@@ -12,8 +12,11 @@
   --lean-variable: light-dark(#7a3e9d, #c8a0e8);
   --lean-string: light-dark(#448c27, #9ece6a);
   --lean-maths: light-dark(#333, #e5e7eb);
-  /* Relative to the text around it. The slider in `mathsSize.ts` changes it. */
-  --maths-size: 1.2em;
+  /* How maths looks. The controls in `mathsLook.ts` change these, and say what they're relative to. */
+  --maths-size: 1.1em;
+  --maths-exponents: 70%;
+  --maths-thickness: 0em;
+  --maths-weight: normal;
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
@@ -109,12 +112,16 @@ button[aria-pressed='true'] {
   margin: 0;
 }
 
-#maths-size {
-  width: 12rem;
+#status-row input {
   vertical-align: middle;
 }
 
-#maths-size-value {
+#status-row input[type='range'] {
+  width: 8rem;
+}
+
+#status-row output {
+  display: inline-block;
   min-width: 2.5rem;
   font-variant-numeric: tabular-nums;
 }
@@ -202,6 +209,8 @@ button[aria-pressed='true'] {
 #editor .maths {
   display: inline-block;
   font-size: var(--maths-size);
+  font-weight: var(--maths-weight);
+  -webkit-text-stroke-width: var(--maths-thickness);
   /* Low enough that simple maths doesn't make its line taller than a line of text. */
   line-height: 1.2;
 }
@@ -248,6 +257,8 @@ button[aria-pressed='true'] {
 /* The field an expression turns into while it's being edited. Sized to match the drawn maths. */
 #editor .maths-field {
   font-size: var(--maths-size);
+  font-weight: var(--maths-weight);
+  -webkit-text-stroke-width: var(--maths-thickness);
   line-height: 1.2;
   vertical-align: baseline;
   border: none;

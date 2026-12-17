@@ -449,23 +449,38 @@ test('the end of the file can be scrolled up the screen, and typed at there', { 
   await fileIs(`${long}-- One two\n`)
 })
 
-test('the size of the maths can be changed, and is remembered', { timeout: 30_000 }, async () => {
-  await open(START)
-  const ratio = (selector: string) =>
+test('the look of the maths can be changed, and is remembered', { timeout: 30_000 }, async () => {
+  const text = 'example {x : ℝ} (h : x ^ 2 = 4) : x = 2 := by\n  simp\n'
+  await open(text)
+  /** Sizes as percentages: the maths of the text, and the exponent of the maths. */
+  const look = (selector: string) =>
     page.locator(selector).first().evaluate((el) => {
       const size = (e: Element) => parseFloat(getComputedStyle(e).fontSize)
-      return Math.round((100 * size(el)) / size(el.closest('.cm-line')!))
+      const letters = [...(el.shadowRoot ?? el).querySelectorAll('.ML__mathit, .ML__cmr')]
+      const [x, two] = ['x', '2'].map((t) => letters.find((e) => e.textContent === t)!) as [Element, Element]
+      const { fontWeight, webkitTextStrokeWidth } = getComputedStyle(two)
+      return {
+        size: Math.round((100 * size(x)) / size(el.closest('.cm-line')!)),
+        exponent: Math.round((100 * size(two)) / size(x)),
+        isBold: Number(fontWeight) > 400,
+        isThick: parseFloat(webkitTextStrokeWidth) > 0,
+      }
     })
-  expect(await ratio('.maths')).toBe(120)
+  const start = { size: 110, exponent: 70, isBold: false, isThick: false }
+  const chosen = { size: 105, exponent: 85, isBold: true, isThick: true }
+  expect(await look('.maths')).toEqual(start)
   await page.locator('#maths-size').fill('105')
-  expect(await page.locator('#maths-size-value').innerText()).toBe('105%')
-  expect(await ratio('.maths')).toBe(105)
+  await page.locator('#maths-exponents').fill('85')
+  await page.locator('#maths-thickness').fill('3')
+  await page.locator('#maths-bold').check()
+  expect(await page.locator('#maths-exponents-value').innerText()).toBe('85%')
+  expect(await look('.maths')).toEqual(chosen)
   await page.reload()
   await page.waitForSelector('.maths')
-  expect(await ratio('.maths')).toBe(105)
+  expect(await look('.maths')).toEqual(chosen)
   await openMaths(0)
-  expect(await ratio('math-field')).toBe(105)
-  await page.locator('#maths-size-reset').click()
-  expect(await ratio('.maths')).toBe(120)
-  expect(await file()).toBe(START)
+  expect(await look('math-field')).toEqual(chosen)
+  await page.locator('#maths-reset').click()
+  expect(await look('.maths')).toEqual(start)
+  expect(await file()).toBe(text)
 })
