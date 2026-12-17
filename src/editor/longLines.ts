@@ -4,6 +4,8 @@ import type { Piece } from './pieces.ts'
 export const LIMIT = 100
 
 export interface LongLine {
+  /** Where the line starts. */
+  start: number
   /** What to underline. Maths that's partly past the limit is included from its start, as it's drawn as a unit. */
   from: number
   to: number
@@ -21,7 +23,7 @@ export function findLongLines(text: string, pieces: Pick<Piece, 'from' | 'to'>[]
     if (characters.length > LIMIT && !line.startsWith('import ') && !/https?:/.test(line)) {
       const limit = start + characters.slice(0, LIMIT).join('').length
       const piece = pieces.find((p) => p.from < limit && limit < p.to)
-      found.push({ from: piece?.from ?? limit, to: end, length: characters.length })
+      found.push({ start, from: piece?.from ?? limit, to: end, length: characters.length })
     }
     start = end + 1
   }

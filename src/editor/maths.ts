@@ -5,6 +5,7 @@
  * user asks for it. Ctrl+M opens a field anywhere else.
  *
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
+ * Until then it's only in the saved file, which gets `textWithField`.
  * Maths that's left unfinished, such as `x +`, stays drawn and can be opened again.
  */
 import {
@@ -24,6 +25,7 @@ import {
   StateEffect,
   StateField,
   type ChangeSet,
+  type EditorState,
   type Extension,
   type Transaction,
 } from '@codemirror/state'
@@ -36,6 +38,7 @@ import {
   showTooltip,
   type DecorationSet,
   type Tooltip,
+  type ViewUpdate,
 } from '@codemirror/view'
 import { MathfieldElement, convertLatexToAsciiMath } from 'mathlive'
 import { tokenize } from '../core/lexer.ts'
@@ -44,6 +47,8 @@ import { findMathRanges } from '../core/scanner.ts'
 import type { Names } from '../core/scope.ts'
 import { renderMaths } from '../ui/maths.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
+import { LIMIT, findLongLines } from './longLines.ts'
+import { minimalChange } from './minimalChange.ts'
 import { findNewMaths } from './newMaths.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
@@ -114,7 +119,12 @@ class MathsField extends WidgetType {
 interface Editing {
   piece: Piece
   field: MathfieldElement
-  /** The Lean version of the field's contents. */
+  /**
+   * What goes in the file in place of the piece, or undefined if the field hasn't been changed. If
+   * there's no Lean version of what's in the field, this is from the last time there was one.
+   */
+  lean?: string
+  /** Shows the Lean version of the field's contents. */
   preview?: Tooltip
 }
 
@@ -316,8 +326,8 @@ function showPreview(view: EditorView) {
   const latex = readLatex(field)
   const isUntouched = latex === originals.get(field) && piece.problem === undefined
   if (latex.trim() === '') {
-    const { preview: _, ...rest } = editing
-    view.dispatch({ effects: setEditing.of(rest) })
+    const { preview: _, lean: _lean, ...rest } = editing
+    view.dispatch({ effects: setEditing.of(latex === originals.get(field) ? rest : { ...rest, lean: '' }) })
     return
   }
   const { lean, text, problem } = isUntouched
@@ -327,18 +337,25 @@ function showPreview(view: EditorView) {
   const ticks = piece.place === 'comment' ? 1 : 0
   if (lean !== null) dom.append(drawSource(text, piece.from + ticks, piece.from + lean.length - ticks))
   if (problem !== null) dom.append(drawProblem(problem))
+  const inFile = isUntouched ? undefined : (lean ?? editing.lean)
+  // The line itself can't be underlined yet, as that would interrupt typing in the field.
+  const long = lean !== null && findLongLines(text, []).find((l) => l.start <= piece.from && piece.from <= l.to)
+  if (long) dom.append(drawNote(`This line is ${long.length} characters long. The limit is ${LIMIT}.`, 'long-note'))
   // By default it would go under the line of text, and cover the bottom of a fraction.
   const getCoords = () => field.getBoundingClientRect()
   const preview = { pos: piece.from, create: () => ({ dom, getCoords, offset: { x: 0, y: 6 } }) }
-  view.dispatch({ effects: setEditing.of({ ...editing, preview }) })
+  const { lean: _, ...rest } = editing
+  view.dispatch({ effects: setEditing.of({ ...rest, preview, ...(inFile !== undefined && { lean: inFile }) }) })
 }
 
-function drawProblem(problem: string): HTMLElement {
+function drawNote(text: string, className: string): HTMLElement {
   const el = document.createElement('div')
-  el.className = 'unfinished-note'
-  el.textContent = `Unfinished: ${problem}`
+  el.className = className
+  el.textContent = text
   return el
 }
+
+const drawProblem = (problem: string) => drawNote(`Unfinished: ${problem}`, 'unfinished-note')
 
 /**
  * Closes the open field, if there is one, and puts the Lean version of its contents in the text.
@@ -357,10 +374,12 @@ function keepChanges(view: EditorView): ChangeSet {
 
   const end = endOfExpression(pieces, piece)
   const { lean, text, problem } = convertEdit(view.state.doc.toString(), piece, end, latex)
+  // Without a Lean version, the text gets what was last saved from the field.
+  const insert = lean ?? editing.lean
   const changes =
-    lean === null || lean === view.state.sliceDoc(piece.from, piece.to)
+    insert === undefined || insert === view.state.sliceDoc(piece.from, piece.to)
       ? none
-      : view.state.changes({ from: piece.from, to: piece.to, insert: lean })
+      : view.state.changes({ from: piece.from, to: piece.to, insert })
   const otherLines = pieces.filter((p) => p.expression === piece.expression && !isSamePlace(p, piece))
   const isFinished = problem === null && !otherLines.some((p) => p.isOutdated)
   const lines = (lean === '' ? otherLines : [...otherLines, { ...piece, latex, isOutdated: lean === null }])
@@ -478,8 +497,46 @@ function createField(view: EditorView, latex: string): MathfieldElement {
 const isFieldChanged = ({ editing }: Maths) =>
   editing !== null && readLatex(editing.field) !== originals.get(editing.field)
 
+/** The text with the contents of the open field in it, which is what gets saved. */
+export function textWithField(state: EditorState): string {
+  const doc = state.doc.toString()
+  const { editing } = state.field(mathsState)
+  if (editing?.lean === undefined) return doc
+  return doc.slice(0, editing.piece.from) + editing.lean + doc.slice(editing.piece.to)
+}
+
+/** Whether an update changes what `textWithField` gives. */
+export const changesSavedText = ({ docChanged, startState, state }: ViewUpdate): boolean =>
+  docChanged || startState.field(mathsState).editing?.lean !== state.field(mathsState).editing?.lean
+
+/** How the text differs from a new version of the file, with positions in the text as it is without the open field's changes. */
+function findIncoming(state: EditorState, newText: string) {
+  const change = minimalChange(textWithField(state), newText)
+  if (!change) return null
+  const { editing, pieces } = state.field(mathsState)
+  if (!editing) return { change, isInField: false }
+  const { piece, lean } = editing
+  const added = lean === undefined ? 0 : lean.length - (piece.to - piece.from)
+  if (change.to < piece.expression) return { change, isInField: false }
+  if (change.from <= endOfExpression(pieces, piece) + added) return { change, isInField: true }
+  return { change: { ...change, from: change.from - added, to: change.to - added }, isInField: false }
+}
+
+/** The transaction that brings in a new version of the file. An open field is kept if its maths is still the same. */
+export function incomingChange(state: EditorState, newText: string): { changes: ChangeSet; effects: StateEffect<unknown>[] } | null {
+  const incoming = findIncoming(state, newText)
+  if (!incoming) return null
+  if (!incoming.isInField || state.field(mathsState).editing?.lean === undefined) {
+    return { changes: state.changes(incoming.change), effects: [] }
+  }
+  return {
+    changes: state.changes(minimalChange(state.doc.toString(), newText) ?? []),
+    effects: [setEditing.of(null)],
+  }
+}
+
 /** Keeps what's in the open field and closes it, if anything in it was changed. */
-export function leaveChangedField(view: EditorView) {
+function leaveChangedField(view: EditorView) {
   const maths = view.state.field(mathsState, false)
   if (!maths?.editing || !isFieldChanged(maths)) return
   const { to } = maths.editing.piece
@@ -487,11 +544,8 @@ export function leaveChangedField(view: EditorView) {
 }
 
 /** The same, but only if a change that's about to come in would replace the maths in the field. */
-export function keepFieldIfReplaced(view: EditorView, change: { from: number; to: number }) {
-  const maths = view.state.field(mathsState)
-  if (!maths.editing) return
-  const { piece } = maths.editing
-  if (change.from <= endOfExpression(maths.pieces, piece) && piece.expression <= change.to) leaveChangedField(view)
+export function keepFieldIfReplaced(view: EditorView, newText: string) {
+  if (findIncoming(view.state, newText)?.isInField) leaveChangedField(view)
 }
 
 function namesInField(view: EditorView): Names {

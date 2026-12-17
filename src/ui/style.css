@@ -280,6 +280,11 @@ button[aria-pressed='true'] {
   border-bottom: 2px dotted light-dark(#b91c1c, #fca5a5);
 }
 
+.long-note {
+  font-size: 0.85rem;
+  color: light-dark(#b45309, #fbbf24);
+}
+
 .unfinished-note {
   font-size: 0.85rem;
   color: light-dark(#b91c1c, #fca5a5);

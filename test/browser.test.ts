@@ -193,7 +193,8 @@ test('unfinished maths is saved if it has some Lean, and kept in the page if not
   await type('1/')
   await press('Enter')
   await pause(600)
-  expect(await file()).toBe(START.replace(': x = 1 :=', ': x = 1 + :='))
+  // There's no Lean for an empty denominator, so this is from before the `/`.
+  expect(await file()).toBe(START.replace(': x = 1 :=', ': x = 1 + 1 :='))
   expect(await page.locator('.unfinished').count()).toBe(1)
 })
 
@@ -310,6 +311,9 @@ test('selected maths is highlighted, and so is what is past 100 characters', { t
   const maths = (await page.locator('.too-long .maths').boundingBox())!
   const selected = (await page.locator('.cm-selectionBackground').first().boundingBox())!
   expect(selected.x + selected.width).toBeGreaterThanOrEqual(maths.x + maths.width - 1)
+  // While maths is being edited, its tooltip says so instead.
+  await page.locator('.too-long .maths').click()
+  await vi.waitFor(async () => expect(await page.locator('.long-note').innerText()).toContain('110 characters'))
 })
 
 test("Ctrl+S doesn't save the web page", { timeout: 30_000 }, async () => {
@@ -323,4 +327,62 @@ test("Ctrl+S doesn't save the web page", { timeout: 30_000 }, async () => {
   await openMaths(1)
   await press('Control+s')
   expect(await page.title()).toBe('s true')
+})
+
+test('maths is saved while it is being typed, finished or not, and Esc puts the file back', { timeout: 40_000 }, async () => {
+  const goal = (lean: string) => START.replace(': x = 1 :=', `: ${lean} :=`)
+  await open(START)
+  await openMaths(1)
+  await press('End')
+  await type('+')
+  await fileIs(goal('x = 1 +'))
+  await type('y')
+  await fileIs(goal('x = 1 + y'))
+  // There's no Lean for an empty denominator.
+  await type('/')
+  await pause(600)
+  expect(await file()).toBe(goal('x = 1 + y'))
+  await type('2')
+  await fileIs(goal('x = 1 + y / 2'))
+  // Switching to another window leaves the field open.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  expect(await page.locator('math-field').count()).toBe(1)
+  await press('Escape')
+  await fileIs(START)
+  // Leaving it any other way keeps it, as one step to undo.
+  await openMaths(1)
+  await press('End')
+  await type('+y')
+  await fileIs(goal('x = 1 + y'))
+  await press('Enter')
+  await status('Saved')
+  expect(await file()).toBe(goal('x = 1 + y'))
+  await press('Control+z')
+  await fileIs(START)
+})
+
+test('changes from elsewhere while maths is being typed', { timeout: 40_000 }, async () => {
+  const goal = START.replace(': x = 1 :=', ': x = 1 + y :=')
+  await open(START)
+  await openMaths(1)
+  await press('End')
+  await type('+y')
+  await fileIs(goal)
+  await status('Saved')
+  // Before and after the maths, which stays open
+  const around = goal.replace('import Mathlib', 'import Mathlib.Tactic').replace('simp', 'norm_num')
+  await writeFile(path, goal.replace('import Mathlib', 'import Mathlib.Tactic'))
+  await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('Mathlib.Tactic'), 3000)
+  await writeFile(path, around)
+  await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('norm_num'), 3000)
+  await type('+2')
+  await fileIs(around.replace('1 + y', '1 + y + 2'))
+  await status('Saved')
+  // The maths itself, which replaces what's in the field
+  const replaced = around.replace('1 + y', '7')
+  await writeFile(path, replaced)
+  await vi.waitFor(async () => expect(await page.locator('math-field').count()).toBe(0), 3000)
+  await pause(600)
+  expect(await file()).toBe(replaced)
+  await status('Saved')
 })

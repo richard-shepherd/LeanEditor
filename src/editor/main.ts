@@ -8,8 +8,7 @@ import '../ui/style.css'
 import { FileSync, type SyncStatus } from './fileSync.ts'
 import { highlighting, longLines } from './highlighting.ts'
 import { normalise } from './lineEndings.ts'
-import { keepFieldIfReplaced, leaveChangedField, maths } from './maths.ts'
-import { minimalChange } from './minimalChange.ts'
+import { changesSavedText, incomingChange, keepFieldIfReplaced, maths, textWithField } from './maths.ts'
 import { textEditing } from './textEditing.ts'
 
 const view = new EditorView({ parent: document.querySelector('#editor')! })
@@ -50,21 +49,21 @@ const createState = (text: string) =>
       highlighting,
       longLines,
       EditorView.updateListener.of((update) => {
-        if (update.docChanged && shown === opened?.file) opened?.sync.edited()
+        if (changesSavedText(update) && shown === opened?.file) opened?.sync.edited()
       }),
     ],
   })
 
 function setText(file: SourceFile, text: string) {
   const state = stateOf(file)
-  const change = minimalChange(state.doc.toString(), text)
-  if (!change) return
-  const changes = state.changes(change)
+  const incoming = incomingChange(state, text)
+  if (!incoming) return
+  const { changes, effects } = incoming
   // Undo can then bring back edits that the new version of the file replaced.
   const annotations = isolateHistory.of('full')
-  if (file !== shown) states.set(file, state.update({ changes, annotations }).state)
+  if (file !== shown) states.set(file, state.update({ changes, effects, annotations }).state)
   // Keeps the same text at the top of the window when lines are added or removed above it.
-  else view.dispatch({ changes, annotations, effects: view.scrollSnapshot().map(changes) ?? [] })
+  else view.dispatch({ changes, annotations, effects: [...effects, view.scrollSnapshot().map(changes) ?? []].flat() })
 }
 
 async function save(request: SaveRequest): Promise<SaveResult> {
@@ -93,11 +92,10 @@ startFilePicker(
       const sync = new FileSync(
         { version: file.version, text: file.text },
         {
-          getText: () => stateOf(file).doc.toString(),
+          getText: () => textWithField(stateOf(file)),
           setText: (text) => setText(file, text),
           beforeReload: (text) => {
-            const change = file === shown && minimalChange(view.state.doc.toString(), text)
-            if (change) keepFieldIfReplaced(view, change)
+            if (file === shown) keepFieldIfReplaced(view, text)
           },
           save,
           show: (newStatus) => {
@@ -118,11 +116,8 @@ startFilePicker(
 conflictBanner.querySelector('#take-file')!.addEventListener('click', () => opened?.sync.resolve('file'))
 conflictBanner.querySelector('#keep-mine')!.addEventListener('click', () => opened?.sync.resolve('editor'))
 
-// Switching to VS Code is when the changes matter there, so this doesn't wait for a field to be left.
-window.addEventListener('blur', () => {
-  leaveChangedField(view)
-  void opened?.sync.saveNow()
-})
+// Switching to VS Code is when the changes matter there.
+window.addEventListener('blur', () => void opened?.sync.saveNow())
 
 // Everything is saved already, and the browser would save the web page.
 window.addEventListener(
@@ -134,7 +129,6 @@ window.addEventListener(
 )
 
 window.addEventListener('beforeunload', (event) => {
-  leaveChangedField(view)
   if (!opened?.sync.isUnsaved) return
   void opened.sync.saveNow()
   const canFinish = status.kind === 'unsaved' && opened.file.text.length < MAX_KEEPALIVE / 2
