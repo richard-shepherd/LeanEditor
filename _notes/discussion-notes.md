@@ -181,7 +181,7 @@ The details follow, newest first. Older entries describe things as they were bui
 
 - **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
   - **Maths is saved while its field is open**, 0.3 s after typing stops, whether or not it's finished. Claude suggested holding back unfinished maths, but the user wants Lean's feedback on what has actually been typed, as in VS Code. Only the file gets it: the editor's text is changed when the field is left, so it's one undo step, and Esc cancels and puts the file back (`textWithField` in `maths.ts`). Maths with no Lean version, such as an empty denominator, leaves the file at the last version that had one, and so does leaving the field like that. Switching windows no longer closes the field, and nor do outside changes to other parts of the file.
-  - **Waiting for the user's view: End and Home in a field.** Built as two steps: first the end of the maths, then the end of the line. The alternative is straight to the end of the line. Claude prefers two steps.
+  - **End and Home in a field** take two steps (the user says all of this session's changes look good, and can still change their mind on this one): first the end of the maths, then the end of the line. The alternative is straight to the end of the line. Claude prefers two steps.
   - Built: statements after `show` and `change` are maths. Ctrl+M on existing text tidies its spacing (`a^2` becomes `a ^ 2`), but maths that's already drawn keeps its spacing unless it's edited. Ctrl+S does nothing. Selected maths is highlighted (CodeMirror's `drawSelection`).
   - **Long lines:** whatever is past 100 characters of Lean has an orange wavy underline (`src/editor/longLines.ts`). Maths that crosses the limit is underlined from its start. Imports and lines with links are left out, as in Mathlib. While a field is open, the note is in its preview instead, as redrawing the line would interrupt the typing.
 
@@ -338,3 +338,4 @@ Resolved (kept for history):
 - 2026-12-17: With the user's OK, statements after `change` and `show` are now maths: drawn, and typing there opens MN (`src/core/scanner.ts`). The user's feedback comes next.
 - 2026-12-17: The user gave feedback on six points. Four were built straight away, along with a second End press to leave a maths field. Whether End should take one press or two, and saving while a field is open, are for them to decide.
 - 2026-12-17: The user chose to save maths at the usual interval while it's being typed, whatever state it's in. Built.
+- 2026-12-17: The user tried the changes, says they all look good, and pushed them. More feedback will follow as they write proofs.
