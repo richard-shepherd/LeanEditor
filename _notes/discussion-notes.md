@@ -280,6 +280,12 @@ Deferred (come back to these):
 - **Validation should come from Lean** (user, 2026-12-17), once its feedback is available, through VS Code or by hosting Lean ourselves:
   - **Line length:** replace our own check (`longLines.ts`) with Lean's linter. That linter is an option, so it depends on the project's settings.
   - **Expression errors:** show Lean's, at the maths they're about. Our own messages about maths that has a Lean version were removed on 2026-12-17, as they could be wrong. Maths with no Lean version, such as an empty fraction, still gets "Not saved yet" and a dotted red underline, as Lean never sees it. The parser and the `unfinished` list stay, as they keep such maths drawn.
+- **Don't decide what Lean allows** (user, 2026-12-17): our rules would always be catching up, so our code should only convert notation, and leave validity to Lean. Claude agrees, and suggests this test for each rule: *can we draw this so that it shows what the Lean says?*, not *is this valid Lean?*
+  - The parser is still needed, to know the structure: what goes over a fraction line, or in an exponent. So precedence has to match Lean's. Anything it doesn't understand stays as text, which is harmless.
+  - The rule against `a = b = c` in code is purely about validity, so it could go. Then `parseWithChains` could go too, and comments and code would share one parser.
+  - `3x` in the source should stay as text. Drawn, it would look the same as `3 * x`, and hide the mistake that Lean is reporting.
+  - The code would be a little simpler, not a lot. Most of it is for conversion, drawing and typing. The `unfinished` list could shrink if part-expressions such as `a +` were drawn from the text, but that needs some thought.
+  - Not decided yet: whether to make the chain change now.
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
@@ -349,3 +355,4 @@ Resolved (kept for history):
 - 2026-12-17: The user says the editor feels very natural to use, and did even before this session's changes. Everything was pushed. The notes, plan and README were brought up to date, and session 8 ended.
 - 2026-12-17 (session 9): The user asked to be able to scroll below the end of the file. Built, with a browser test.
 - 2026-12-17: The user found that `a = b = c` entered as MN in a comment was drawn as text. Fixed, for comments only.
+- 2026-12-17: The user asked whether our code should decide what Lean allows at all. Claude agreed that it shouldn't, and the open questions now have a suggested test for such rules.
