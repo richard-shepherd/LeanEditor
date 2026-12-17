@@ -17,6 +17,8 @@ describe('where maths opens', () => {
     ['x', 'example : |', 'new'],
     ['x', 'example :\n    |', 'new'],
     ['x', 'example : a = b := by\n  have h : |\n  simp', 'new'],
+    ['x', 'example : a = b := by\n  change |\n  simp', 'new'],
+    ['x', 'example : a = b := by\n  · show |', 'new'],
     ['a', 'example : a = b := by\n  calc |', 'new'],
     ['a', 'example : a = b := by\n  calc\n    |\n\nexample : c = d := foo', 'new'],
     ['_', `${step}|`, 'new'],
@@ -42,6 +44,9 @@ describe('where typing stays as text', () => {
     ['x', 'example : x = 1 := |'],
     ['x', 'example : x = 1 := by\n  |'],
     ['s', 'example : x = 1\n  |'],
+    ['E', 'example : a = b := by\n  change |'],
+    ['a', 'example : a = b := by\n  change a = b |'], // at h
+    ['s', 'example : a = b := by\n  change a = b\n  |'],
     ['x', 'example : 2.(1/3)|'],
     ['x', '-- example : |'],
   ])('%s in %j', (key, text) => expect(typing(key, text)).toBe('text'))

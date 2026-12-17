@@ -3,7 +3,7 @@ import { UnsupportedError, isRelation, parseTokens } from './parser.ts'
 import { toLean } from './toLean.ts'
 import type { Expr } from './tree.ts'
 
-export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'calc'
+export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc'
 
 /** A stretch of the file that holds a maths statement. */
 export interface MathRange {
@@ -17,11 +17,14 @@ export interface MathRange {
 }
 
 export const STATEMENTS = new Set(['example', 'theorem', 'lemma', 'def', 'abbrev', 'instance'])
+/** What can come after the statement in `show a = b by simp` or `change a = b at h`. */
+const SHOW_ENDS = new Set(['by', 'from', 'at', 'with', ':=', ';', '<;>'])
 const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '⦄', '⟨': '⟩' }
 const CLOSERS = new Set(Object.values(CLOSER))
 
 /**
- * Finds the maths in a Lean file: hypothesis types, goals, `have` statements and calc steps.
+ * Finds the maths in a Lean file: hypothesis types, goals, `have`, `show` and `change`
+ * statements, and calc steps.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
@@ -85,12 +88,18 @@ export function findMathRanges(text: string, include: 'maths' | 'all' = 'maths')
     add('calc', from, findOutsideBrackets(from, (i) => is(i, ':=') || (i > from && isCalcContinuation(i))))
   }
 
+  /** `change` isn't a reserved word, so it only counts where a tactic can start. */
+  const isTactic = (i: number) => tokens[i]!.firstOnLine || ['·', '.', 'by', ';', '<;>', '=>'].includes(tokens[i - 1]!.text)
+
   tokens.forEach((token, i) => {
     if (token.kind !== 'ident') return
     if (STATEMENTS.has(token.text)) {
       signature('goal', i + 1, (t) => t.firstOnLine && t.col === 0 && t.kind === 'ident')
     } else if (token.text === 'have') {
       signature('have', i + 1, (t) => t.firstOnLine && t.col <= token.col)
+    } else if (token.text === 'show' || (token.text === 'change' && isTactic(i))) {
+      const isEnd = (j: number) => SHOW_ENDS.has(tokens[j]!.text) || (tokens[j]!.firstOnLine && tokens[j]!.col <= token.col)
+      add('show', i + 1, findOutsideBrackets(i + 1, isEnd))
     } else if (token.text === 'calc' && tokens[i + 1] && !isCalcContinuation(i + 1)) {
       calcStep(i + 1)
     } else if (isCalcContinuation(i)) {

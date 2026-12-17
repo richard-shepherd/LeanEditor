@@ -33,6 +33,7 @@ describe.each(files)('%s', (file) => {
     expect(found('goal')).toBe(count(/^example/gm))
     expect(found('hypothesis')).toBe(count(/\(_?h\w*\s*:/g))
     expect(found('have')).toBe(count(/\bhave \w+ :(?!=)/g))
+    expect(found('show')).toBe(count(/\b(show|change)\b/g))
     expect(found('calc')).toBe(count(/^\s*_\s*[=≠<>≤≥]/gm) + count(/\bcalc\b/g))
   })
 })

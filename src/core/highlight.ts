@@ -11,7 +11,7 @@ export interface Highlight {
 }
 
 const TACTICS = new Set(
-  `abel aesop apply assumption by_cases by_contra bound cases choose congr constructor contradiction
+  `abel aesop apply assumption by_cases by_contra bound cases change choose congr constructor contradiction
    contrapose conv decide dsimp exact exact_mod_cast exfalso ext extra field_simp fun_prop gcongr
    grind group induction infer_instance interval_cases intro intros left linarith linear_combination
    mod_cast native_decide nlinarith noncomm_ring norm_cast norm_num norm_num1 obtain omega

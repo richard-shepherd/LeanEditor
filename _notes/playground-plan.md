@@ -87,6 +87,7 @@ A syntactic scan finds these ranges. Everything else stays plain text.
 - Hypothesis types in binders: the part after `:` in `(h1 : …)`.
 - The goal of `example` / `theorem`: after the last top-level `:` and before `:=`.
 - `have h : …` statements.
+- `show …` and `change …` (added 2026-12-17), up to `by`, `from`, `at`, `with` or the next tactic.
 - `calc` steps: the whole step up to `:=`, including the leading `_` and relation. (Changed in M1 from "the expression after `_ =`", so that `_ <= x` is drawn with ≤.)
 - Not: tactic blocks (`by ring`, `rel [h1]`), `rw [...]` lists, lemma names, binder types like `ℝ` (shown as is).
 - **Hypothesis names are never inside a maths range.** In `(hx : x > 0)` only `x > 0` is maths. Names are used after `:=` (`by rw [hx]`, `:= h2`, `exact hx`), which is outside the ranges. Checked against the user's scratchpad. So the scanner must end a range reliably at `:=` and at `)`.
