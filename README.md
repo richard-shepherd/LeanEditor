@@ -14,12 +14,15 @@ another editor, such as VS Code.
   `` `a ^ 2 = 0` ``, and drawn. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some maths to plain Lean, until the cursor leaves it.
 - Lean's abbreviations work in the text, such as `\R` for ℝ.
-- Enter, clicking away or arrowing out keeps the change. Esc cancels it. Ctrl+Z undoes, and Ctrl+Y redoes.
-- A dotted red underline marks maths that isn't finished. Rest the mouse on it to see why.
+- Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the maths, and again to the end of the
+  line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
+- A dotted red underline marks maths that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
+  see why. Other mistakes are left for Lean to report.
+- An orange wavy underline marks whatever is past 100 characters of Lean, which is Mathlib's limit.
 - Rest the mouse on any maths to see its Lean source.
 
 ## Using it with VS Code
-Open the same file in both. Changes made here are saved after a moment, and VS Code then shows Lean's errors and goals for them.
+Open the same file in both. Changes made here are saved after a moment, even while some maths is still being edited, and VS Code then shows Lean's errors and goals for them.
 VS Code only loads them by itself if it has no unsaved changes of its own, so turn on its auto-save (File > Auto Save). If the file
 changes in both places at once, you're asked which version to keep. The practice examples are never saved.
 

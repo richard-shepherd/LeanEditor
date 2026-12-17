@@ -163,14 +163,14 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-**Summary at the end of session 7 (2026-12-16).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user wrote a short proof from scratch with it, and it went smoothly.
+**Summary at the end of session 8 (2026-12-17).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural, and already did before this session's fixes.
 
-Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L.
+Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L. Session 8 added saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, and a warning for long lines. It also left errors in maths to Lean.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** They expect to have a lot more of it once they've written more proofs.
-3. Not yet tried by the user, as far as we know: changes coming in from VS Code or Claude while the page is open, and longer proofs.
+2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** They prefer this to starting a new milestone step for now.
+3. Not yet tried by the user, as far as we know: changes coming in from VS Code or Claude while the page is open (the browser tests cover this).
 4. Candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
    - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first.
@@ -181,10 +181,10 @@ The details follow, newest first. Older entries describe things as they were bui
 
 - **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
   - **Maths is saved while its field is open**, 0.3 s after typing stops, whether or not it's finished. Claude suggested holding back unfinished maths, but the user wants Lean's feedback on what has actually been typed, as in VS Code. Only the file gets it: the editor's text is changed when the field is left, so it's one undo step, and Esc cancels and puts the file back (`textWithField` in `maths.ts`). Maths with no Lean version, such as an empty denominator, leaves the file at the last version that had one, and so does leaving the field like that. Switching windows no longer closes the field, and nor do outside changes to other parts of the file.
-  - **End and Home in a field** take two steps (the user says all of this session's changes look good, and can still change their mind on this one): first the end of the maths, then the end of the line. The alternative is straight to the end of the line. Claude prefers two steps.
+  - **End and Home in a field** take two presses: first the end of the maths, then the end of the line. One press is enough if the cursor is already at the end of the maths. The alternative was straight to the end of the line. The user said the changes all look good, without choosing between the two, so this stays unless they say otherwise.
   - Built: statements after `show` and `change` are maths. Ctrl+M on existing text tidies its spacing (`a^2` becomes `a ^ 2`), but maths that's already drawn keeps its spacing unless it's edited. Ctrl+S does nothing. Selected maths is highlighted (CodeMirror's `drawSelection`).
   - **Long lines:** whatever is past 100 characters of Lean has an orange wavy underline (`src/editor/longLines.ts`). Maths that crosses the limit is underlined from its start. Imports and lines with links are left out, as in Mathlib. While a field is open, the note is in its preview instead, as redrawing the line would interrupt the typing.
-
+  - **Errors in maths are left to Lean** (user's idea). Maths that has a Lean version gets no message or underline from us, as ours could be wrong. The dotted red underline and "Not saved yet: …" are only for maths with no Lean version, such as an empty fraction. In the code, `problem` is why there's no Lean version, and `isUnfinished` means it can't be found in the text, so has to be remembered. See "Validation should come from Lean" in the open questions for the longer-term plan.
 - **MN anywhere, and in comments (2026-12-16).** The user says MN in comments looks great.
   - **Ctrl+M** opens an MN box at the cursor, or turns the selected text into maths. **Ctrl+L** switches to plain Lean, replacing Ctrl+Shift+L. The user suggested chords; these are single presses, and a second press does nothing, so pressing twice works too. They should be remappable in a VS Code version.
   - **Comments:** maths is stored as Lean in backticks, the Mathlib convention, and drawn without them (`src/core/commentMaths.ts`). It's only drawn if it parses as maths, and isn't just a name or a lemma with arguments, so `simp`, `h1` and `sq_nonneg a` stay as text. Comments are prose by default, so MN only opens there with Ctrl+M. Existing comments without backticks aren't changed.
@@ -195,7 +195,7 @@ The details follow, newest first. Older entries describe things as they were bui
 - **The user's VS Code colours.** Theme: Quiet Light, with the comment colour set to `#397621` in `settings.json`. Lean comments need three rules there: `comment`, `comment markup.inline.raw` (backticks, first pass), and the semantic token `markupInlineCode.documentation`, which the Lean server sends a few seconds later for doc comments. The user says the backticks look fine, with no further changes needed (so no rule for `*.markupSyntax.documentation`). Worth knowing for a VS Code version: the server's semantic tokens replace the basic colouring.
 - **Block comments** close themselves: typing `/-` adds the `-/` (`src/editor/comments.ts`).
 - **M4 is finished (2026-12-16): edits are saved to the opened file.** **First try with VS Code open alongside: smooth, and it synced well.** It was a short proof written from scratch, and only in one direction (editing here, seeing the results in VS Code).
-  - `src/editor/fileSync.ts` decides when to save and what to do about changes from elsewhere. It saves 0.3 s after an edit, and at once when the window loses focus or closes. An open field with changes is kept and closed at that point, so VS Code sees them.
+  - `src/editor/fileSync.ts` decides when to save and what to do about changes from elsewhere. It saves 0.3 s after an edit, and at once when the window loses focus or closes. (Since session 8, an open field's changes are saved too, and it stays open.)
   - `server/openFile.ts` gives each version of the file a number. A save made from an old version is refused, which gives a conflict: a banner offers the file's version or the page's. Nothing is merged.
   - Undoing a change that came from disk is saved (user's decision).
   - Line endings are kept line by line (`src/editor/lineEndings.ts`). Files that aren't UTF-8 can't be opened, and a deleted file isn't recreated.
@@ -344,3 +344,4 @@ Resolved (kept for history):
 - 2026-12-17: The user tried the changes, says they all look good, and pushed them. More feedback will follow as they write proofs.
 - 2026-12-17: The user suggested that validation (line length, unfinished expressions) should come from Lean in a future version, and asked whether to remove our expression validation now. Noted, with Claude's suggestion.
 - 2026-12-17: The user agreed. Our messages are now only for maths that has no Lean version.
+- 2026-12-17: The user says the editor feels very natural to use, and did even before this session's changes. Everything was pushed. The notes, plan and README were brought up to date, and session 8 ended.

@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use, which session 8 was spent on. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -42,13 +42,13 @@ Its main purpose is to **prove the conversion core** (Lean ⇄ WA-style maths) o
 - The file on disk is the **source of truth**. The playground never keeps a different format.
 - **Rendered by default.** Every recognised maths range is shown rendered.
 - **Click (or move the cursor into) an expression** to turn it into a MathLive field you edit WA-style. Leave it (Enter, click away, or arrow past the end) and the Lean text is generated and replaces that range. **Esc cancels the edit** and leaves the text as it was. A multi-line expression is edited one line at a time (provisional), with an easy way to move between its lines.
-- **Unfinished maths is kept** (session 6). If the whole expression doesn't parse, the text still gets what was typed, and it stays drawn, marked and editable. Maths with no Lean version, such as an empty box, leaves the old text in place. Unfinished Lean is written to the file too (session 7).
+- **Unfinished maths is kept** (session 6). If the whole expression doesn't parse, the text still gets what was typed, and it stays drawn and editable. Any error is for Lean to report (session 8). Maths with no Lean version, such as an empty box, is marked, and the text keeps the last version that had one. Unfinished Lean is written to the file too (session 7).
 - **New maths is entered as MN too** (session 7). Typing where maths belongs opens a field.
 - **Plain-text escape hatch.** (Built in session 7.) A key (default: Ctrl+L) switches that expression to raw Lean text instead. Text outside maths ranges (tactics, names) is always ordinary editable text.
-- **Saving (default):** write to disk shortly after each committed edit (debounced about 300 ms), so VS Code updates without a manual save.
+- **Saving:** write to disk about 300 ms after each change, so VS Code updates without a manual save. Since session 8 this includes maths that's still being edited. Esc puts the file back.
 - **Two-way sync:**
-  - When the file changes on disk and the playground has no uncommitted edit, reload it silently, keeping the scroll position.
-  - If the playground does have an uncommitted edit, show a banner: "File changed on disk: reload / keep mine". The most recent save wins.
+  - When the file changes on disk and the playground has no unsaved edit, reload it silently, keeping the scroll position.
+  - If the playground does have an unsaved edit, show a banner: "File changed on disk: reload / keep mine". The most recent save wins.
   - Ignore the change notification triggered by our own write, to avoid loops.
 - **VS Code note:** it auto-reloads only when its editor has no unsaved changes. Turning on VS Code's auto-save makes this smooth. This goes in the README.
 
