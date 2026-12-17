@@ -1,6 +1,6 @@
 # Test fixtures
 
-Snapshot copies of the user's *Mechanics of Proof* practice files, taken on 2026-12-16 from
+Snapshot copies of the user's *Mechanics of Proof* practice files, taken on 2026-12-17 from
 `D:\code\Lean\Scratchpad\Scratchpad`. They are the corpus for round-trip tests: every maths
 range in them must survive Lean text → tree → Lean text unchanged.
 

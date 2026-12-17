@@ -157,3 +157,30 @@ example {a b : ℝ}
   --
   -- c) From a^2≤0 and a^2≥0 we show that a^2=0...
   exact le_antisymm ha2 ha1
+
+/--
+For real `a`,`b` if `a ^ 2 + b ^ 2 = 0` show that `a ^ 2 = 0`.
+
+Course version: applying the lemma first and then solving the new goals.
+
+a) We apply le_antisymm: This leaves us with two goals: `a ^ 2 ≤ 0` and `a ^ 2 ≥ 0`
+   and *the order matters*. We need to close the goals in the order resulting
+   from applying the lemma.
+b) We show that `a ^ 2 ≤ 0`.
+c) We show that `a ^ 2 ≥ 0`.
+-/
+example {a b : ℝ}
+    (h1 : a ^ 2 + b ^ 2 = 0)
+    : a ^ 2 = 0 := by
+  apply le_antisymm  -- a) We now have two goals: `a ^ 2 ≤ 0` and `a ^ 2 ≥ 0`.
+  --
+  -- b) We show that `a ^ 2 ≤ 0`...
+  · change a ^ 2 ≤ 0  -- Optional: states the goal for the reader, and Lean checks it
+    have hb : b ^ 2 ≥ 0 := by positivity
+    calc
+      a ^ 2 ≤ a ^ 2 + b ^ 2 := by linarith only [hb]
+      _ = 0 := h1
+  --
+  -- c) We show that `a ^ 2 ≥ 0`...
+  · change a ^ 2 ≥ 0  -- Optional: the same goal, written as >=
+    positivity

@@ -2,8 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { endsWithFunction, fromLatex, matchSpelling } from '../src/core/fromLatex.ts'
 import { tokenize } from '../src/core/lexer.ts'
-import { namesFor, type Names } from '../src/core/scope.ts'
-import { findPieces } from '../src/editor/pieces.ts'
+import type { Names } from '../src/core/scope.ts'
+import { namesForPiece } from '../src/editor/convertEdit.ts'
+import { findPieces, withoutBackticks } from '../src/editor/pieces.ts'
 
 /** Every letter except f, g and h is a number. */
 const names: Names = new Map([
@@ -137,12 +138,13 @@ test.each(readdirSync(dir).filter((f) => f.endsWith('.lean')))('every line of ma
   const words = (s: string) => tokenize(s).map((t) => t.text).join(' ')
   const different: string[] = []
   const pieces = findPieces(text)
-  for (const { from, to, latex, expression } of pieces) {
+  for (const piece of pieces) {
+    const { from, to, latex, expression, place } = piece
     const end = pieces.findLast((p) => p.expression === expression)!.to
-    const source = text.slice(from, to)
+    const source = place === 'comment' ? withoutBackticks(text.slice(from, to)) : text.slice(from, to)
     const previous = tokenize(text.slice(expression, from)).at(-1)?.text
     // `2 * -1` is drawn with brackets, so it gets them in Lean too.
-    const result = matchSpelling(fromLatex(latex, previous, namesFor(text, expression, end)), source).replace(/\* \((-\d+)\)/g, (all, n) =>
+    const result = matchSpelling(fromLatex(latex, previous, namesForPiece(text, piece, end)), source).replace(/\* \((-\d+)\)/g, (all, n) =>
       source.includes(`* ${n}`) ? `* ${n}` : all,
     )
     if (words(result) !== words(source)) different.push(`${source}  →  ${result}`)
