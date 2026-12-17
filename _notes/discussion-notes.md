@@ -170,7 +170,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
 2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** He prefers this to starting a new milestone step for now.
-3. Ask whether to remove the controls for how the maths looks, or keep them as settings (session 10, below). Nothing else is waiting to be tried. The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
+3. Nothing is waiting to be tried. The controls for how the maths looks stay for now (session 10, below). The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
 4. Candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
    - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first. Claude suggested this one next.
@@ -179,7 +179,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
-- **Session 10 (2026-12-17): temporary controls for how the maths looks**, next to the "Saved" label (user's request). The browser remembers them. **The user's choices, now the defaults: size 110%, exponents 70%, thickness 1%, not bold, italic.** Still to decide: whether to remove the controls or keep them as settings.
+- **Session 10 (2026-12-17): temporary controls for how the maths looks**, next to the "Saved" label (user's request). The browser remembers them. **The user's choices, now the defaults: size 110%, exponents 70%, thickness 1%, not bold, italic.** The controls stay for now (user's decision), and later become settings: see "Settings" in the open questions.
   - **Size**, relative to the text around it. The user thinks **110%** looks about right, so it's now the default (it was 120%). Small letters match Cascadia Code's at about 117%, digits and capitals at about 105%.
   - At 110%, he finds some letters and especially exponents "a bit weedy". The code isn't bold (both are weight 400): the maths font just has thinner strokes. So there are also:
     - **Exponents**, relative to the rest of the maths (70% is MathLive's size). Subscripts change too. The rule is `lookStyle` in `src/ui/maths.ts`, and depends on MathLive's markup, so check it when upgrading.
@@ -299,6 +299,7 @@ Deferred (come back to these):
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
+- **Settings for how the maths looks** (user's request, 2026-12-17): size, exponents, thickness, bold and italic. They're temporary controls in the page for now. Later they'd be our own settings in a standalone editor, or VS Code's if hosted there. VS Code supports this: an extension declares its settings in its `package.json` (`contributes.configuration`), and they appear in the Settings page and `settings.json`, per user or per workspace. The extension is told when they change, so it could pass them on to a custom editor's webview. The colours below would go in the same place.
 - **Configurable colours**, including whether maths in comments uses the comment colour, or taking them from the VS Code theme.
 - Dimming tactic text: a config option, off by default (M5).
 
@@ -374,3 +375,4 @@ Resolved (kept for history):
 - **2026-12-17 (session 10):** The user finds the MN slightly too large. Added a temporary size slider so that he can compare.
 - 2026-12-17: The user chose 110% for the size, and asked for a bold checkbox and a way to make exponents more prominent. Added those, and a thickness slider.
 - 2026-12-17: After trying the controls, with an italic checkbox added, the user chose the defaults: 110%, exponents 70%, thickness 1%, not bold, italic.
+- 2026-12-17: The controls stay for now. In a later version they become settings, our own or VS Code's.
