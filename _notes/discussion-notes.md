@@ -163,19 +163,21 @@ My recommendation (round 3):
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
 ## Where we left off
-**Summary at the end of session 9 (2026-12-17).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural, and already did before the fixes in session 8.
+**Summary at the end of session 10 (2026-12-17).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural, and already did before the fixes in session 8. At the end of session 10 he said: "I feel I'm actually using it now - not just testing the editor", so it may soon be time for the Option B spike.
 
-Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L. Session 8 added saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, and a warning for long lines. It also left errors in maths to Lean. Session 9 added scrolling past the end of the file, drew chains such as `a = b = c`, and tidied what's saved, all from the user's feedback.
+Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L. Session 8 added saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, and a warning for long lines. It also left errors in maths to Lean. Session 9 added scrolling past the end of the file, drew chains such as `a = b = c`, and tidied what's saved, all from the user's feedback. Session 10 was about how the page looks: the size and thickness of the maths, with temporary controls, and indentation guides.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. Ask what came up while using it on the book. **The user's feedback sets what to build next.** He prefers this to starting a new milestone step for now.
-3. Nothing is waiting to be tried. The controls for how the maths looks stay for now (session 10, below). The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
-4. Candidates when there's a choice to make:
+2. Ask what came up while using it on the book. **The user's feedback sets what to build next**, and he expects more as he does more examples.
+3. **Discuss the Option B spike** (a quick throwaway experiment). The user thinks it could be time soon. Nothing is agreed yet: give him a summary and get his OK first. The background is in "Host options analysis" above, and the questions it should answer are under "Technical unknowns" in the open questions.
+4. Nothing is waiting to be tried. The controls for how the maths looks stay for now (session 10, below). The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
+5. Other candidates when there's a choice to make:
    - M3 step 4, multi-line input (Shift+Enter to split a line).
    - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first. Claude suggested this one next.
    - M3 step 6: add the typing checks in `typing-checks.md` to the browser test.
-   - M5, settings and polish. Then the Option B spike.
+   - M5, settings and polish. The settings may be better left until the host is chosen, as VS Code would manage them.
+   - Lining up comments that are lined up in the file (see the open questions). The user isn't sure about this one.
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
@@ -386,3 +388,4 @@ Resolved (kept for history):
 - 2026-12-17: The controls stay for now. In a later version they become settings, our own or VS Code's.
 - 2026-12-17: The user noticed that comments lined up in the file aren't always lined up on the page. Discussed, and left for later (see the open questions).
 - 2026-12-17: The user asked for VS Code's indentation guides. Built.
+- 2026-12-17: The user likes the indentation guides. He feels he's now using the editor, not just testing it, so the spike may come soon. The notes, plan and README were brought up to date, and session 10 ended.

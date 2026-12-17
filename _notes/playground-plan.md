@@ -112,6 +112,7 @@ Supported notation, first version: numerals, variables, `+ - * / ^`, unary minus
   - A middle dot for number·number, before a negative, and between powers of the same variable: 4·3, 2·(−1), t·t.
 - `-` → a proper minus sign −. `<=` / `>=` → ≤ / ≥.
 - Variables in italics, numbers upright (MathLive's default).
+- Maths is drawn at 110% of the size of the code, with strokes thickened by 1%, and exponents at MathLive's usual 70% (the user's choices, session 10).
 - **Multi-letter names inside maths** (a variable `hx`, or a function `sqrt`) are drawn as one visual unit (default: upright, like sin or log). That way they can't be misread as h·x, which is drawn as italic hx. The text is never affected: the tree knows it's one name, so only the display could be ambiguous.
 - Kept brackets shown as written, except that brackets Lean's syntax requires are dropped where a fraction or exponent does the grouping: `(a + b) / 2` shows none, `(a * b) / 2` still does. A missing bracket is always one the Lean printer puts back.
 - Tactic text dimmed: config option, default **off**.
@@ -145,12 +146,12 @@ Each one ends with something the user can try.
   - ~~First, make the text outside the maths (tactics, names) editable, as §4 says.~~ Done 2026-12-16.
   - Debounced writes, conflict banner, ignoring our own writes.
   - Test with the file open in VS Code: edit in the playground and watch the squiggles and goals update.
-- **M5 — Polish and review.**
+- **M5 — Polish and review.** *(Started: how the maths looks was tuned with the user in session 10, using temporary controls.)*
   - Settings (dimming, · vs ×, when the live preview is shown).
   - Tune the editor feel against WA together.
   - Write up what we learned for the host decision.
 
-After the playground: run the **Option B spike** (does a VS Code custom editor still get Lean diagnostics and goals?), then choose a host.
+After the playground: run the **Option B spike** (does a VS Code custom editor still get Lean diagnostics and goals?), then choose a host. The user suggested in session 10 that it could be time for this soon, so it may come before the rest of M3 and M5.
 
 ## 9. Risks and open questions
 - ~~**MathLive ⇄ Lean fidelity**~~ (settled in M3 step 2): we read MathLive's LaTeX ourselves, and every line of the fixtures survives the trip.
