@@ -275,6 +275,9 @@ Rendering:
 - Optional brackets in a numerator are kept, e.g. `((3 * b - 8) ^ 2) / 3`. Too heavy?
 
 Deferred (come back to these):
+- **Validation should come from Lean** (user, 2026-12-17), once its feedback is available, through VS Code or by hosting Lean ourselves:
+  - **Line length:** replace our own check (`longLines.ts`) with Lean's linter. That linter is an option, so it depends on the project's settings.
+  - **Expression errors:** show Lean's, at the maths they're about. *Being discussed:* whether to stop showing our own already. Claude's suggestion: yes, for maths that has a Lean version, but keep the message when there's none, as Lean never sees that. The parser and the `unfinished` list have to stay, as they keep such maths drawn.
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
@@ -339,3 +342,4 @@ Resolved (kept for history):
 - 2026-12-17: The user gave feedback on six points. Four were built straight away, along with a second End press to leave a maths field. Whether End should take one press or two, and saving while a field is open, are for them to decide.
 - 2026-12-17: The user chose to save maths at the usual interval while it's being typed, whatever state it's in. Built.
 - 2026-12-17: The user tried the changes, says they all look good, and pushed them. More feedback will follow as they write proofs.
+- 2026-12-17: The user suggested that validation (line length, unfinished expressions) should come from Lean in a future version, and asked whether to remove our expression validation now. Noted, with Claude's suggestion.
