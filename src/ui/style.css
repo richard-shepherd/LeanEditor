@@ -275,8 +275,8 @@ button[aria-pressed='true'] {
   color: var(--lean-maths);
 }
 
-/* Maths that was left unfinished, such as `x +`. */
-#editor .maths.unfinished {
+/* Maths that has no Lean version, such as an empty fraction, so it isn't in the file. */
+#editor .maths.unsaved {
   border-bottom: 2px dotted light-dark(#b91c1c, #fca5a5);
 }
 
@@ -285,7 +285,7 @@ button[aria-pressed='true'] {
   color: light-dark(#b45309, #fbbf24);
 }
 
-.unfinished-note {
+.unsaved-note {
   font-size: 0.85rem;
   color: light-dark(#b91c1c, #fca5a5);
 }

@@ -188,14 +188,19 @@ test('unfinished maths is saved if it has some Lean, and kept in the page if not
   await type('+')
   await press('Enter')
   await fileIs(START.replace(': x = 1 :=', ': x = 1 + :='))
+  // It's still drawn, and any problem with it is for Lean to say.
+  expect(await page.locator('.maths').count()).toBe(5)
+  expect(await page.locator('.unsaved').count()).toBe(0)
   await openMaths(1)
+  expect(await page.locator('.unsaved-note').count()).toBe(0)
   await press('End')
   await type('1/')
+  expect(await page.locator('.unsaved-note').innerText()).toBe('Not saved yet: empty box')
   await press('Enter')
   await pause(600)
   // There's no Lean for an empty denominator, so this is from before the `/`.
   expect(await file()).toBe(START.replace(': x = 1 :=', ': x = 1 + 1 :='))
-  expect(await page.locator('.unfinished').count()).toBe(1)
+  expect(await page.locator('.unsaved').count()).toBe(1)
 })
 
 test('changes from elsewhere come in, and undoing one is saved', { timeout: 30_000 }, async () => {

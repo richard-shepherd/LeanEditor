@@ -12,8 +12,13 @@ export interface ConvertedEdit {
   lean: string | null
   /** The whole file with the edit made. */
   text: string
-  /** Why the expression isn't finished, or null if it's fine. */
+  /** Why there's no Lean version, or null if there is one. */
   problem: string | null
+  /**
+   * Whether the whole expression can be found in the text and drawn. If not, it has to be
+   * remembered. It may still be valid Lean, so this isn't for telling the user about.
+   */
+  isFinished: boolean
 }
 
 const words = (text: string) => tokenize(text).map((t) => t.text).join(' ')
@@ -38,7 +43,7 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
   try {
     lean = matchSpelling(fromLatex(latex, previous, namesForPiece(text, piece, end)), source)
   } catch (e) {
-    if (e instanceof UnsupportedError) return { lean: null, text, problem: e.message }
+    if (e instanceof UnsupportedError) return { lean: null, text, problem: e.message, isFinished: false }
     throw e
   }
   // Keeps the user's spacing if only that would change.
@@ -46,30 +51,28 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
   const own = lean
   if (place === 'comment' && lean) lean = `\`${lean}\``
   const newText = text.slice(0, piece.from) + lean + text.slice(piece.to)
-  if (place) return { lean, text: newText, problem: own ? parse(own).problem : null }
+  if (place) return { lean, text: newText, problem: null, isFinished: !own || parse(own) !== null }
   const newEnd = end + lean.length - original.length
   // Leaving a box empty deletes it.
   const isDeleted = newText.slice(piece.expression, newEnd).trim() === ''
-  return { lean, text: newText, problem: isDeleted ? null : findProblem(newText, piece.expression, newEnd) }
+  return { lean, text: newText, problem: null, isFinished: isDeleted || isDrawable(newText, piece.expression, newEnd) }
 }
 
-function parse(lean: string): { expr: Expr; problem: null } | { expr: null; problem: string } {
+function parse(lean: string): Expr | null {
   try {
-    return { expr: parseExpr(lean), problem: null }
+    return parseExpr(lean)
   } catch (e) {
-    if (e instanceof UnsupportedError) return { expr: null, problem: e.message }
+    if (e instanceof UnsupportedError) return null
     throw e
   }
 }
 
-function findProblem(text: string, start: number, end: number): string | null {
-  const range = findMathRanges(text, 'all').find((r) => r.start === start)
+function isDrawable(text: string, start: number, end: number): boolean {
   const own = text.slice(start, end)
   // This doesn't include what follows, which may not have been typed yet, such as `:=`.
-  const { expr, problem } = parse(own)
-  // For example, an extra `)` would end a hypothesis early.
-  if (!expr) return range?.expr ? 'unmatched bracket' : problem
+  const expr = parse(own)
+  if (!expr) return false
   const isStatement = expr.kind === 'relation' || expr.kind === 'logic' || expr.kind === 'app' || expr.kind === 'paren'
-  if (range?.kind !== 'calc' && !isStatement) return 'not a complete statement'
-  return toLatexLines(expr, own) ? null : 'line break in the middle of a fraction or exponent'
+  const isCalc = () => findMathRanges(text, 'all').find((r) => r.start === start)?.kind === 'calc'
+  return (isStatement || isCalc()) && toLatexLines(expr, own) !== null
 }

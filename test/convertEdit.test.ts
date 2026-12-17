@@ -14,14 +14,14 @@ const twoLines = 'example {a b : ℝ} : a = 2 +\n    b * 3 := by simp\n'
 
 test('puts the new Lean in place of the old', () => {
   const result = edit(oneLine, 'a*b <= 2', '\\frac{a}{2}\\le2b')
-  expect(result).toEqual({ lean: 'a / 2 <= 2 * b', text: oneLine.replace('a*b <= 2', 'a / 2 <= 2 * b'), problem: null })
+  expect(result).toEqual({ lean: 'a / 2 <= 2 * b', text: oneLine.replace('a*b <= 2', 'a / 2 <= 2 * b'), problem: null, isFinished: true })
 })
 
 test('letters are multiplied if they are declared, or already in the expression', () => {
   const text = 'example {a b : ℝ} (h : p * q = 2) : a = 2 := by simp\n'
-  expect(edit(text, 'a = 2', 'a=ab')).toMatchObject({ lean: 'a = a * b', problem: null })
-  expect(edit(text, 'a = 2', 'a=pq')).toMatchObject({ lean: 'a = pq', problem: null })
-  expect(edit(text, 'p * q = 2', 'pq=3')).toMatchObject({ lean: 'p * q = 3', problem: null })
+  expect(edit(text, 'a = 2', 'a=ab')).toMatchObject({ lean: 'a = a * b', problem: null, isFinished: true })
+  expect(edit(text, 'a = 2', 'a=pq')).toMatchObject({ lean: 'a = pq', problem: null, isFinished: true })
+  expect(edit(text, 'p * q = 2', 'pq=3')).toMatchObject({ lean: 'p * q = 3', problem: null, isFinished: true })
 })
 
 test("keeps the user's spacing if nothing else changed", () => {
@@ -29,24 +29,24 @@ test("keeps the user's spacing if nothing else changed", () => {
 })
 
 test('a line only has to make sense with its neighbours', () => {
-  expect(edit(twoLines, 'a = 2 +', 'a=4+')).toMatchObject({ lean: 'a = 4 +', problem: null })
-  expect(edit(twoLines, 'a = 2 +', 'a=2\\cdot')).toMatchObject({ lean: 'a = 2 *', problem: null })
-  expect(edit(twoLines, 'b * 3', '\\frac{b}{3}-')).toMatchObject({ lean: 'b / 3 -', problem: expect.any(String) })
+  expect(edit(twoLines, 'a = 2 +', 'a=4+')).toMatchObject({ lean: 'a = 4 +', problem: null, isFinished: true })
+  expect(edit(twoLines, 'a = 2 +', 'a=2\\cdot')).toMatchObject({ lean: 'a = 2 *', problem: null, isFinished: true })
+  expect(edit(twoLines, 'b * 3', '\\frac{b}{3}-')).toMatchObject({ lean: 'b / 3 -', problem: null, isFinished: false })
 })
 
-test('unfinished maths still gives Lean, with the problem', () => {
-  expect(edit(oneLine, 'a = 2', 'a=2+')).toMatchObject({ lean: 'a = 2 +', problem: 'unexpected end of expression' })
-  expect(edit(oneLine, 'a = 2', 'a')).toMatchObject({ lean: 'a', problem: 'not a complete statement' })
-  expect(edit(oneLine, 'a*b <= 2', 'a<2)')).toMatchObject({ lean: 'a < 2)', problem: 'unmatched bracket' })
+test('unfinished maths still gives Lean', () => {
+  expect(edit(oneLine, 'a = 2', 'a=2+')).toMatchObject({ lean: 'a = 2 +', problem: null, isFinished: false })
+  expect(edit(oneLine, 'a = 2', 'a')).toMatchObject({ lean: 'a', problem: null, isFinished: false })
+  expect(edit(oneLine, 'a*b <= 2', 'a<2)')).toMatchObject({ lean: 'a < 2)', problem: null, isFinished: false })
 })
 
 test("maths with no Lean version doesn't change the text", () => {
-  expect(edit(oneLine, 'a = 2', 'a=\\frac{1}{}')).toEqual({ lean: null, text: oneLine, problem: 'empty box' })
+  expect(edit(oneLine, 'a = 2', 'a=\\frac{1}{}')).toEqual({ lean: null, text: oneLine, problem: 'empty box', isFinished: false })
 })
 
 test('leaving a box empty deletes the maths', () => {
-  expect(edit(oneLine, 'a = 2', '')).toEqual({ lean: '', text: oneLine.replace('a = 2', ''), problem: null })
-  expect(edit(twoLines, 'b * 3', '')).toMatchObject({ lean: '', problem: expect.any(String) })
+  expect(edit(oneLine, 'a = 2', '')).toEqual({ lean: '', text: oneLine.replace('a = 2', ''), problem: null, isFinished: true })
+  expect(edit(twoLines, 'b * 3', '')).toMatchObject({ lean: '', problem: null, isFinished: false })
 })
 
 test('new maths is judged without what has not been typed yet', () => {
@@ -55,8 +55,8 @@ test('new maths is judged without what has not been typed yet', () => {
     return convertEdit(before + after, { from: at, to: at, latex: '', expression: at }, at, latex)
   }
   const step = 'example {x : ℝ} : x = 1 := by\n  calc\n    x = 2 := foo\n    '
-  expect(enter(step, '\\_=3x', '\n  simp')).toMatchObject({ lean: '_ = 3 * x', problem: null })
-  expect(enter('example {x : ℝ} (h : ', 'x=1')).toMatchObject({ lean: 'x = 1', problem: null })
-  expect(enter('example {n : ℕ} (h : ', 'Even\\,n')).toMatchObject({ lean: 'Even n', problem: null })
-  expect(enter('example {x : ℝ} (h : ', 'x=')).toMatchObject({ lean: 'x =', problem: expect.any(String) })
+  expect(enter(step, '\\_=3x', '\n  simp')).toMatchObject({ lean: '_ = 3 * x', problem: null, isFinished: true })
+  expect(enter('example {x : ℝ} (h : ', 'x=1')).toMatchObject({ lean: 'x = 1', problem: null, isFinished: true })
+  expect(enter('example {n : ℕ} (h : ', 'Even\\,n')).toMatchObject({ lean: 'Even n', problem: null, isFinished: true })
+  expect(enter('example {x : ℝ} (h : ', 'x=')).toMatchObject({ lean: 'x =', problem: null, isFinished: false })
 })

@@ -62,20 +62,20 @@ const isTall = (latex: string) => latex.includes('\\frac')
 
 class DrawnMaths extends WidgetType {
   private readonly latex: string
-  private readonly isUnfinished: boolean
+  private readonly isUnsaved: boolean
   private readonly isInComment: boolean
 
   constructor({ latex, problem, place }: Piece) {
     super()
     this.latex = latex
-    this.isUnfinished = problem !== undefined
+    this.isUnsaved = problem !== undefined
     this.isInComment = place === 'comment'
   }
 
   override eq(other: DrawnMaths) {
     return (
       other.latex === this.latex &&
-      other.isUnfinished === this.isUnfinished &&
+      other.isUnsaved === this.isUnsaved &&
       other.isInComment === this.isInComment
     )
   }
@@ -84,7 +84,7 @@ class DrawnMaths extends WidgetType {
     // MathLive leaves empty boxes invisible outside a field.
     const visible = (this.latex || '\\placeholder{}').replaceAll('\\placeholder{}', '\\square ')
     const el = renderMaths(visible, 'span')
-    el.classList.toggle('unfinished', this.isUnfinished)
+    el.classList.toggle('unsaved', this.isUnsaved)
     el.classList.toggle('in-comment', this.isInComment)
     el.classList.toggle('tall', isTall(this.latex))
     return el
@@ -132,7 +132,7 @@ interface Maths {
   pieces: Piece[]
   /**
    * The pieces of unfinished expressions. The text of these can't be parsed, or is out of date. It
-   * also has finished ones, with no `problem`, that can't be found in the text until more is typed.
+   * also has finished ones that can't be found in the text until more is typed.
    */
   unfinished: Piece[]
   editing: Editing | null
@@ -152,7 +152,7 @@ const setUnfinished = StateEffect.define<Piece[]>()
 /** The pieces found in the text, except where there's an unfinished expression. */
 function allPieces(text: string, unfinished: Piece[]): Piece[] {
   const found = findPieces(text)
-  const isFound = (u: Piece) => u.problem === undefined && found.some((p) => p.from === u.from && p.to === u.to)
+  const isFound = (u: Piece) => !u.isUnfinished && found.some((p) => p.from === u.from && p.to === u.to)
   const kept = unfinished.filter((u) => !isFound(u))
   const others = found.filter((p) => !kept.some((u) => p.expression <= u.to && u.expression <= p.to))
   return [...others, ...kept].sort((a, b) => a.from - b.from)
@@ -355,7 +355,7 @@ function drawNote(text: string, className: string): HTMLElement {
   return el
 }
 
-const drawProblem = (problem: string) => drawNote(`Unfinished: ${problem}`, 'unfinished-note')
+const drawProblem = (problem: string) => drawNote(`Not saved yet: ${problem}`, 'unsaved-note')
 
 /**
  * Closes the open field, if there is one, and puts the Lean version of its contents in the text.
@@ -373,7 +373,7 @@ function keepChanges(view: EditorView): ChangeSet {
   }
 
   const end = endOfExpression(pieces, piece)
-  const { lean, text, problem } = convertEdit(view.state.doc.toString(), piece, end, latex)
+  const { lean, text, problem, isFinished: isEditFinished } = convertEdit(view.state.doc.toString(), piece, end, latex)
   // Without a Lean version, the text gets what was last saved from the field.
   const insert = lean ?? editing.lean
   const changes =
@@ -381,25 +381,27 @@ function keepChanges(view: EditorView): ChangeSet {
       ? none
       : view.state.changes({ from: piece.from, to: piece.to, insert })
   const otherLines = pieces.filter((p) => p.expression === piece.expression && !isSamePlace(p, piece))
-  const isFinished = problem === null && !otherLines.some((p) => p.isOutdated)
-  const lines = (lean === '' ? otherLines : [...otherLines, { ...piece, latex, isOutdated: lean === null }])
-    .map(({ problem: oldProblem, ...p }) => ({
+  const isFinished = isEditFinished && !otherLines.some((p) => p.problem !== undefined)
+  const { problem: _, ...rest } = piece
+  const edited = { ...rest, latex, ...(problem !== null && { problem }) }
+  const lines = (lean === '' ? otherLines : [...otherLines, edited])
+    .map((p) => ({
       ...p,
       from: changes.mapPos(p.from, -1),
       to: changes.mapPos(p.to, 1),
-      ...(!isFinished && { problem: problem ?? oldProblem ?? 'another line has a problem' }),
+      isUnfinished: !isFinished,
     }))
     .sort((a, b) => a.from - b.from)
   // The first line may have been deleted.
-  const edited = lines.map((p) => ({ ...p, expression: lines[0]!.from }))
+  const allLines = lines.map((p) => ({ ...p, expression: lines[0]!.from }))
   // Finished maths is normally found in the text, unless what should come after it is missing.
   // Types, and statements such as `Even n`, are found but aren't drawn.
-  const isFound = piece.place ? isFinished || (piece.place === 'code' && lean !== null) : isFinished && findMathRanges(text, 'all').some((r) => r.expr && r.start === edited[0]?.from && r.end === edited.at(-1)?.to)
+  const isFound = piece.place ? isFinished || (piece.place === 'code' && lean !== null) : isFinished && findMathRanges(text, 'all').some((r) => r.expr && r.start === allLines[0]?.from && r.end === allLines.at(-1)?.to)
   const others = mapUnfinished(
     unfinished.filter((p) => p.expression !== piece.expression),
     changes,
   )
-  const nowUnfinished = isFound ? others : [...others, ...edited]
+  const nowUnfinished = isFound ? others : [...others, ...allLines]
   // Without this check, undo would have steps that do nothing.
   const isSame = changes.empty && nowUnfinished.length === 0 && unfinished.length === 0
   view.dispatch({
@@ -640,7 +642,7 @@ function editAsLean(view: EditorView): boolean {
   const end = endOfExpression(pieces, piece)
   const source = view.state.sliceDoc(piece.from, piece.to)
   const latex = editing ? readLatex(editing.field) : piece.latex
-  const isChanged = editing ? latex !== originals.get(editing.field) || piece.isOutdated : piece.isOutdated
+  const isChanged = editing ? latex !== originals.get(editing.field) || piece.problem !== undefined : piece.problem !== undefined
   // With no Lean version, the nearest thing is better than losing what was typed.
   const lean = isChanged
     ? (convertEdit(view.state.doc.toString(), piece, end, latex).lean ?? convertLatexToAsciiMath(latex))

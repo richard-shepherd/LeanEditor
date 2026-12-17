@@ -19,10 +19,10 @@ export interface Piece {
   place?: 'comment' | 'code'
   /** Set for existing text that's being turned into maths. Its spacing is then tidied up. */
   isConversion?: boolean
-  /** Why the expression isn't finished. Only for maths that was edited and then left like that. */
+  /** Set if the expression can't be found in the text. Only for maths that was edited and then left like that. */
+  isUnfinished?: boolean
+  /** Why `latex` has no Lean version, if it hasn't. The text then holds the last version that had one. */
   problem?: string
-  /** True if `latex` has no Lean version, so the text still holds what was there before. */
-  isOutdated?: boolean
 }
 
 /**

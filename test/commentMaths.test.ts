@@ -41,8 +41,8 @@ test('editing maths in a comment keeps it in backticks', () => {
   const piece = findPieces(text)[0]!
   const edit = (latex: string) => convertEdit(text, piece, piece.to, latex)
   expect(edit('ab=0').text).toBe(text)
-  expect(edit('3ab=0')).toMatchObject({ lean: '`3 * a * b = 0`', problem: null })
-  expect(edit('a=').problem).not.toBeNull()
+  expect(edit('3ab=0')).toMatchObject({ lean: '`3 * a * b = 0`', isFinished: true })
+  expect(edit('a=').isFinished).toBe(false)
   expect(edit('')).toMatchObject({ lean: '', text: text.replace('`a*b=0`', '') })
 })
 

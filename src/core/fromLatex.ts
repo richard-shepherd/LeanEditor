@@ -211,7 +211,7 @@ class Line {
       if (token === '\\mathbb') text = LETTERS[text] ?? ''
     } else if (token === '\\placeholder') throw new UnsupportedError('empty box')
     else text = token.startsWith('\\') ? (LETTERS[token.slice(1)] ?? '') : token
-    if (!/^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}' yet`)
+    if (!/^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(text)) throw new UnsupportedError(`no Lean version of '${token}'`)
 
     while (/^\d$/.test(this.peek() ?? '')) text += this.tokens[this.pos++]
     this.skipSpaces()
