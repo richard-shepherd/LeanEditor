@@ -30,7 +30,7 @@ export function findNewMaths(text: string, from: number, to: number): Piece | nu
   }
   const source = text.slice(from, to)
   if (source.includes('\n')) return null
-  return { from, to, latex: textToLatex(withoutBackticks(source)), expression: from, place: comment ? 'comment' : 'code' }
+  return { from, to, latex: textToLatex(withoutBackticks(source)), expression: from, place: comment ? 'comment' : 'code', ...(from < to && { isConversion: true }) }
 }
 
 /** Reads maths typed as text. It may be Lean, or written more freely, as in `a^2+3ab<=0`. */

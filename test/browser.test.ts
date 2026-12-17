@@ -158,7 +158,6 @@ test('maths can be entered anywhere', { timeout: 30_000 }, async () => {
   for (let i = 0; i < 13; i++) await press('Shift+ArrowLeft')
   await press('Control+m')
   await pause(150)
-  await press('End')
   await type('+1')
   await press('Enter')
   await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2 + 1)]')
@@ -261,4 +260,67 @@ test('maths still being typed is saved when the page is closed', { timeout: 30_0
   await page.context().newPage()
   await page.close({ runBeforeUnload: true })
   await fileIs(START.replace(': x = 1 :=', ': x = 1 + y :='))
+})
+
+test('turning text into maths tidies its spacing', { timeout: 30_000 }, async () => {
+  await open('-- so a^2 here\nexample {a b : ℝ} : a = b := by\n  simp')
+  await page.locator('.cm-line').first().click()
+  await press('Home')
+  for (let i = 0; i < 6; i++) await press('ArrowRight')
+  for (let i = 0; i < 3; i++) await press('Shift+ArrowRight')
+  await press('Control+m')
+  await pause(150)
+  await press('Enter')
+  await fileIs('-- so `a ^ 2` here\nexample {a b : ℝ} : a = b := by\n  simp')
+})
+
+test('End and Home go to the end of the maths, then of the line', { timeout: 30_000 }, async () => {
+  await open(START)
+  await openMaths(2)
+  await press('Home')
+  await press('End')
+  await type('+1')
+  await press('Home')
+  await press('End')
+  await press('End')
+  await type('!')
+  const edited = START.replace('x = y := by ring', 'x = y + 1 := by ring!')
+  await fileIs(edited)
+  await openMaths(2)
+  await press('Home')
+  await press('Home')
+  await press('Home')
+  await type(' ')
+  await fileIs(edited.replace('    x = y', '     x = y'))
+  // With Shift, the rest of the line is selected.
+  await openMaths(2)
+  await press('End')
+  await press('Shift+End')
+  await press('Delete')
+  await fileIs(edited.replace('    x = y', '     x = y').replace(' := by ring!', ''))
+})
+
+test('selected maths is highlighted, and so is what is past 100 characters', { timeout: 30_000 }, async () => {
+  const long = `    _ = 2 * x := by ring -- ${'long '.repeat(15)}\`x ^ 2\``
+  await open(START.replace('    _ = 2 * x := by ring', long))
+  await vi.waitFor(async () => expect(await page.locator('.too-long .maths').count()).toBe(1))
+  await page.locator('.cm-line').nth(5).click()
+  await press('End')
+  await press('Shift+Home')
+  const maths = (await page.locator('.too-long .maths').boundingBox())!
+  const selected = (await page.locator('.cm-selectionBackground').first().boundingBox())!
+  expect(selected.x + selected.width).toBeGreaterThanOrEqual(maths.x + maths.width - 1)
+})
+
+test("Ctrl+S doesn't save the web page", { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.evaluate(() => {
+    window.addEventListener('keydown', (e) => (document.title = `${e.key} ${e.defaultPrevented}`), { capture: true })
+  })
+  await page.locator('.cm-line').first().click()
+  await press('Control+s')
+  expect(await page.title()).toBe('s true')
+  await openMaths(1)
+  await press('Control+s')
+  expect(await page.title()).toBe('s true')
 })

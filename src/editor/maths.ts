@@ -7,7 +7,17 @@
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Maths that's left unfinished, such as `x +`, stays drawn and can be opened again.
  */
-import { history, invertedEffects, isolateHistory, redo, undo } from '@codemirror/commands'
+import {
+  cursorLineBoundaryBackward,
+  cursorLineBoundaryForward,
+  history,
+  invertedEffects,
+  isolateHistory,
+  redo,
+  selectLineBoundaryBackward,
+  selectLineBoundaryForward,
+  undo,
+} from '@codemirror/commands'
 import {
   EditorSelection,
   Prec,
@@ -225,7 +235,7 @@ function findTyping(maths: Maths, tr: Transaction, pieces: Piece[]): Maths['typi
   return null
 }
 
-const mathsState = StateField.define<Maths>({
+export const mathsState = StateField.define<Maths>({
   create: (state) =>
     withDecorations({ pieces: findPieces(state.doc.toString()), unfinished: [], editing: null, typing: null }),
   update(maths, tr) {
@@ -264,7 +274,7 @@ const mathsState = StateField.define<Maths>({
 type Entry = 'start' | 'end' | { x: number; y: number }
 
 /** Any field that's already open has to be dealt with first, using keepChanges. */
-function startEditing(view: EditorView, piece: Piece, entry: Entry, isConversion = false) {
+function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   const field = createField(view, piece.latex)
   view.dispatch({
     effects: [
@@ -286,7 +296,7 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry, isConversion
 
   // MathLive may write the same maths differently, so changes are judged against its own version.
   // Text that's being turned into maths has to be kept even if it isn't changed any more.
-  originals.set(field, isConversion ? null : readLatex(field))
+  originals.set(field, piece.isConversion ? null : readLatex(field))
   showPreview(view)
 }
 
@@ -509,6 +519,17 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
   if (isMathsKey(event)) return true
   if (event.altKey !== event.ctrlKey || event.metaKey) return false
 
+  if (key === 'Home' || key === 'End') {
+    // The first press goes to the end of the maths, and the next one to the end of the line.
+    const isEnd = key === 'End'
+    if (event.ctrlKey || !field.selectionIsCollapsed || field.mode !== 'math') return false
+    if (field.position !== (isEnd ? field.lastOffset : 0)) return false
+    const end = keepChanges(view).mapPos(piece.to, 1)
+    stopEditing(view, isEnd ? end : piece.from)
+    if (isEnd) (event.shiftKey ? selectLineBoundaryForward : cursorLineBoundaryForward)(view)
+    else (event.shiftKey ? selectLineBoundaryBackward : cursorLineBoundaryBackward)(view)
+    return true
+  }
   if (key === 'Backspace' || key === 'Delete') {
     const isBackspace = key === 'Backspace'
     if (!field.selectionIsCollapsed || field.mode !== 'math') return false
@@ -599,7 +620,7 @@ function editAsMaths(view: EditorView): boolean {
     return true
   }
   const piece = findNewMaths(view.state.doc.toString(), from, to)
-  if (piece) startEditing(view, piece, 'end', piece.from < piece.to)
+  if (piece) startEditing(view, piece, 'end')
   return true
 }
 

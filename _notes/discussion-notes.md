@@ -179,6 +179,12 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
+- **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
+  - **Waiting for the user's OK: saving while a maths field is open.** Proposed: the field stays open and its Lean goes to the file shortly after each change, without going into the editor's text, so that Esc can still cancel (and puts the file back). Only complete maths is saved while typing. Unfinished maths is saved on leaving the field, as now.
+  - **Waiting for the user's view: End and Home in a field.** Built as two steps: first the end of the maths, then the end of the line. The alternative is straight to the end of the line. Claude prefers two steps.
+  - Built: statements after `show` and `change` are maths. Ctrl+M on existing text tidies its spacing (`a^2` becomes `a ^ 2`), but maths that's already drawn keeps its spacing unless it's edited. Ctrl+S does nothing. Selected maths is highlighted (CodeMirror's `drawSelection`).
+  - **Long lines:** whatever is past 100 characters of Lean has an orange wavy underline (`src/editor/longLines.ts`). Maths that crosses the limit is underlined from its start. Imports and lines with links are left out, as in Mathlib. It isn't updated while a field is open.
+
 - **MN anywhere, and in comments (2026-12-16).** The user says MN in comments looks great.
   - **Ctrl+M** opens an MN box at the cursor, or turns the selected text into maths. **Ctrl+L** switches to plain Lean, replacing Ctrl+Shift+L. The user suggested chords; these are single presses, and a second press does nothing, so pressing twice works too. They should be remappable in a VS Code version.
   - **Comments:** maths is stored as Lean in backticks, the Mathlib convention, and drawn without them (`src/core/commentMaths.ts`). It's only drawn if it parses as maths, and isn't just a name or a lemma with arguments, so `simp`, `h1` and `sq_nonneg a` stay as text. Comments are prose by default, so MN only opens there with Ctrl+M. Existing comments without backticks aren't changed.
@@ -330,3 +336,4 @@ Resolved (kept for history):
 - 2026-12-16: The user prefers maths in comments in the comment colour. The green was darkened for contrast, and VS Code was changed to match. They want frank views on design, especially where something goes against common guidelines. Session 7 ended, with everything pushed and the notes brought up to date.
 - **2026-12-17 (session 8):** The user wants to keep using the playground and giving feedback for now, rather than start a new milestone step. At their request, the fixtures were refreshed: 2.2 has a new example, with the first maths in comments among the fixtures. It also uses `change a ^ 2 ≤ 0`, which wasn't drawn as maths.
 - 2026-12-17: With the user's OK, statements after `change` and `show` are now maths: drawn, and typing there opens MN (`src/core/scanner.ts`). The user's feedback comes next.
+- 2026-12-17: The user gave feedback on six points. Four were built straight away, along with a second End press to leave a maths field. Whether End should take one press or two, and saving while a field is open, are for them to decide.

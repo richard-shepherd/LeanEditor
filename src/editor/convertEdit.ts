@@ -42,7 +42,7 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
     throw e
   }
   // Keeps the user's spacing if only that would change.
-  if (words(lean) === words(source)) lean = source
+  if (!piece.isConversion && words(lean) === words(source)) lean = source
   const own = lean
   if (place === 'comment' && lean) lean = `\`${lean}\``
   const newText = text.slice(0, piece.from) + lean + text.slice(piece.to)

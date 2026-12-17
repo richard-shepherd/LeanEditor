@@ -17,6 +17,8 @@ export interface Piece {
    * around it. In other code, it's only drawn while it's being edited.
    */
   place?: 'comment' | 'code'
+  /** Set for existing text that's being turned into maths. Its spacing is then tidied up. */
+  isConversion?: boolean
   /** Why the expression isn't finished. Only for maths that was edited and then left like that. */
   problem?: string
   /** True if `latex` has no Lean version, so the text still holds what was there before. */

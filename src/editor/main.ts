@@ -1,12 +1,12 @@
 /** The whole-file view: Lean source with the maths drawn in place. Changes are saved to the file opened on the command line. */
 import { isolateHistory } from '@codemirror/commands'
 import { EditorState } from '@codemirror/state'
-import { EditorView, lineNumbers } from '@codemirror/view'
+import { EditorView, drawSelection, lineNumbers } from '@codemirror/view'
 import { startFilePicker, type SourceFile } from '../ui/files.ts'
 import type { SaveRequest, SaveResult } from '../ui/fileUpdate.ts'
 import '../ui/style.css'
 import { FileSync, type SyncStatus } from './fileSync.ts'
-import { highlighting } from './highlighting.ts'
+import { highlighting, longLines } from './highlighting.ts'
 import { normalise } from './lineEndings.ts'
 import { keepFieldIfReplaced, leaveChangedField, maths } from './maths.ts'
 import { minimalChange } from './minimalChange.ts'
@@ -43,9 +43,12 @@ const createState = (text: string) =>
     doc: normalise(text),
     extensions: [
       lineNumbers(),
+      // The browser's own highlighting of selected text leaves out the maths.
+      drawSelection(),
       maths,
       textEditing,
       highlighting,
+      longLines,
       EditorView.updateListener.of((update) => {
         if (update.docChanged && shown === opened?.file) opened?.sync.edited()
       }),
@@ -120,6 +123,15 @@ window.addEventListener('blur', () => {
   leaveChangedField(view)
   void opened?.sync.saveNow()
 })
+
+// Everything is saved already, and the browser would save the web page.
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') event.preventDefault()
+  },
+  { capture: true },
+)
 
 window.addEventListener('beforeunload', (event) => {
   leaveChangedField(view)

@@ -144,6 +144,24 @@ button[aria-pressed='true'] {
   border-right-color: var(--rule);
 }
 
+#editor .cm-selectionBackground {
+  background: light-dark(#e5e7eb, #374151);
+}
+
+#editor .cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: light-dark(#c7dbfb, #2f4a75);
+}
+
+#editor .cm-cursor {
+  border-left-color: light-dark(#111827, #f3f4f6);
+}
+
+/* The part of a line past 100 characters. An image, as a wavy text underline would leave out the maths. */
+.too-long {
+  padding-bottom: 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='3'%3E%3Cpath d='M0 2.5Q1.5 -0.5 3 1.5T6 2.5' fill='none' stroke='%23d97706' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x left bottom;
+}
+
 /* Later, part of this space can hold Lean's status marks, such as the proof checkmark. */
 #editor .cm-line {
   padding-left: 1.75rem;
