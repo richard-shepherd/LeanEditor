@@ -12,6 +12,17 @@ test('finds maths in backticks, in any kind of comment', () => {
   expect(found(text)).toEqual(['`a`', '`a ^ 2 = 0`', '`b/2`', '`x₁ ∧ p`', '`f x`'])
 })
 
+test('a chain, which Lean would not allow in code, is maths in a comment', () => {
+  const text = '-- a) `m = 5 - 1 = 4`, `0 < a / 2 ≤ b`, `(a = b) = c`\nexample {m : ℝ} : m = 5 = 4 := foo'
+  expect(findPieces(text).map((p) => p.latex)).toEqual([
+    'm = 5 - 1 = 4',
+    '0 < \\frac{a}{2} \\le b',
+    '\\left(a = b\\right) = c',
+  ])
+  const piece = findPieces(text)[0]!
+  expect(convertEdit(text, piece, piece.to, '3m=3\\cdot4=12')).toMatchObject({ lean: '`3 * m = 3 * 4 = 12`', isFinished: true })
+})
+
 test.each(['`simp`', '`h1`', '`rw [h]`', '`sq_nonneg a`', '`_`', '`` a ``', '```a```', 'a^2', '`a ^ 2\n= 0`', '`3x`'])(
   'leaves alone: %j',
   (text) => expect(found(`/- ${text} -/`)).toEqual([]),
@@ -68,6 +79,7 @@ describe('maths that is asked for', () => {
 
   test.each([
     ['a ^ 2 / 2', '\\frac{a^{2}}{2}'],
+    ['a = b / 2 = c', 'a = \\frac{b}{2} = c'],
     ['3x^2y<=x^(n+1)', '3x^{2}y\\le x^{n+1}'],
     ['x^10y', 'x^{10}y'],
     ['_ = 3h_pos', '\\_ = 3h_{pos}'],

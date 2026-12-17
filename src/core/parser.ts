@@ -20,8 +20,13 @@ export function parseExpr(text: string): Expr {
   return parseTokens(tokenize(text))
 }
 
+/** Also accepts `a = b = c`, which isn't valid Lean, but is normal in maths written for people to read. */
+export function parseWithChains(text: string): Expr {
+  return parseTokens(tokenize(text), true)
+}
+
 /** Parses tokens as one complete expression. Node positions are the tokens' own offsets. */
-export function parseTokens(tokens: Token[]): Expr {
+export function parseTokens(tokens: Token[], allowChains = false): Expr {
   // Comments aren't part of the tree, so an expression containing one couldn't round-trip.
   if (tokens.some((t, i) => i > 0 && t.afterComment)) throw new UnsupportedError('comment inside expression')
 
@@ -87,13 +92,15 @@ export function parseTokens(tokens: Token[]): Expr {
     }
   }
 
-  /** Relations don't chain: `a < b < c` is not valid Lean. */
+  /** `a < b < c` is not valid Lean. If it's allowed, the relation on the left has no `paren` around it. */
   function relation(): Expr {
-    const left = arithmetic(0)
-    if (!isRelation(tokens[pos])) return left
-    const op = tokens[pos++]!.text as RelationOp
-    const right = arithmetic(0)
-    return { kind: 'relation', op, left, right, start: left.start, end: right.end }
+    let left = arithmetic(0)
+    while (isRelation(tokens[pos]) && (allowChains || left.kind !== 'relation')) {
+      const op = tokens[pos++]!.text as RelationOp
+      const right = arithmetic(0)
+      left = { kind: 'relation', op, left, right, start: left.start, end: right.end }
+    }
+    return left
   }
 
   /** `∧` and `∨` group to the right, and `∧` binds more tightly. */

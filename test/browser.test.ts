@@ -145,6 +145,21 @@ test('maths in comments', { timeout: 40_000 }, async () => {
   await fileIs(entered)
 })
 
+test('a chain such as a = b = c is drawn in a comment', { timeout: 30_000 }, async () => {
+  await open(START)
+  const count = await page.locator('.maths').count()
+  await goToEnd()
+  await type('\n-- a) ')
+  await press('Control+m')
+  await pause(150)
+  await type('3m=3*4=12')
+  await press('Enter')
+  await fileIs(`${START}\n-- a) \`3 * m = 3 * 4 = 12\``)
+  // After a reload, it can only come from the file
+  await page.reload()
+  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(count + 1), 5000)
+})
+
 test('maths can be entered anywhere', { timeout: 30_000 }, async () => {
   await open('example {a b : ℝ} : a = b := by\n  nlinarith')
   await goToEnd()

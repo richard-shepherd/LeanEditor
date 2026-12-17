@@ -47,7 +47,8 @@ class Renderer {
       case 'neg':
         return `-${this.breaks(e.start, e.arg.start)}${this.bracketed(e.arg, PREC.neg)}`
       case 'relation':
-        return this.infix(e, RELATION_LATEX[e.op], PREC.relation + 1, PREC.relation + 1)
+        // A relation on the left without brackets is a chain, as in a = b = c.
+        return this.infix(e, RELATION_LATEX[e.op], PREC.relation, PREC.relation + 1)
       case 'logic':
         return this.infix(e, e.op === '∧' ? '\\land' : '\\lor', logicPrec(e.op) + 1, logicPrec(e.op))
       case 'app':

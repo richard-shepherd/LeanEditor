@@ -1,5 +1,5 @@
 import { tokenize } from './lexer.ts'
-import { UnsupportedError, parseExpr } from './parser.ts'
+import { UnsupportedError, parseWithChains } from './parser.ts'
 import type { Expr } from './tree.ts'
 
 /** Maths in a comment. The positions include the backticks around it. */
@@ -38,7 +38,7 @@ export function commentAt(text: string, pos: number): { start: number; end: numb
 
 function tryParse(lean: string): Expr | null {
   try {
-    return parseExpr(lean)
+    return parseWithChains(lean)
   } catch (e) {
     if (e instanceof UnsupportedError) return null
     throw e
