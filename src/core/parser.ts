@@ -20,13 +20,8 @@ export function parseExpr(text: string): Expr {
   return parseTokens(tokenize(text))
 }
 
-/** Also accepts `a = b = c`, which isn't valid Lean, but is normal in maths written for people to read. */
-export function parseWithChains(text: string): Expr {
-  return parseTokens(tokenize(text), true)
-}
-
 /** Parses tokens as one complete expression. Node positions are the tokens' own offsets. */
-export function parseTokens(tokens: Token[], allowChains = false): Expr {
+export function parseTokens(tokens: Token[]): Expr {
   // Comments aren't part of the tree, so an expression containing one couldn't round-trip.
   if (tokens.some((t, i) => i > 0 && t.afterComment)) throw new UnsupportedError('comment inside expression')
 
@@ -92,10 +87,13 @@ export function parseTokens(tokens: Token[], allowChains = false): Expr {
     }
   }
 
-  /** `a < b < c` is not valid Lean. If it's allowed, the relation on the left has no `paren` around it. */
+  /**
+   * Accepts chains such as `a < b < c`, where the relation on the left has no `paren` around it.
+   * They aren't valid Lean, but can be drawn faithfully, so it's left to Lean to say so.
+   */
   function relation(): Expr {
     let left = arithmetic(0)
-    while (isRelation(tokens[pos]) && (allowChains || left.kind !== 'relation')) {
+    while (isRelation(tokens[pos])) {
       const op = tokens[pos++]!.text as RelationOp
       const right = arithmetic(0)
       left = { kind: 'relation', op, left, right, start: left.start, end: right.end }

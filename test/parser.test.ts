@@ -42,7 +42,7 @@ describe('grouping follows Lean', () => {
   ])('%s', (text, expected) => expect(shape(parseExpr(text))).toBe(expected))
 })
 
-test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a < b < c', 'a ∧', 'a → b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
+test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a → b', '|x|', '↑n', 'fun x', 'x -- c\n + 1', 'a != b'])(
   'unsupported: %j',
   (text) => expect(() => parseExpr(text)).toThrow(),
 )

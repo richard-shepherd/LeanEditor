@@ -20,7 +20,7 @@ export function toLean(e: Expr): string {
       return `${bracketed(e.left, prec.left)} ${e.op} ${bracketed(e.right, prec.right)}`
     }
     case 'relation':
-      return `${bracketed(e.left, PREC.relation + 1)} ${e.op} ${bracketed(e.right, PREC.relation + 1)}`
+      return `${bracketed(e.left, PREC.relation)} ${e.op} ${bracketed(e.right, PREC.relation + 1)}`
     case 'logic':
       return `${bracketed(e.left, logicPrec(e.op) + 1)} ${e.op} ${bracketed(e.right, logicPrec(e.op))}`
     case 'app':

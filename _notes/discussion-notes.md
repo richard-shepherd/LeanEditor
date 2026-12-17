@@ -180,7 +180,7 @@ Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
 - **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file. Not yet tried by the user.
-- **Session 9: chains such as `a = b = c` in comments are drawn** (reported by the user: they stayed as text). Lean doesn't allow them, so the parser didn't either. `parseWithChains` accepts them, and is used for comments and for reading text that Ctrl+M converts. In code they're still not valid.
+- **Session 9: chains such as `a = b = c` in comments are drawn** (reported by the user: they stayed as text). Lean doesn't allow them, so the parser didn't either. Now it accepts them everywhere, in code too (user's decision): they can be drawn faithfully, and Lean says they're wrong. See "Don't decide what Lean allows" in the open questions.
 - **Session 8 (2026-12-17): the user's feedback from writing more proofs.** They want to keep using it and giving feedback for now.
   - **Maths is saved while its field is open**, 0.3 s after typing stops, whether or not it's finished. Claude suggested holding back unfinished maths, but the user wants Lean's feedback on what has actually been typed, as in VS Code. Only the file gets it: the editor's text is changed when the field is left, so it's one undo step, and Esc cancels and puts the file back (`textWithField` in `maths.ts`). Maths with no Lean version, such as an empty denominator, leaves the file at the last version that had one, and so does leaving the field like that. Switching windows no longer closes the field, and nor do outside changes to other parts of the file.
   - **End and Home in a field** take two presses: first the end of the maths, then the end of the line. One press is enough if the cursor is already at the end of the maths. The alternative was straight to the end of the line. The user said the changes all look good, without choosing between the two, so this stays unless they say otherwise.
@@ -282,10 +282,9 @@ Deferred (come back to these):
   - **Expression errors:** show Lean's, at the maths they're about. Our own messages about maths that has a Lean version were removed on 2026-12-17, as they could be wrong. Maths with no Lean version, such as an empty fraction, still gets "Not saved yet" and a dotted red underline, as Lean never sees it. The parser and the `unfinished` list stay, as they keep such maths drawn.
 - **Don't decide what Lean allows** (user, 2026-12-17): our rules would always be catching up, so our code should only convert notation, and leave validity to Lean. Claude agrees, and suggests this test for each rule: *can we draw this so that it shows what the Lean says?*, not *is this valid Lean?*
   - The parser is still needed, to know the structure: what goes over a fraction line, or in an exponent. So precedence has to match Lean's. Anything it doesn't understand stays as text, which is harmless.
-  - The rule against `a = b = c` in code is purely about validity, so it could go. Then `parseWithChains` could go too, and comments and code would share one parser.
+  - The rule against `a = b = c` was purely about validity, so it was removed (session 9).
   - `3x` in the source should stay as text. Drawn, it would look the same as `3 * x`, and hide the mistake that Lean is reporting.
   - The code would be a little simpler, not a lot. Most of it is for conversion, drawing and typing. The `unfinished` list could shrink if part-expressions such as `a +` were drawn from the text, but that needs some thought.
-  - Not decided yet: whether to make the chain change now.
 - **Long Lean lines:** keeping the generated Lean within 100 characters (session 4 decisions).
 - **Recognising tactics** without a fixed list (see "Colours" above).
 - **Configurable preview** (user): in the full version, settings for how and when the live preview is shown.
@@ -356,3 +355,4 @@ Resolved (kept for history):
 - 2026-12-17 (session 9): The user asked to be able to scroll below the end of the file. Built, with a browser test.
 - 2026-12-17: The user found that `a = b = c` entered as MN in a comment was drawn as text. Fixed, for comments only.
 - 2026-12-17: The user asked whether our code should decide what Lean allows at all. Claude agreed that it shouldn't, and the open questions now have a suggested test for such rules.
+- 2026-12-17: With the user's OK, chains are now drawn in code too. A browser test that sometimes failed, because it typed faster than MathLive reports changes, was fixed.

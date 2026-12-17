@@ -209,8 +209,11 @@ test('unfinished maths is saved if it has some Lean, and kept in the page if not
   await openMaths(1)
   expect(await page.locator('.unsaved-note').count()).toBe(0)
   await press('End')
-  await type('1/')
-  expect(await page.locator('.unsaved-note').innerText()).toBe('Not saved yet: empty box')
+  // MathLive reports changes slightly late, so typed together these could count as one.
+  await type('1')
+  await fileIs(START.replace(': x = 1 :=', ': x = 1 + 1 :='))
+  await type('/')
+  await vi.waitFor(async () => expect(await page.locator('.unsaved-note').innerText()).toBe('Not saved yet: empty box'))
   await press('Enter')
   await pause(600)
   // There's no Lean for an empty denominator, so this is from before the `/`.
