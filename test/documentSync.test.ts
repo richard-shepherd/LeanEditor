@@ -1,0 +1,155 @@
+import { describe, expect, test } from 'vitest'
+import { DocumentSync, rebase, type Change } from '../vscode/webview/documentSync.ts'
+
+/** A page and a document, with the edits sent from one to the other held until `answer` is called. */
+function setUp(text: string) {
+  let page = text
+  const sent: (Change & { base: number })[] = []
+  let setTexts = 0
+  const sync = new DocumentSync(1, text, {
+    getText: () => page,
+    setText(newText) {
+      page = newText
+      setTexts++
+    },
+    send: (edit) => sent.push(edit),
+  })
+  const document = { version: 1, text }
+  return {
+    sync,
+    sent,
+    document,
+    get page() {
+      return page
+    },
+    get setTexts() {
+      return setTexts
+    },
+    /** Types in the page. */
+    type(newText: string) {
+      page = newText
+      sync.edited()
+    },
+    /** The extension deals with the edits sent, as it would. */
+    answer() {
+      // A refused edit is only sent again when a newer version arrives, so this ends.
+      for (let edit; (edit = sent.shift()); ) {
+        const { base, from, to, insert } = edit
+        if (base !== document.version) sync.rejected()
+        else {
+          document.text = document.text.slice(0, from) + insert + document.text.slice(to)
+          document.version++
+          sync.applied(document.version)
+        }
+      }
+    },
+    /** A change made elsewhere. */
+    change(newText: string) {
+      document.text = newText
+      document.version++
+      sync.received(document.version, newText)
+    },
+  }
+}
+
+describe('DocumentSync', () => {
+  test('sends each edit as a small change', () => {
+    const t = setUp('a = b\nc\n')
+    t.type('a = bx\nc\n')
+    expect(t.sent).toEqual([{ from: 5, to: 5, insert: 'x', base: 1 }])
+    t.answer()
+    expect(t.document).toEqual({ version: 2, text: 'a = bx\nc\n' })
+  })
+
+  test('sends one edit at a time, and then what was typed meanwhile', () => {
+    const t = setUp('a\n')
+    t.type('ab\n')
+    t.type('abc\n')
+    expect(t.sent).toHaveLength(1)
+    t.answer()
+    expect(t.document.text).toBe('abc\n')
+  })
+
+  test("doesn't send what's only in the page: spaces at the ends of lines, and blank lines at the end", () => {
+    const t = setUp('a\n')
+    t.type('a \n')
+    t.type('a \n\n\n')
+    expect(t.sent).toEqual([])
+    t.type('a b\n\n\n')
+    t.answer()
+    expect(t.document.text).toBe('a b\n')
+    expect(t.page).toBe('a b\n\n\n')
+  })
+
+  test("doesn't change an untidy file until it's edited", () => {
+    const t = setUp('a  \nb')
+    t.sync.edited()
+    expect(t.sent).toEqual([])
+    t.type('a  \nbc')
+    t.answer()
+    expect(t.document.text).toBe('a\nbc\n')
+  })
+
+  test('takes in changes made elsewhere', () => {
+    const t = setUp('a\nb\n')
+    t.change('a\nb\nc\n')
+    expect(t.page).toBe('a\nb\nc\n')
+    expect(t.sent).toEqual([])
+  })
+
+  test('keeps spaces typed in the page when a change comes in elsewhere', () => {
+    const t = setUp('a\nb\n')
+    t.type('a\nb \n')
+    t.change('z\nb\n')
+    expect(t.page).toBe('z\nb \n')
+    expect(t.sent).toEqual([])
+  })
+
+  test("doesn't send back our own edit", () => {
+    const t = setUp('a\n')
+    t.type('ab\n')
+    t.answer()
+    // The extension doesn't send the text after our own edit, but if it did, nothing would change.
+    t.sync.received(2, 'ab\n')
+    expect(t.setTexts).toBe(0)
+    expect(t.sent).toEqual([])
+  })
+
+  test('an edit refused because of a change elsewhere is made again on top of it', () => {
+    const t = setUp('first\nsecond\n')
+    t.type('first\nsecond!\n')
+    // The change arrives before the edit does.
+    t.document.text = 'FIRST\nsecond\n'
+    t.document.version++
+    t.answer()
+    expect(t.document.text).toBe('FIRST\nsecond\n')
+    t.sync.received(t.document.version, t.document.text)
+    expect(t.page).toBe('FIRST\nsecond!\n')
+    t.answer()
+    expect(t.document.text).toBe('FIRST\nsecond!\n')
+  })
+
+  test('a change that already has our edit in it', () => {
+    const t = setUp('a\nb\n')
+    t.type('ax\nb\n')
+    t.sent.length = 0
+    // Our edit, then another one, and the extension tells us about the other one first.
+    t.document.text = 'ax\nb\nc\n'
+    t.document.version = 3
+    t.sync.received(3, t.document.text)
+    t.sync.applied(2)
+    expect(t.page).toBe('ax\nb\nc\n')
+    expect(t.sent).toEqual([])
+  })
+})
+
+describe('rebase', () => {
+  test('edits in different places both stay', () => {
+    expect(rebase('abc', 'aXbc', 'abcY')).toBe('aXbcY')
+    expect(rebase('abc', 'abcY', 'aXXbc')).toBe('aXXbcY')
+  })
+
+  test('theirs wins where they overlap', () => {
+    expect(rebase('abc', 'aXc', 'aYc')).toBe('aYc')
+  })
+})

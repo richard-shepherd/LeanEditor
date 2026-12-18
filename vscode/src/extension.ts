@@ -1,6 +1,7 @@
 /** Our VS Code extension: a custom editor for `.lean` files, showing the page from `src/` in a webview. */
 import { readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
+import { normalise } from '../../src/editor/lineEndings.ts'
 import type { FromPage, ToPage } from './messages.ts'
 
 export const VIEW_TYPE = 'leanEditor.editor'
@@ -24,8 +25,20 @@ export function activate(context: vscode.ExtensionContext): TestApi {
       // Keeps the page, with its undo history and open maths fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
     }),
+    vscode.commands.registerCommand('leanEditor.reopenWithLeanEditor', () => reopenWith(VIEW_TYPE)),
+    vscode.commands.registerCommand('leanEditor.reopenAsText', () => reopenWith('default')),
   )
   return { shown: (uri) => shown.get(uri.toString()), errors }
+}
+
+/** Opens the active tab's file with another editor (`default` is VS Code's text editor), in its place. */
+async function reopenWith(viewType: string) {
+  const tab = vscode.window.tabGroups.activeTabGroup.activeTab
+  const input = tab?.input
+  if (!(input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom)) return
+  await vscode.commands.executeCommand('vscode.openWith', input.uri, viewType, tab!.group.viewColumn)
+  // The document stays open in the new editor, so closing the old one loses nothing.
+  if (tab) await vscode.window.tabGroups.close(tab, true)
 }
 
 class LeanEditorProvider implements vscode.CustomTextEditorProvider {
@@ -50,11 +63,33 @@ class LeanEditorProvider implements vscode.CustomTextEditorProvider {
     const key = document.uri.toString()
     const name = document.uri.path.split('/').at(-1) ?? ''
     const send = (message: ToPage) => void webview.postMessage(message)
-    const sendText = () => send({ type: 'text', name, text: document.getText() })
+    const textOf = () => normalise(document.getText())
+    const sendText = () => send({ type: 'text', name, version: document.version, text: textOf() })
+
+    /** The page's edit being made: the text it gives, and the version it gave once it's in. */
+    let applying: { text: string; version?: number } | undefined
+
+    const applyEdit = async ({ base, from, to, insert }: { base: number; from: number; to: number; insert: string }) => {
+      if (document.version !== base || applying) return send({ type: 'rejected' })
+      const text = textOf()
+      const current: { text: string; version?: number } = { text: text.slice(0, from) + insert + text.slice(to) }
+      applying = current
+      const edit = new vscode.WorkspaceEdit()
+      edit.replace(document.uri, new vscode.Range(positionIn(text, from), positionIn(text, to)), insert)
+      let isMade = false
+      try {
+        isMade = await vscode.workspace.applyEdit(edit)
+      } finally {
+        applying = undefined
+      }
+      if (isMade && current.version !== undefined) send({ type: 'applied', version: current.version })
+      else send({ type: 'rejected' })
+    }
 
     const subscriptions = [
       webview.onDidReceiveMessage((message: FromPage) => {
         if (message.type === 'ready') sendText()
+        else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
           this.log.appendLine(`${name}: ${message.message}`)
@@ -62,7 +97,10 @@ class LeanEditorProvider implements vscode.CustomTextEditorProvider {
         }
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
-        if (event.document === document && event.contentChanges.length > 0) sendText()
+        if (event.document !== document || event.contentChanges.length === 0) return
+        // The page's own edit doesn't go back to it.
+        if (applying && applying.version === undefined && textOf() === applying.text) applying.version = document.version
+        else sendText()
       }),
     ]
     panel.onDidDispose(() => {
@@ -70,6 +108,13 @@ class LeanEditorProvider implements vscode.CustomTextEditorProvider {
       this.shown.delete(key)
     })
   }
+}
+
+/** The position of `offset` in `text`, which has `\n` line endings. */
+function positionIn(text: string, offset: number): vscode.Position {
+  const before = text.slice(0, offset)
+  const line = before.split('\n').length - 1
+  return new vscode.Position(line, offset - (before.lastIndexOf('\n') + 1))
 }
 
 /** The page built by Vite, with its links made to work in the webview, and a security policy. */

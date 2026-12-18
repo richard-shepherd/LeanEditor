@@ -7,7 +7,7 @@ another editor, such as VS Code.
 
 Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
 shown alongside the maths. An experiment showed this works (`spikes/option-b/`). The plan is in
-`_notes/extension-plan.md`. So far (step E0), the extension shows a file read-only: see "The VS Code extension" below.
+`_notes/extension-plan.md`. So far (step E1), the file can be edited in the extension, with Lean checking it as it's typed: see "The VS Code extension" below.
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -59,12 +59,18 @@ npm run test:vscode                   # builds it, and runs its tests in a real 
 
 `_run-vs.cmd` runs the first two. Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad
 project. Either way, a second window
-opens, titled "[Extension Development Host]". In it, right-click a `.lean` file and choose **Open With… → LeanEditor**.
-It shows the file with the maths drawn, read-only for now, and follows changes made in the normal editor. Problems in the page
-are logged in the Output panel, under "LeanEditor".
+opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanEditor** button
+at the top right of its tab (or right-click the file and choose **Open With… → LeanEditor**). **Reopen as Text** goes back.
+Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
+text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Lean's errors are in the
+Problems panel for now. Problems in the page are logged in the Output panel, under "LeanEditor".
+
+Undo is the page's: use Ctrl+Z and Ctrl+Y. Undo in VS Code's Edit menu undoes the document directly, one edit at a time,
+and the page follows.
 
 `npm run test:vscode` downloads its own copy of VS Code into `.vscode-test/` the first time. It runs with no other
-extensions, so not Lean.
+extensions, so not Lean. The tests press keys in the page through Chromium's debugging port, with Playwright, so keys
+go through VS Code's own handling as they would for a person.
 
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
 - `src/editor/`: the whole-file view. `page.ts` is the editor, and `host.ts` its link to whatever hosts it: the playground

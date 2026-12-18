@@ -8,7 +8,7 @@ first build step is in `_notes/playground-plan.md`.
 - **The playground is in use.** M0 to M2, most of M3, and M4 are built (see the plan, §8). The user
   is trying it on real proofs, and his feedback still matters.
 - **The host is chosen: a VS Code extension with a custom editor (Option B)**, after the spike in
-  `spikes/option-b/` (session 11). Its plan is `_notes/extension-plan.md`: E0 is built (session 12),
+  `spikes/option-b/` (session 11). Its plan is `_notes/extension-plan.md`: E0 and E1 are built (sessions 12 and 13),
   and the code is in `vscode/`. Keep the playground working: it's the test harness for the page.
 - The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
   in an Extension Development Host window.

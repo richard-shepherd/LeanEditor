@@ -20,6 +20,44 @@
         "selector": [{ "filenamePattern": "*.lean" }],
         "priority": "option"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "leanEditor.reopenWithLeanEditor",
+        "title": "Reopen with LeanEditor",
+        "category": "LeanEditor",
+        "icon": "$(symbol-operator)"
+      },
+      {
+        "command": "leanEditor.reopenAsText",
+        "title": "Reopen as Text",
+        "category": "LeanEditor",
+        "icon": "$(go-to-file)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "leanEditor.reopenWithLeanEditor",
+          "when": "resourceExtname == .lean && activeEditor == workbench.editors.files.textFileEditor",
+          "group": "navigation"
+        },
+        {
+          "command": "leanEditor.reopenAsText",
+          "when": "activeCustomEditorId == leanEditor.editor",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "leanEditor.reopenWithLeanEditor",
+          "when": "resourceExtname == .lean && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "leanEditor.reopenAsText",
+          "when": "activeCustomEditorId == leanEditor.editor"
+        }
+      ]
+    }
   }
 }

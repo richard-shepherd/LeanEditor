@@ -29,7 +29,8 @@ const bundle = (entry: string, outfile: string) =>
     platform: 'node',
     format: 'cjs',
     target: 'node20',
-    external: ['vscode'],
+    // playwright-core is loaded from node_modules when the tests run.
+    external: ['vscode', 'playwright-core'],
     sourcemap: true,
     logLevel: 'warning',
   })

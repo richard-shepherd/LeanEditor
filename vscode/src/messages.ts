@@ -1,9 +1,14 @@
-/** What our extension and its editor page send each other. */
+/** What our extension and its editor page send each other. Texts have `\n` line endings. */
 
 /** From the page. */
 export type FromPage =
   /** The page is ready for the file. */
   | { type: 'ready' }
+  /**
+   * Replace `from` to `to` with `insert`, in the document at version `base`. The positions count
+   * characters in the text with `\n` line endings. Answered with `applied` or `rejected`.
+   */
+  | { type: 'edit'; base: number; from: number; to: number; insert: string }
   /** The page is showing this text (sent after each change, so tests can check it). */
   | { type: 'shown'; text: string }
   /** Something went wrong in the page. */
@@ -11,5 +16,9 @@ export type FromPage =
 
 /** From the extension. */
 export type ToPage =
-  /** The file's name and current text. Sent at the start, and after every change made elsewhere. */
-  { type: 'text'; name: string; text: string }
+  /** The document's text and version. Sent at the start, and after every change made elsewhere. */
+  | { type: 'text'; name: string; version: number; text: string }
+  /** The page's last edit was made, giving this version of the document. */
+  | { type: 'applied'; version: number }
+  /** The page's last edit wasn't made, as the document had changed since the version it was for. */
+  | { type: 'rejected' }

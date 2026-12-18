@@ -1,6 +1,7 @@
-/** The page's host inside VS Code: the file comes from our extension, as messages. */
-import type { EditorHost, PageFile } from '../../src/editor/host.ts'
+/** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
+import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
+import { DocumentSync } from './documentSync.ts'
 
 /** Given to webview pages by VS Code. Can only be called once. */
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
@@ -8,6 +9,8 @@ declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
 export function vscodeHost(): EditorHost {
   const vscode = acquireVsCodeApi()
   const post = (message: FromPage) => vscode.postMessage(message)
+  let page: Page
+  let opened: { file: PageFile; sync: DocumentSync } | undefined
 
   window.addEventListener('error', (event) => post({ type: 'error', message: String(event.error ?? event.message) }))
   window.addEventListener('unhandledrejection', (event) => post({ type: 'error', message: String(event.reason) }))
@@ -16,37 +19,66 @@ export function vscodeHost(): EditorHost {
     post({ type: 'error', message: `Blocked by the security policy (${event.violatedDirective}): ${event.blockedURI}` }),
   )
 
+  // VS Code's webview passes every key on to VS Code, which runs whatever command the key is bound to
+  // there as well: Ctrl+Z would undo twice, and Ctrl+M would switch Tab to moving the focus. So keys the
+  // page has dealt with go no further. Undo and redo are always the page's.
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || isUndoOrRedo(event)) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  })
+
   /** Says what's shown, once it's drawn. Fonts only start loading when the text is laid out, after a frame. */
-  async function reportShown(text: string) {
+  let reporting = false
+  async function reportShown() {
+    if (reporting) return
+    reporting = true
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
     await document.fonts.ready
+    reporting = false
     for (const font of document.fonts) {
       if (font.status === 'error') post({ type: 'error', message: `Couldn't load the font ${font.family} (${font.style}, ${font.weight})` })
     }
-    post({ type: 'shown', text })
+    if (opened) post({ type: 'shown', text: page.textOf(opened.file) })
+  }
+
+  function receive(message: ToPage) {
+    if (message.type === 'text') {
+      const { name, version, text } = message
+      if (!opened) {
+        const file = { name, text }
+        const sync = new DocumentSync(version, text, {
+          getText: () => page.textOf(file),
+          setText(newText) {
+            page.beforeReload(file, newText)
+            page.setText(file, newText)
+          },
+          send: (edit) => post({ type: 'edit', ...edit }),
+        })
+        opened = { file, sync }
+        page.show(file)
+      } else opened.sync.received(version, text)
+    } else if (message.type === 'applied') opened?.sync.applied(message.version)
+    else if (message.type === 'rejected') opened?.sync.rejected()
+    void reportShown()
   }
 
   return {
-    // Editing comes in step E1.
-    editable: false,
-    start(page) {
-      let file: PageFile | undefined
-      window.addEventListener('message', (event: MessageEvent<ToPage>) => {
-        const message = event.data
-        if (message.type !== 'text') return
-        if (!file) {
-          file = { name: message.name, text: message.text }
-          page.show(file)
-        } else {
-          file.text = message.text
-          page.beforeReload(file, message.text)
-          page.setText(file, message.text)
-        }
-        void reportShown(page.textOf(file))
-      })
+    editable: true,
+    start(started) {
+      page = started
+      window.addEventListener('message', (event: MessageEvent<ToPage>) => receive(event.data))
       post({ type: 'ready' })
     },
-    edited() {},
+    edited(file) {
+      if (file !== opened?.file) return
+      opened.sync.edited()
+      void reportShown()
+    },
   }
 }
+
+const isUndoOrRedo = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(event.key.toLowerCase())
