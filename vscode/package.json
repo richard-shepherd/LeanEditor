@@ -33,6 +33,19 @@
         "title": "Reopen as Text",
         "category": "LeanMN",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "leanMN.toggleInfoview",
+        "title": "Toggle Infoview",
+        "category": "LeanMN"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "leanMN.toggleInfoview",
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
+        "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
       }
     ],
     "menus": {
@@ -56,6 +69,10 @@
         {
           "command": "leanMN.reopenAsText",
           "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.toggleInfoview",
+          "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
         }
       ]
     }

@@ -244,16 +244,62 @@ test("long lines are left to Lean's linter", async () => {
   assert.equal(await frame.locator('.too-long').count(), 0)
 })
 
+const allTabs = () => vscode.window.tabGroups.all.flatMap((group) => group.tabs)
+const infoviewTabs = () => allTabs().filter((tab) => tab.input instanceof vscode.TabInputWebview)
+
+test('the infoview opened by itself, and says it needs the Lean extension', async () => {
+  await waitFor('the infoview', () => infoviewTabs().length, (n) => n === 1)
+  assert.match(api.infoview.note() ?? '', /needs VS Code's Lean 4 extension/)
+})
+
+test('the cursor in the page is passed on, for the infoview', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  await frame.locator('.cm-line').nth(2).click()
+  await press('End')
+  const end = { line: 2, character: '  simp'.length }
+  await waitFor('the cursor at the end of line 3', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
+  // In a maths field, the cursor is at the end of its maths.
+  await frame.locator('.maths').nth(1).click()
+  await frame.locator('math-field').waitFor()
+  const goalEnd = { line: 1, character: GOAL + 'x = 1'.length }
+  await waitFor('the cursor at the end of the maths', () => api.selection(uri), (s) => isSame(s, { start: goalEnd, end: goalEnd }))
+  await press('Escape')
+})
+
+test('the infoview can move the cursor in the page', async () => {
+  const frame = await editor()
+  const range = { start: { line: 0, character: 3 }, end: { line: 0, character: 3 } }
+  api.select(uri, range)
+  await waitFor('the cursor to move', () => api.selection(uri), (s) => isSame(s, range))
+  await type('new ')
+  await documentIs(START.replace('-- A comment', '-- new A comment'))
+  assert.equal(await frame.locator('math-field').count(), 0)
+})
+
+test('toggling the infoview', async () => {
+  await vscode.commands.executeCommand('leanMN.toggleInfoview')
+  await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
+  await vscode.commands.executeCommand('leanMN.toggleInfoview')
+  await waitFor('the infoview to open', () => infoviewTabs().length, (n) => n === 1)
+})
+
 test('reopening as text and with our editor', async () => {
   const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
+  // The infoview's tab group would otherwise become the active one.
+  await vscode.commands.executeCommand('leanMN.toggleInfoview')
+  await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
   await vscode.commands.executeCommand('leanMN.reopenAsText')
   await waitFor('a text editor', kind, (input) => input instanceof vscode.TabInputText)
   await vscode.commands.executeCommand('leanMN.reopenWithLeanMN')
   await waitFor('our editor', kind, (input) => input instanceof vscode.TabInputCustom)
-  const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs)
+  const tabs = allTabs()
   assert.equal(tabs.length, 1, `Only one tab: ${tabs.map((tab) => tab.label).join(', ')}`)
   await editor()
 })
+
+type Range = { start: { line: number; character: number }; end: { line: number; character: number } }
+const isSame = (a: Range, b: Range) => JSON.stringify(a) === JSON.stringify(b)
 
 export async function run() {
   const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')

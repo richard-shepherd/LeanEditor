@@ -1,6 +1,7 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
 import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
+import { offsetsIn, positionIn } from '../src/positions.ts'
 import { DocumentSync } from './documentSync.ts'
 
 /** Given to webview pages by VS Code. Can only be called once. */
@@ -85,6 +86,11 @@ export function vscodeHost(): EditorHost {
     else if (message.type === 'rejected') opened?.sync.rejected()
     else if (message.type === 'diagnostics') feedback.diagnostics = message
     else if (message.type === 'progress') feedback.progress = message
+    else if (message.type === 'select') {
+      if (!opened) return
+      const offsetOf = offsetsIn(page.textOf(opened.file))
+      return page.select(opened.file, offsetOf(message.from), offsetOf(message.to))
+    }
     passOnFeedback()
     void reportShown()
   }
@@ -101,6 +107,12 @@ export function vscodeHost(): EditorHost {
       if (file !== opened?.file) return
       opened.sync.edited()
       void reportShown()
+    },
+    selectionChanged(file, { anchor, head }) {
+      if (file !== opened?.file) return
+      // Lines are the same in the document, which may only differ in spaces at the ends of lines.
+      const text = page.textOf(file)
+      post({ type: 'selection', anchor: positionIn(text, anchor), head: positionIn(text, head) })
     },
   }
 }

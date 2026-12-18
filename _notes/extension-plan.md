@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E2 are built (sessions 12, 13 and 15); E3 is next.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16); E4 is next.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the maths drawn
@@ -148,7 +148,7 @@ Each one ends with something the user can try.
       long-line underline and the long-line note in the field's preview are left out.
     - Tests in VS Code: made-up diagnostics in a collection of the test's own, and made-up progress
       through the test API (`reportProgress`), as the tests have no Lean extension.
-- **E3 — The infoview.** *Next. Summarise it for the user and get his OK before starting.*
+- **E3 — The infoview.** *Built in session 16, with the user's OK (see "As built" at the end of E3).*
   - `@leanprover/infoview` in its own panel, separate from our editor, like the standard one: a tab in
     another editor group, which can be moved, put in its own window, closed and reopened (user's
     request). A side bar or bottom panel view could be an option later.
@@ -172,6 +172,50 @@ Each one ends with something the user can try.
     - Running Lean's server ourselves was ruled out: a big job, and it would clash with the extension.
   - *To try:* work on proofs with goals following the cursor, hovering over terms in the goals.
     **Ask the user to confirm that Lean starts by itself** when VS Code opens with only a LeanMN tab.
+  - **As built (session 16):**
+    - **Which infoview:** the Lean extension's own copy, loaded from its install folder
+      (`dist/lean4-infoview/`), not one from npm. So its version always suits the Lean extension (v0.0.246
+      has a newer build than npm's latest, 0.15.0, using React 19), and widgets such as ProofWidgets get the
+      same infoview as in the standard one. It's loaded with that folder's `loader.production.min.js`
+      (`loadRenderInfoview`, the package's documented way). Only the types come from npm
+      (`@leanprover/infoview-api`, a dev dependency).
+    - **The page** (`vscode/infoview/main.ts`, built by esbuild into `dist/infoview/`): our host for the
+      infoview, like the Lean extension's `webview.js`. Calls in both directions go through
+      `vscode/src/rpc.ts`, the same protocol as the Lean extension's `Rpc`. A note above the infoview says
+      when Lean isn't running, with a **Start Lean** button. No security policy, as in the Lean extension's
+      infoview, since widgets bring their own code, run from `blob:` URLs.
+    - **The host** (`vscode/src/infoview.ts`) does what the Lean extension's `InfoProvider` does: requests
+      (cancellable), notifications and subscriptions, RPC sessions with keep-alives every 10 s, the
+      infoview's settings (the Lean extension's `lean4.infoview.*`, shared with its infoview),
+      persistent state, "Try this" style edits (`insertText`, `applyEdit`), and `showDocument`, which moves
+      our cursor if it's our file and opens a text editor otherwise. Not done: **Restart File** from the
+      infoview (it says to use Reopen as Text, as the Lean extension's way needs its own record of a text
+      editor), and the infoview's **right-click menu** (VS Code's menus for webviews are tied to the Lean
+      extension's own panel).
+    - **The clients:** `vscode/src/lean.ts` now gives the Lean extension's client provider (internals:
+      `getClients`, `clientAdded`, `clientStopped`, and each client's `sendRequest`, events and so on),
+      and finds the client for a file as the Lean extension does (innermost folder).
+    - **The cursor:** the page tells its host where the cursor is (`EditorHost.selectionChanged`, as
+      offsets in `textOf`), and the extension passes it on as a line and character. Lines are the same in
+      the page and the document. In an open maths field, it's the end of the field's maths. The host
+      can move the cursor (`Page.select`), which closes an open field, keeping its changes.
+    - **Opening:** the infoview opens by itself beside our editor the first time one of ours is active
+      (unless `lean4.infoview.autoOpen` is off), and follows the last active one. **LeanMN: Toggle
+      Infoview**, Ctrl+Shift+Enter while our editor or the infoview is active. The Lean extension binds
+      the same key whenever its features are on, so which wins may depend on extension order. Not
+      checked yet (the tests run the command, not the key): for the user to try, and again with the
+      `.vsix` (E4).
+    - **Starting Lean** (`LeanStarter` in `extension.ts`): if the Lean extension hasn't started its Lean
+      features, opening our editor opens the infoview, then shows the file in a text editor in the
+      infoview's group, without the focus, so it's behind the infoview's tab, and closes it once there's a
+      client for the file (up to 30 s). Start Lean does the same by hand. Once the Lean extension has
+      started, it starts Lean for each Lean file opened, so nothing else is needed.
+    - **Tests:** `npm run test:vscode` (no Lean) has 19: the infoview opening and saying it needs the
+      Lean extension, the cursor passed on (in text and in a maths field), the cursor moved by the
+      infoview, and toggling. **`npm run test:lean`** (new, slower, about 40 s) uses real Lean: a copy of
+      the user's Lean extension and a small project of its own (no Mathlib) in a temporary folder, with a
+      toolchain elan already has. 5 tests: Lean starts by itself with only our editor open, the brief
+      text editor goes, goals follow the cursor, errors show, toggling.
 - **E4 — Settings, polish, packaging.**
   - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
     theme's), maths in comments, and the live preview.
@@ -184,16 +228,18 @@ browser test, lining up comments) can fit between any of these steps, as it's in
 
 ## 6. Risks and open questions
 - **The Lean extension's internals** (`allFeatures`, `clientProvider`) may change in an update. Kept in
-  one module (`vscode/src/lean.ts`, so far only `progressChanged`), with a message in the LeanMN output
-  channel if they're missing. Checked against Lean extension v0.0.246.
-- **The Lean extension only starts once a Lean file is in a text editor** (session 15): nothing of it,
-  internals included, exists before then. To be dealt with in E3 (see there).
+  one module (`vscode/src/lean.ts`: the client provider and its clients, for progress and the infoview),
+  with a message in the LeanMN output channel if they're missing. Checked against Lean extension v0.0.246.
+  The infoview's files are also taken from its install folder (`dist/lean4-infoview/`). `npm run test:lean`
+  checks all of this against the installed Lean extension, so run it after the Lean extension updates.
+- ~~**The Lean extension only starts once a Lean file is in a text editor**~~ (session 15). Done in E3: a
+  brief text editor behind the infoview, and a Start Lean button.
 - ~~**Undo** with two histories (E1).~~ Done: the keys are the page's, and VS Code's Edit menu undoes
   the document directly (see E1, as built).
 - ~~**Keys VS Code takes first**.~~ The page sees keys first, and VS Code gets them afterwards; keys the
   page deals with now go no further (E1).
-- **The infoview's host interface** isn't documented much beyond its type definitions and the
-  existing hosts (VS Code's, lean4web's). E3 is the least certain step.
+- ~~**The infoview's host interface**~~ isn't documented much beyond its type definitions and the
+  existing hosts. Done in E3, following the Lean extension's own host (its `InfoProvider` and `webview.js`).
 - ~~**MathLive in a webview**: its fonts and styles need the webview's security policy set to allow them.~~
   Done in E0 (`pageHtml` in `vscode/src/extension.ts`), and `npm run test:vscode` fails if anything is blocked.
 - **Claude in VS Code**: whether it's told when the open file changes (only the start of a

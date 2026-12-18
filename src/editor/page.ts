@@ -9,7 +9,15 @@ import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setProgress } from './leanFeedback.ts'
 import { normalise } from './lineEndings.ts'
-import { changesSavedText, incomingChange, keepFieldIfReplaced, maths, textWithField } from './maths.ts'
+import {
+  changesSavedText,
+  incomingChange,
+  keepFieldIfReplaced,
+  maths,
+  selectInText,
+  selectionInText,
+  textWithField,
+} from './maths.ts'
 import { startMathsLook } from './mathsLook.ts'
 import { textEditing } from './textEditing.ts'
 
@@ -40,7 +48,9 @@ export function startPage(host: EditorHost) {
         EditorState.readOnly.of(!host.editable),
         EditorView.editable.of(host.editable),
         EditorView.updateListener.of((update) => {
-          if (changesSavedText(update) && file === shown) host.edited(file)
+          if (file !== shown) return
+          if (changesSavedText(update)) host.edited(file)
+          reportSelection(file, update.state)
         }),
       ],
     })
@@ -54,6 +64,7 @@ export function startPage(host: EditorHost) {
       states.delete(file)
       view.setState(state)
       view.scrollDOM.scrollTop = 0
+      reportSelection(file, state)
     },
 
     textOf: (file) => textWithField(stateOf(file)),
@@ -79,6 +90,21 @@ export function startPage(host: EditorHost) {
 
     setProgress: (file, base, progress: Progress[]) =>
       fromLean(file, base, (changes) => setProgress.of(progress.map((p) => mapRange(p, changes)))),
+
+    select(file, from, to) {
+      if (file !== shown) return
+      selectInText(view, from, to)
+    },
+  }
+
+  /** The selection last reported to the host, so it's only told about changes. */
+  let reported: { file: PageFile; anchor: number; head: number } | undefined
+  function reportSelection(file: PageFile, state: EditorState) {
+    if (!host.selectionChanged) return
+    const selection = selectionInText(state)
+    if (reported?.file === file && reported.anchor === selection.anchor && reported.head === selection.head) return
+    reported = { file, ...selection }
+    host.selectionChanged(file, selection)
   }
 
   /** Passes on Lean's feedback on `base`, with its positions moved to the file's text in the page. */

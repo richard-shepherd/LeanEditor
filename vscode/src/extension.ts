@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
 import type { Severity } from '../../src/editor/host.ts'
-import { watchLeanProgress, type LeanFileProgress } from './lean.ts'
+import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
+import { clientFor, leanClients, leanExtension, startedLeanClients, watchLeanProgress, type LeanFileProgress } from './lean.ts'
 import type { FromPage, ToPage } from './messages.ts'
-import { offsetsIn } from './positions.ts'
+import { offsetsIn, type LinePosition } from './positions.ts'
 
 export const VIEW_TYPE = 'leanMN.editor'
 
@@ -17,6 +18,11 @@ export interface TestApi {
   errors: string[]
   /** Passes on a progress report as if it came from Lean, as the tests run without the Lean extension. */
   reportProgress(uri: vscode.Uri, progress: LeanFileProgress[]): void
+  infoview: InfoviewTestApi
+  /** Moves the cursor in our editor for `uri`, as the infoview does. */
+  select(uri: vscode.Uri, range: LspRange): void
+  /** The cursor in our editor for `uri`, as the page last reported it. */
+  selection(uri: vscode.Uri): LspRange | undefined
 }
 
 /** Lean's progress reports for each file (by path), and an event for each new one. */
@@ -44,7 +50,10 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const shown = new Map<string, string>()
   const errors: string[] = []
   const progress = new LeanProgress()
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, progress)
+  const infoview = new Infoview(context, log, errors)
+  const starter = new LeanStarter(log, infoview)
+  infoview.onStartLean = (editor) => void starter.start(editor.document, true)
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, progress, infoview, starter)
   // The Lean extension may only start later, when a Lean project is opened, so this doesn't wait for it.
   void watchLeanProgress(log, (uri, report) => progress.report(uri, report)).then((watching) => {
     if (watching) context.subscriptions.push(watching)
@@ -52,15 +61,100 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   context.subscriptions.push(
     log,
     progress,
+    infoview,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open maths fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
     }),
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
+    vscode.commands.registerCommand('leanMN.toggleInfoview', () => infoview.toggle()),
   )
-  return { shown: (uri) => shown.get(uri.toString()), errors, reportProgress: (uri, report) => progress.report(uri, report) }
+  return {
+    shown: (uri) => shown.get(uri.toString()),
+    errors,
+    reportProgress: (uri, report) => progress.report(uri, report),
+    infoview: infoview.testApi(),
+    select: (uri, range) => provider.editorFor(uri)?.select(range),
+    selection: (uri) => provider.editorFor(uri)?.selection,
+  }
 }
+
+/**
+ * Starts Lean for files in our editor. The Lean extension only starts its Lean features once a Lean
+ * file is visible in a *text* editor, and only starts Lean for the files in text editors at that point,
+ * or opened later. So when VS Code opens with only our editor, Lean never starts. This briefly shows
+ * the file in a text editor, behind the infoview, where it isn't seen, until Lean has started for it.
+ */
+class LeanStarter {
+  /** Files being started, so each is only started once at a time. */
+  private readonly starting = new Set<string>()
+
+  private readonly log: vscode.OutputChannel
+  private readonly infoview: Infoview
+
+  constructor(log: vscode.OutputChannel, infoview: Infoview) {
+    this.log = log
+    this.infoview = infoview
+  }
+
+  /** Whether Lean is running, or starting, for `uri`. */
+  hasLean(uri: vscode.Uri): boolean {
+    const clients = startedLeanClients()
+    return clients !== undefined && clientFor(clients, uri) !== undefined
+  }
+
+  /** Starts Lean for `document` if it isn't running yet. `isAsked` if the user pressed Start Lean. */
+  async start(document: vscode.TextDocument, isAsked = false) {
+    const key = document.uri.toString()
+    if (!leanExtension() || this.hasLean(document.uri) || this.starting.has(key)) return
+    // Once the Lean extension has started, it starts Lean for each file opened, so a file without it
+    // isn't in a Lean project, or was opened before it started (see the class's comment).
+    if (startedLeanClients() && !isAsked) return
+    this.starting.add(key)
+    try {
+      // The infoview is where the text editor goes, so it can hide it.
+      if (!this.infoview.isOpen) await this.infoview.open()
+      const tab = await this.showAsText(document)
+      const isStarted = await this.waitForLean(document.uri, 30_000)
+      if (tab) await vscode.window.tabGroups.close(tab, true)
+      this.log.appendLine(
+        isStarted
+          ? `Lean has started for ${document.uri.fsPath}.`
+          : `Lean didn't start for ${document.uri.fsPath} within 30 s. Is it in a Lean project?`,
+      )
+      this.infoview.leanMayHaveStarted()
+    } finally {
+      this.starting.delete(key)
+    }
+  }
+
+  /** Shows `document` in a text editor in the infoview's group, without taking the focus. Returns its tab. */
+  private async showAsText(document: vscode.TextDocument): Promise<vscode.Tab | undefined> {
+    const group = vscode.window.tabGroups.all.find((g) =>
+      g.tabs.some((t) => t.input instanceof vscode.TabInputWebview && t.input.viewType.endsWith(INFOVIEW_VIEW_TYPE)),
+    )
+    const viewColumn = group?.viewColumn ?? vscode.ViewColumn.Beside
+    await vscode.window.showTextDocument(document, { viewColumn, preserveFocus: true, preview: true })
+    const isOurs = (t: vscode.Tab) => t.input instanceof vscode.TabInputText && t.input.uri.toString() === document.uri.toString()
+    const groups = vscode.window.tabGroups.all
+    return (groups.find((g) => g.viewColumn === viewColumn) ?? groups.find((g) => g.tabs.some(isOurs)))?.tabs.find(isOurs)
+  }
+
+  /** Waits until the Lean extension has a client for `uri`, for up to `ms`. Whether it has. */
+  private async waitForLean(uri: vscode.Uri, ms: number): Promise<boolean> {
+    const deadline = Date.now() + ms
+    const clients = await Promise.race([leanClients(this.log), delay(ms).then(() => undefined)])
+    if (!clients) return false
+    while (!clientFor(clients, uri)) {
+      if (Date.now() > deadline) return false
+      await delay(100)
+    }
+    return true
+  }
+}
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Opens the active tab's file with another editor (`default` is VS Code's text editor), in its place. */
 async function reopenWith(viewType: string) {
@@ -78,13 +172,44 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly shown: Map<string, string>
   private readonly errors: string[]
   private readonly progress: LeanProgress
+  private readonly infoview: Infoview
+  private readonly starter: LeanStarter
+  private readonly editors = new Set<InfoviewEditor>()
+  /** Whether the infoview has been opened by itself, which it only does once, as in the Lean extension. */
+  private hasOpenedInfoview = false
 
-  constructor(extensionUri: vscode.Uri, log: vscode.OutputChannel, shown: Map<string, string>, errors: string[], progress: LeanProgress) {
+  constructor(
+    extensionUri: vscode.Uri,
+    log: vscode.OutputChannel,
+    shown: Map<string, string>,
+    errors: string[],
+    progress: LeanProgress,
+    infoview: Infoview,
+    starter: LeanStarter,
+  ) {
     this.extensionUri = extensionUri
     this.log = log
     this.shown = shown
     this.errors = errors
     this.progress = progress
+    this.infoview = infoview
+    this.starter = starter
+  }
+
+  /** Our editor for `uri`: the active one if there are several. */
+  editorFor(uri: vscode.Uri): InfoviewEditor | undefined {
+    const all = [...this.editors].filter((e) => e.document.uri.toString() === uri.toString())
+    return all.find((e) => e.panel.active) ?? all[0]
+  }
+
+  /** `editor` is the active editor: the infoview follows it, opening by itself the first time, and Lean is started for it. */
+  private activated(editor: InfoviewEditor) {
+    this.infoview.activated(editor)
+    const autoOpen = vscode.workspace.getConfiguration('lean4.infoview').get<boolean>('autoOpen') ?? true
+    if (!this.hasOpenedInfoview && autoOpen && !this.infoview.isOpen) {
+      this.hasOpenedInfoview = true
+      void this.infoview.open().then(() => this.starter.start(editor.document))
+    } else void this.starter.start(editor.document)
   }
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
@@ -141,12 +266,29 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       else send({ type: 'rejected' })
     }
 
+    let selection: LspRange = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
+    const editor: InfoviewEditor = {
+      document,
+      panel,
+      get selection() {
+        return selection
+      },
+      select: (range) => send({ type: 'select', from: range.start, to: range.end }),
+    }
+    this.editors.add(editor)
+
     const subscriptions = [
       webview.onDidReceiveMessage((message: FromPage) => {
         if (message.type === 'ready') {
           sendText()
           sendDiagnostics()
           sendProgress()
+          if (panel.active) this.activated(editor)
+        } else if (message.type === 'selection') {
+          // LSP's range is in the document's order, and the selection's direction is lost, as in VS Code's infoview.
+          const [start, end] = isBefore(message.head, message.anchor) ? [message.head, message.anchor] : [message.anchor, message.head]
+          selection = { start, end }
+          this.infoview.cursorMoved(editor)
         } else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
@@ -166,13 +308,20 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       this.progress.onDidChange((uri) => {
         if (uri.fsPath === document.uri.fsPath) sendProgress()
       }),
+      panel.onDidChangeViewState(() => {
+        if (panel.active) this.activated(editor)
+      }),
     ]
     panel.onDidDispose(() => {
       for (const subscription of subscriptions) subscription.dispose()
       this.shown.delete(key)
+      this.editors.delete(editor)
+      this.infoview.closed(editor)
     })
   }
 }
+
+const isBefore = (a: LinePosition, b: LinePosition) => a.line < b.line || (a.line === b.line && a.character < b.character)
 
 /** In the order of VS Code's `DiagnosticSeverity`. */
 const SEVERITIES: Severity[] = ['error', 'warning', 'info', 'hint']

@@ -5,6 +5,13 @@ export interface LinePosition {
   character: number
 }
 
+/** The position of `offset` in `text`. Characters count UTF-16 code units, as in VS Code and Lean. */
+export function positionIn(text: string, offset: number): LinePosition {
+  const before = text.slice(0, offset)
+  const line = before.split('\n').length - 1
+  return { line, character: offset - (before.lastIndexOf('\n') + 1) }
+}
+
 /** Offsets for positions in `text`. Positions past the end of a line or of the text are kept within it. */
 export function offsetsIn(text: string): (position: LinePosition) => number {
   const starts = [0]

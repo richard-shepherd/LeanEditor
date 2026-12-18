@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:vscode": "node vscode/build.ts",
-    "test:vscode": "node vscode/build.ts && node vscode/test/run.ts"
+    "test:vscode": "node vscode/build.ts && node vscode/test/run.ts",
+    "test:lean": "node vscode/build.ts && node vscode/test/runLean.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -22,6 +23,7 @@
     "mathlive": "^0.111.4"
   },
   "devDependencies": {
+    "@leanprover/infoview-api": "^0.14.0",
     "@types/node": "^26.6.12",
     "@types/vscode": "~1.95.0",
     "@vscode/test-electron": "^4.0.0",

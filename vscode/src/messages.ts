@@ -1,5 +1,6 @@
 /** What our extension and its editor page send each other. Texts have `\n` line endings. */
 import type { Diagnostic, Progress } from '../../src/editor/host.ts'
+import type { LinePosition } from './positions.ts'
 
 /** From the page. */
 export type FromPage =
@@ -14,6 +15,8 @@ export type FromPage =
   | { type: 'shown'; text: string }
   /** Something went wrong in the page. */
   | { type: 'error'; message: string }
+  /** The cursor, or a selection from `anchor` to `head`, in the page's text (which may be ahead of the document's). */
+  | { type: 'selection'; anchor: LinePosition; head: LinePosition }
 
 /** From the extension. */
 export type ToPage =
@@ -27,3 +30,5 @@ export type ToPage =
   | { type: 'diagnostics'; version: number; diagnostics: Diagnostic[] }
   /** The lines Lean is still checking (none once it's done), with positions in the text at `version`. */
   | { type: 'progress'; version: number; progress: Progress[] }
+  /** Move the cursor to `from`, selecting up to `to`, and take the focus. */
+  | { type: 'select'; from: LinePosition; to: LinePosition }

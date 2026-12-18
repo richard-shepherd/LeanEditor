@@ -1,0 +1,25 @@
+/* Our note above the infoview, such as "Lean isn't running", in VS Code's colours. */
+#note {
+  padding: 0.5em 1em;
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+#note p {
+  margin: 0.5em 0;
+}
+
+#note button {
+  padding: 4px 12px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+#note button:hover {
+  background: var(--vscode-button-hoverBackground);
+}

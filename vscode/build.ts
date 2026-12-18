@@ -2,7 +2,7 @@
  * Builds the extension into `vscode/dist`: the page with Vite (`dist/webview`), and the extension and
  * its tests with esbuild, as VS Code loads them as single CommonJS files.
  */
-import { rm } from 'node:fs/promises'
+import { copyFile, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { build as esbuild } from 'esbuild'
 import { build as viteBuild } from 'vite'
@@ -37,5 +37,19 @@ const bundle = (entry: string, outfile: string) =>
 
 await bundle('src/extension.ts', 'extension.cjs')
 await bundle('test/suite.ts', 'test/suite.cjs')
+await bundle('test/leanSuite.ts', 'test/leanSuite.cjs')
+
+// The infoview's page: our host for the Lean extension's infoview, which it loads from that extension.
+await esbuild({
+  entryPoints: [resolve(here, 'infoview/main.ts')],
+  outfile: resolve(dist, 'infoview/infoview.js'),
+  bundle: true,
+  platform: 'browser',
+  format: 'esm',
+  target: 'es2022',
+  sourcemap: true,
+  logLevel: 'warning',
+})
+await copyFile(resolve(here, 'infoview/infoview.css'), resolve(dist, 'infoview/infoview.css'))
 
 console.log(`Built the extension in ${dist}`)

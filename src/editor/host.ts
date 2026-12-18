@@ -44,6 +44,14 @@ export interface Page {
   setDiagnostics(file: PageFile, base: string, diagnostics: Diagnostic[]): void
   /** The parts of the file Lean is still checking (none once it's done), with positions in `base`. */
   setProgress(file: PageFile, base: string, progress: Progress[]): void
+  /** Moves the cursor to `from`, selecting up to `to`, and gives the page the focus. Positions are in `textOf`. */
+  select(file: PageFile, from: number, to: number): void
+}
+
+/** The cursor, or a selection from `anchor` to `head`, with positions in the page's `textOf` the file. */
+export interface Selection {
+  anchor: number
+  head: number
 }
 
 /** What the page needs from its host. */
@@ -59,4 +67,6 @@ export interface EditorHost {
   start(page: Page): void
   /** The text to save of `file` has changed in the page. */
   edited(file: PageFile): void
+  /** The cursor or selection has moved in the shown file, or the text around it has changed. */
+  selectionChanged?(file: PageFile, selection: Selection): void
 }

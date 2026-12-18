@@ -1,0 +1,92 @@
+/**
+ * Tests with real Lean, run inside VS Code by `runLean.ts`, with a copy of the Lean extension, in a
+ * small Lean project holding `Test.lean`. VS Code calls `run`, and a thrown error means a failure.
+ */
+import * as assert from 'node:assert/strict'
+import * as vscode from 'vscode'
+import { VIEW_TYPE, type TestApi } from '../src/extension.ts'
+
+const tests: { name: string; fn: () => Promise<void> }[] = []
+const test = (name: string, fn: () => Promise<void>) => tests.push({ name, fn })
+
+/** Waits for `get` to give a value that `accept` accepts, and returns it. Lean can take a while to start. */
+async function waitFor<T>(what: string, get: () => T | undefined | Promise<T | undefined>, accept: (value: T) => boolean = () => true, ms = 90_000): Promise<T> {
+  const deadline = Date.now() + ms
+  for (;;) {
+    const value = await get()
+    if (value !== undefined && accept(value)) return value
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}. Last value: ${JSON.stringify(value)}`)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+}
+
+let api: TestApi
+let uri: vscode.Uri
+
+const tabs = () => vscode.window.tabGroups.all.flatMap((group) => group.tabs)
+const describeTabs = () => tabs().map((tab) => `${tab.label} (${tab.input?.constructor.name})`).join(', ')
+const at = (line: number, character: number) => ({ start: { line, character }, end: { line, character } })
+
+test('with only our editor open, Lean starts by itself, and the infoview shows the goal at the cursor', async () => {
+  await vscode.commands.executeCommand('vscode.openWith', uri, VIEW_TYPE)
+  await waitFor('the page to show the file', () => api.shown(uri))
+  await waitFor('the cursor to be reported', () => api.selection(uri))
+  api.select(uri, at(1, 2))
+  const text = await waitFor('the goal before `subst h`', () => api.infoview.text(), (t) => t.includes('⊢ b = a'))
+  assert.match(text, /h : a = b/)
+})
+
+test('the brief text editor is gone, leaving our editor and the infoview', async () => {
+  await waitFor('only two tabs', () => tabs().length, (n) => n === 2, 10_000).catch(() => {
+    throw new Error(`The tabs: ${describeTabs()}`)
+  })
+  assert.ok(tabs().some((tab) => tab.input instanceof vscode.TabInputCustom), describeTabs())
+  assert.ok(tabs().some((tab) => tab.input instanceof vscode.TabInputWebview), describeTabs())
+})
+
+test('the goal follows the cursor', async () => {
+  api.select(uri, at(2, 2))
+  await waitFor('the goal after `subst h`', () => api.infoview.text(), (t) => t.includes('⊢ a = a') && !t.includes('h : a = b'))
+})
+
+test('Lean errors show in the infoview', async () => {
+  const edit = new vscode.WorkspaceEdit()
+  edit.replace(uri, new vscode.Range(2, 2, 2, 5), 'exact h')
+  assert.ok(await vscode.workspace.applyEdit(edit))
+  api.select(uri, at(2, 4))
+  await waitFor('the error', () => api.infoview.text(), (t) => /Unknown identifier|unknown identifier/.test(t))
+})
+
+test('toggling the infoview closes and reopens it, still following our editor', async () => {
+  const infoviewTabs = () => tabs().filter((tab) => tab.input instanceof vscode.TabInputWebview).length
+  await vscode.commands.executeCommand('leanMN.toggleInfoview')
+  await waitFor('the infoview to close', infoviewTabs, (n) => n === 0, 10_000)
+  await vscode.commands.executeCommand('leanMN.toggleInfoview')
+  await waitFor('the infoview to open', infoviewTabs, (n) => n === 1, 10_000)
+  api.select(uri, at(1, 2))
+  await waitFor('the goal', () => api.infoview.text(), (t) => t.includes('⊢ b = a'))
+})
+
+export async function run() {
+  const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')
+  assert.ok(extension, 'The extension is not loaded')
+  api = await extension.activate()
+  uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, 'Test.lean')
+
+  const failures: string[] = []
+  for (const { name, fn } of tests) {
+    try {
+      await fn()
+      console.log(`  ✓ ${name}`)
+    } catch (e) {
+      console.log(`  ✗ ${name}\n    ${(e as Error).message}`)
+      failures.push(name)
+    }
+  }
+  if (api.errors.length > 0) {
+    console.log(`  ✗ the pages reported errors:\n    ${api.errors.join('\n    ')}`)
+    failures.push('page errors')
+  }
+  if (failures.length > 0) throw new Error(`${failures.length} of ${tests.length} tests failed`)
+  console.log(`  All ${tests.length} tests passed`)
+}

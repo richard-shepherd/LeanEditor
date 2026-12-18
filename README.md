@@ -9,7 +9,7 @@ another editor, such as VS Code.
 
 Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
 shown alongside the maths. An experiment showed this works (`spikes/option-b/`). The plan is in
-`_notes/extension-plan.md`. So far (step E2), the file can be edited in the extension, with Lean checking it as it's typed and its errors shown in place: see "The VS Code extension" below. Next is the infoview (E3).
+`_notes/extension-plan.md`. So far (step E3), the file can be edited in the extension, with Lean checking it as it's typed, its errors shown in place, and Lean's infoview following the cursor: see "The VS Code extension" below. Next are settings, polish and packaging (E4).
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -58,6 +58,7 @@ its rendered form, with a reason for any left as text. Set the `PORT` environmen
 npm run build:vscode                  # builds it into vscode/dist
 code --extensionDevelopmentPath="$PWD\vscode" "D:\code\Lean\Scratchpad"   # in PowerShell, from this folder
 npm run test:vscode                   # builds it, and runs its tests in a real VS Code
+npm run test:lean                     # the same with real Lean (slower; needs elan and the Lean extension)
 ```
 
 `_run-vs.cmd` runs the first two. Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad
@@ -70,22 +71,30 @@ panel, under "LeanMN".
 
 Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
 some maths underlines all of it. While a maths field is open, its line's underlines wait until it's closed. An orange bar left of
-the line numbers marks the lines Lean is still checking (red where it stopped). The goals aren't shown yet (step E3).
+the line numbers marks the lines Lean is still checking (red where it stopped).
 
-**Known problem, until E3:** if VS Code opens with only LeanMN tabs, Lean isn't started for them, as the Lean extension only
-starts once a Lean file is shown in a text editor. Click **Reopen as Text** and then **Reopen with LeanMN** once.
+The **LeanMN Infoview** opens beside the editor, the first time a LeanMN tab is active (unless the Lean extension's
+`lean4.infoview.autoOpen` setting is off). It's Lean's own infoview, the Lean extension's copy, following the cursor in
+LeanMN: goals, messages, and hovering over terms. In an open maths field, its cursor is at the end of the maths. **LeanMN:
+Toggle Infoview** (Ctrl+Shift+Enter, as in the Lean extension) closes and reopens it. Its settings are the Lean
+extension's (`lean4.infoview.*`), shared with the standard infoview, which stays for text editors.
+
+The Lean extension only starts Lean once a Lean file is shown in a text editor. So if VS Code opens with only LeanMN tabs,
+LeanMN shows the file briefly in a text editor, behind the infoview, until Lean has started. If that fails, the
+infoview says Lean isn't running, with a **Start Lean** button.
 
 Undo is the page's: use Ctrl+Z and Ctrl+Y. Undo in VS Code's Edit menu undoes the document directly, one edit at a time,
 and the page follows.
 
 `npm run test:vscode` downloads its own copy of VS Code into `.vscode-test/` the first time. It runs with no other
-extensions, so not Lean: Lean's errors and progress are made up by the tests. The tests press keys in the page through Chromium's debugging port, with Playwright, so keys
+extensions, so not Lean: Lean's errors and progress are made up by the tests. `npm run test:lean` uses real Lean: a copy of the
+Lean extension from your VS Code, and a small project of its own in a temporary folder, with a toolchain elan already has. The tests press keys in the page through Chromium's debugging port, with Playwright, so keys
 go through VS Code's own handling as they would for a person.
 
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
 - `src/editor/`: the whole-file view. `page.ts` is the editor, and `host.ts` its link to whatever hosts it: the playground
   (`playgroundHost.ts`) or VS Code
-- `vscode/`: the VS Code extension (`src/`), its page (`webview/`) and its tests (`test/`)
+- `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`) and its tests (`test/`)
 - `src/demo/`: the expression list
 - `src/ui/`: parts shared by both pages
 - `server/`: the local server

@@ -509,6 +509,34 @@ export function textWithField(state: EditorState): string {
   return doc.slice(0, editing.piece.from) + editing.lean + doc.slice(editing.piece.to)
 }
 
+/**
+ * The cursor or selection in the text `textWithField` gives. In an open field, it's the end of the
+ * field's maths: what has been typed so far, as if typing it as text.
+ */
+export function selectionInText(state: EditorState): { anchor: number; head: number } {
+  const { editing } = state.field(mathsState)
+  if (editing) {
+    const end = editing.lean === undefined ? editing.piece.to : editing.piece.from + editing.lean.length
+    return { anchor: end, head: end }
+  }
+  const { anchor, head } = state.selection.main
+  return { anchor, head }
+}
+
+/**
+ * Puts the cursor at `pos`, or selects `pos` to `to`, with positions in the text `textWithField` gives.
+ * An open field is left first, keeping its changes, which puts that text in the editor.
+ */
+export function selectInText(view: EditorView, pos: number, to = pos) {
+  keepChanges(view)
+  view.dispatch({
+    effects: setEditing.of(null),
+    selection: EditorSelection.range(Math.min(pos, view.state.doc.length), Math.min(to, view.state.doc.length)),
+    scrollIntoView: true,
+  })
+  view.focus()
+}
+
 /** Whether an update changes what `textWithField` gives. */
 export const changesSavedText = ({ docChanged, startState, state }: ViewUpdate): boolean =>
   docChanged || startState.field(mathsState).editing?.lean !== state.field(mathsState).editing?.lean
