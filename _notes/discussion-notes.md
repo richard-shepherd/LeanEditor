@@ -177,8 +177,8 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **The user tries E0**: F5 from VS Code in this repo (or the `code --extensionDevelopmentPath` command in the README), then Open With… → LeanEditor on a copy of a practice file. It should show the file with the maths drawn, read-only, and follow edits made in the normal editor. Worth noting how it looks with VS Code's colours and font (see the session 12 details).
-3. **Then E1** (our editor in VS Code, editable), after summarising it and getting his OK. Later steps: E2 (Lean's errors in place), E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
+2. **The user tried E0 and it looks good** (see the log). **Next: E1** (our editor in VS Code, editable). Claude summarised it at the end of session 12; get his OK if he hasn't given it.
+3. **E1** (our editor in VS Code, editable), after summarising it and getting his OK. Later steps: E2 (Lean's errors in place), E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
 4. Feedback from the book still matters, and the playground stays usable while the extension is built.
 5. Playground candidates, if there's a choice to make (these would carry over to the extension):
    - M3 step 4, multi-line input (Shift+Enter to split a line).
@@ -427,3 +427,4 @@ Resolved (kept for history):
 - 2026-12-18: The user said the plan looks good. He wants the infoview to be a separate panel, like the standard one, not part of our editor, so it can be moved, hidden and shown with a key. Agreed, and the plan (E3) now says so, with a toggle command that takes over the Lean extension's key only while our editor is active.
 - 2026-12-18: The user chose to start E0 in a new session. The notes, plans and docs were checked and brought up to date, and session 11 ended.
 - 2026-12-18 (session 12): The user said yes to E0. Built and committed in two parts: the page's link to the server behind `EditorHost` (the playground unchanged), then the extension in `vscode/`, which shows a file read-only, with two tests in a real VS Code (`npm run test:vscode`), and F5 to run it. Waiting for the user to try it before E1.
+- 2026-12-18 (session 12): `_run-vs.cmd` added (it needs `call` before `npm` and `code`, or the script stops after the first). **The user tried E0: "Brilliant!!!"** Changes from the normal editor reach ours, it looks right, hovers show the Lean, it's read-only, switching tabs works, and nothing is logged. He saw messages in the infoview while our tab was active: that's the standard infoview, still following the normal text tab he had open on the same file. The tab title turns red when the file has errors, which VS Code does for any editor. Errors in our view are E2, and an infoview that follows our cursor is E3. He'll mention anything about the look later.
