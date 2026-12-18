@@ -1,4 +1,4 @@
-# LeanEditor — Playground Plan
+# LeanMN — Playground Plan
 
 Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use, which sessions 8 and 9 were spent on. **Session 11 (2026-12-18): the Option B spike worked, and the user chose Option B (a VS Code custom editor) as the host.** The next plan is `extension-plan.md`. The playground stays, as a test harness and for quick experiments. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 

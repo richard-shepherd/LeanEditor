@@ -1,4 +1,4 @@
-# LeanEditor — VS Code Extension Plan
+# LeanMN — VS Code Extension Plan
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
@@ -81,7 +81,7 @@ Each one ends with something the user can try.
     "Expand Line Selection", and both should be ours inside our editor. Also check Ctrl+/ and Tab.
   - Colours and the editor font from the VS Code theme where possible, or ours for now. The temporary
     controls for the maths stay until E4.
-  - Commands: "Reopen with LeanEditor" / "Reopen as text". Our editor is offered for `.lean` files
+  - Commands: "Reopen with LeanMN" / "Reopen as text". Our editor is offered for `.lean` files
     but isn't the default **(suggested)**, so the user chooses when to use it.
   - Tidy saving: check that the Lean extension's settings (final newline, no trailing spaces) make
     `tidy.ts` unnecessary here.
@@ -106,7 +106,7 @@ Each one ends with something the user can try.
       Ctrl+Y are always the page's. Undo from VS Code's Edit menu still undoes the document directly,
       one edit from the page at a time, and the page takes that in as a change from elsewhere. An
       extension can't take over VS Code's `undo` command.
-    - Commands: "Reopen with LeanEditor" and "Reopen as Text", as buttons on the tab's title bar and in
+    - Commands: "Reopen with LeanMN" and "Reopen as Text", as buttons on the tab's title bar and in
       the command palette.
     - Colours and fonts: still ours. Taking them from the VS Code theme is left for E4, with the other
       settings.

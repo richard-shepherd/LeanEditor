@@ -1,4 +1,4 @@
-# LeanEditor — Discussion Notes
+# LeanMN — Discussion Notes
 
 Freeform running notes from the project discussion. The playground's plan is in `playground-plan.md`. The VS Code extension's plan is in `extension-plan.md` (session 11). To resume, go to "Where we left off".
 
@@ -7,7 +7,7 @@ Freeform running notes from the project discussion. The playground's plan is in 
 - Notes live in `_notes/`.
 
 ## Context so far
-- Working folder: `D:\code\LeanEditor`. Git repo linked to GitHub `richard-shepherd/LeanEditor` (branch `main`, MIT licence). `_notes/` is committed.
+- Working folder: `D:\code\LeanEditor`. Git repo linked to GitHub `richard-shepherd/LeanEditor`, to be renamed `richard-shepherd/LeanMN` (session 14), (branch `main`, MIT licence). `_notes/` is committed.
 - "Lean" = the **Lean theorem prover** (Lean 4 / Mathlib).
 
 ## The problem (user's words, paraphrased)
@@ -197,11 +197,11 @@ The details follow, newest first. Older entries describe things as they were bui
   - The page sends each edit to VS Code's document as one small change, one at a time, based on a version of the document (`vscode/webview/documentSync.ts`). A refused edit is made again on the newer version. Saving, auto-save and the unsaved dot are VS Code's.
   - The document gets the text tidied, so the Lean extension's trimming when (auto-)saving never takes away a space being typed. The page keeps what was typed.
   - Keys the page deals with go no further: VS Code's webview passes every key on to VS Code, so Ctrl+Z undid twice and Ctrl+M switched on "Tab Moves Focus". Undo from VS Code's Edit menu undoes the document directly, one edit at a time, and the page follows.
-  - "Reopen with LeanEditor" / "Reopen as Text" buttons on the tab's title bar.
+  - "Reopen with LeanMN" / "Reopen as Text" buttons on the tab's title bar.
   - `npm run test:vscode` now has 9 tests, and presses real keys in the page through Chromium's debugging port, with Playwright. Switching off the key handling makes the undo and Ctrl+M tests fail, as they should.
 - **Session 12 (2026-12-18): E0, the extension's setup and the host interface.**
   - **The page and its host:** `src/editor/page.ts` is the editor (CodeMirror, the maths, a state per file), and `src/editor/host.ts` the interface between it and its host. The host decides what's shown (`page.show`, `page.setText`), and the page tells it about edits (`host.edited`). `src/editor/main.ts` is now just the playground's page with `playgroundHost.ts`, which has what was there before: the file picker, `FileSync`, saving, the status line and the conflict banner. The playground behaves as before, and its tests pass unchanged. E1 will probably need `edited` to pass the changes rather than just say there are some.
-  - **The extension** is in `vscode/`: `src/extension.ts` (the custom editor, `leanEditor.editor`, offered for `*.lean` but not the default), `webview/` (the page with `vscodeHost.ts`), `test/`. `npm run build:vscode` builds the page with Vite into `vscode/dist/webview`, and the extension and tests with esbuild into `.cjs` files. The extension reads the built `index.html`, and adds a `<base>` for its links and a security policy.
+  - **The extension** is in `vscode/`: `src/extension.ts` (the custom editor, `leanMN.editor`, offered for `*.lean` but not the default), `webview/` (the page with `vscodeHost.ts`), `test/`. `npm run build:vscode` builds the page with Vite into `vscode/dist/webview`, and the extension and tests with esbuild into `.cjs` files. The extension reads the built `index.html`, and adds a `<base>` for its links and a security policy.
   - **For now** the page is read-only (`EditorState.readOnly`, and maths fields don't open), and gets the whole text from the extension at the start and after every change to the document. It doesn't need the Lean extension yet.
   - **Tests in a real VS Code:** `npm run test:vscode` downloads VS Code 1.148 (the user's version) into `.vscode-test/`, and opens a copy of a fixture with our editor, with no other extensions. Two tests: the page shows the file's text, and an edit made elsewhere reaches it. The page reports errors, fonts that didn't load and anything the security policy blocked, and any of them fail the run. Checked by blocking the fonts on purpose: at first that wasn't caught, as fonts only start loading after the text is laid out, so the page now waits two frames and `document.fonts.ready` before saying what it shows. The tests take about 15 s once VS Code is downloaded. VS Code prints a lot of "AgentHost" lines, which don't matter.
   - **Running it:** F5 from VS Code in this repo (`.vscode/launch.json` builds it and opens `D:/code/Lean/Scratchpad`), or the command in the README.

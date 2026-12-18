@@ -30,7 +30,7 @@ A second VS Code window opens, titled "[Extension Development Host]". In it:
 
 1. **Use a copy** of a practice file, so the originals aren't touched: in the Explorer, copy
    one (e.g. `Mechanics of Proof 2.2.lean`) and paste it next to itself.
-2. Close any normal tab showing the copy. Right-click it, **Open With… → LeanEditor spike**.
+2. Close any normal tab showing the copy. Right-click it, **Open With… → LeanMN spike**.
 3. Wait for Lean to check the file, then look at the side panel:
    - Status: "Lean client found", and "Normal text editors showing this file: 0".
    - Diagnostics: any errors or warnings in the file (or 0 if it's clean; add a mistake to see).
@@ -39,4 +39,4 @@ A second VS Code window opens, titled "[Extension Development Host]". In it:
    update? Then undo it (Ctrl+Z) and save (Ctrl+S).
 5. Open the infoview (Ctrl+Shift+Enter). It's not expected to follow this editor's cursor.
 
-Messages are also logged in the Output panel, under "LeanEditor spike". Delete the copy afterwards.
+Messages are also logged in the Output panel, under "LeanMN spike". Delete the copy afterwards.

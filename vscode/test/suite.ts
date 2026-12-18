@@ -41,7 +41,7 @@ const documentIs = (text: string) => waitFor(`the document to be ${JSON.stringif
 async function editor(): Promise<Frame> {
   if (!browser) {
     const { chromium } = await import('playwright-core')
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_EDITOR_DEBUG_PORT}`)
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
     workbench = browser.contexts()[0]!.pages()[0]!
   }
   return waitFor('the page in the webview', async () => {

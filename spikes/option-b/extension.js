@@ -12,10 +12,10 @@ const vscode = require('vscode');
 let log;
 
 function activate(context) {
-  log = vscode.window.createOutputChannel('LeanEditor spike');
+  log = vscode.window.createOutputChannel('LeanMN spike');
   context.subscriptions.push(
     log,
-    vscode.window.registerCustomEditorProvider('leanEditorSpike.view', new SpikeEditor(), {
+    vscode.window.registerCustomEditorProvider('leanMNSpike.view', new SpikeEditor(), {
       webviewOptions: { retainContextWhenHidden: true },
     }),
   );

@@ -1,6 +1,6 @@
 {
-  "name": "lean-editor-spike-b",
-  "displayName": "LeanEditor spike (Option B)",
+  "name": "lean-mn-spike-b",
+  "displayName": "LeanMN spike (Option B)",
   "description": "Throwaway experiment: does a custom editor over a .lean file still get Lean's checking, errors and goals?",
   "version": "0.0.1",
   "private": true,
@@ -12,8 +12,8 @@
   "contributes": {
     "customEditors": [
       {
-        "viewType": "leanEditorSpike.view",
-        "displayName": "LeanEditor spike",
+        "viewType": "leanMNSpike.view",
+        "displayName": "LeanMN spike",
         "selector": [{ "filenamePattern": "*.lean" }],
         "priority": "option"
       }
