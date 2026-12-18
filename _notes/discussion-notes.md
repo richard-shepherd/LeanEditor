@@ -7,7 +7,7 @@ Freeform running notes from the project discussion. The playground's plan is in 
 - Notes live in `_notes/`.
 
 ## Context so far
-- Working folder: `D:\code\LeanEditor`. Git repo linked to GitHub `richard-shepherd/LeanMN` (renamed from `LeanEditor` in session 14), (branch `main`, MIT licence). `_notes/` is committed.
+- Working folder: `D:\code\LeanMN` (it was `D:\code\LeanEditor` until the end of session 14). Git repo linked to GitHub `richard-shepherd/LeanMN` (renamed from `LeanEditor` in session 14; branch `main`, MIT licence). `_notes/` is committed.
 - "Lean" = the **Lean theorem prover** (Lean 4 / Mathlib).
 
 ## The problem (user's words, paraphrased)
@@ -171,17 +171,17 @@ My recommendation (round 3):
 - **The extension plan** (`_notes/extension-plan.md`, steps E0 to E4) was written and **agreed by the user** ("Looks good"). The infoview is a separate panel, like the standard one (user's request).
 
 ## Decisions / answers (session 14, 2026-12-18)
-- **The project and extension are called LeanMN** (user's choice; LeanMN over MN4Lean, and over Claude's other ideas such as Lean Paper). MN = mathematical notation, explained at the top of the README. In the code: extension `local.lean-mn`, custom editor `leanMN.editor`, commands `leanMN.reopenWithLeanMN` ("Reopen with LeanMN") and `leanMN.reopenAsText`. The local folder stays `D:\code\LeanEditor` (Claude's project memory is tied to the path). The user renamed the GitHub repo to `richard-shepherd/LeanMN`, and the local remote points there.
+- **The project and extension are called LeanMN** (user's choice; LeanMN over MN4Lean, and over Claude's other ideas such as Lean Paper). MN = mathematical notation, explained at the top of the README. In the code: extension `local.lean-mn`, custom editor `leanMN.editor`, commands `leanMN.reopenWithLeanMN` ("Reopen with LeanMN") and `leanMN.reopenAsText`. The local folder is renamed `D:\code\LeanMN` by the user after session 14, with Claude's project data (memory and past sessions, kept by path) moved from `C:\Users\richa\.claude\projects\D--code-LeanEditor` to `D--code-LeanMN`. The run commands (`_run-vs.cmd`, the READMEs) no longer depend on the folder's name. The user renamed the GitHub repo to `richard-shepherd/LeanMN`, and the local remote points there.
 - **Long lines in the extension come from Lean's linter.** The user pointed out that VS Code shows the warning for Scratchpad: its `lakefile.toml` has `weak.linter.mathlibStandardSet = true`, which includes the line-length linter. Claude suggested taking it only from Lean in the extension (like VS Code, no duplicate), and keeping `longLines.ts` for the playground. Part of E2; E2 itself not yet agreed.
 
 ## Where we left off
-**Session 13 (2026-12-18): E1 of the extension plan is built**, with the user's OK: files can be edited in our editor in VS Code. Before that: the playground was built and used (sessions 4 to 10), the user chose Option B as the host and agreed the extension plan (session 11, see "Decisions / answers (session 11)" above), and E0 was built and tried (session 12).
+**Session 14 (2026-12-18): the project is renamed LeanMN** (MN = mathematical notation): code, docs, GitHub repo, and the local folder. **Session 13: E1 of the extension plan is built**, with the user's OK: files can be edited in our editor in VS Code. Before that: the playground was built and used (sessions 4 to 10), the user chose Option B as the host and agreed the extension plan (session 11, see "Decisions / answers (session 11)" above), and E0 was built and tried (session 12).
 
 Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's feedback: block comments close themselves, MN in comments, Ctrl+M / Ctrl+L, saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, a warning for long lines, scrolling past the end of the file, chains such as `a = b = c`, tidy saving, the look of the maths (temporary controls), and indentation guides.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **Session 14: the rename to LeanMN is done** (see the decisions above). The GitHub repo is renamed too, and the local remote updated. Claude summarised E2 again (with long lines from Lean's linter), but the rename came first, so **the user hasn't said yes to E2 yet**.
+2. **Session 14: the rename to LeanMN is done** (see the decisions above). The GitHub repo is renamed too, and the local remote updated. **Check the folder rename:** the user was going to rename the checkout to `D:\code\LeanMN` and Claude's project data folder to match, after closing session 14. If this session is in `D:\code\LeanMN` and the memory is there, it worked: tell the user, and check that `_run-vs.cmd` and F5 still work for him. If the memory is missing, the project data folder wasn't moved (see the decisions above). Claude summarised E2 again (with long lines from Lean's linter), but the rename came first, so **the user hasn't said yes to E2 yet**.
 3. **E2** (Lean's errors in place), once he says yes. Later: E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
 4. Feedback from the book still matters, and the playground stays usable while the extension is built.
 5. Playground candidates, if there's a choice to make (these would carry over to the extension):
@@ -449,3 +449,4 @@ Resolved (kept for history):
 - 2026-12-18 (session 14): Nothing unpushed. Claude summarised E2 again. The user pointed out that VS Code already shows the long-line warning for Scratchpad (Mathlib's standard linters are on in its lakefile), so Claude suggested taking it only from Lean in the extension.
 - 2026-12-18 (session 14): The user asked for a better name, with MN in it. **He chose LeanMN.** Renamed in the code, the README (MN explained at the top), `CLAUDE.md` and the launch config; tests pass. The user will rename the GitHub repo.
 - 2026-12-18 (session 14): The user pushed and renamed the GitHub repo to `LeanMN`. The local remote now points there.
+- 2026-12-18 (session 14): The user asked how to rename the checkout folder and keep Claude's memory. Claude made the run commands independent of the folder's name. The user will close the session, rename `D:\code\LeanEditor` to `D:\code\LeanMN`, and rename `C:\Users\richa\.claude\projects\D--code-LeanEditor` to `D--code-LeanMN`. Notes, plans and docs checked. Session 14 ended.
