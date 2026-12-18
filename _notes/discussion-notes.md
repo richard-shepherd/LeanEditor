@@ -177,8 +177,8 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **The user tries E1** with `_run-vs.cmd`, on a *copy* of a practice file at first, as this is the first step that changes files. Things to look at: typing and maths as in the playground, Ctrl+Z / Ctrl+Y, saving and auto-save, Claude's edits arriving while typing, the "Reopen with LeanEditor" / "Reopen as Text" buttons, and how it looks (colours and fonts are still ours).
-3. Then **E2** (Lean's errors in place), after summarising it and getting his OK. Later: E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
+2. **The user tried E1: "Looks good"** (see the log). Claude summarised E2 and asked for his OK.
+3. **E2** (Lean's errors in place), once he says yes. Later: E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
 4. Feedback from the book still matters, and the playground stays usable while the extension is built.
 5. Playground candidates, if there's a choice to make (these would carry over to the extension):
    - M3 step 4, multi-line input (Shift+Enter to split a line).
@@ -437,3 +437,4 @@ Resolved (kept for history):
 - 2026-12-18 (session 12): Claude summarised E1. The user pushed the commits, and asked whether each step is worth doing in a new session to save context and cost. Yes: the notes carry what's needed. The E1 summary was added to the plan, and session 12 ended.
 - 2026-12-18 (session 12): At the user's request, checked that the notes, plans and docs are up to date before a new session. Fixed: `CLAUDE.md` (E0 built, `_run-vs.cmd`, when to run `npm run test:vscode`), the README (`_run-vs.cmd`), the plan (building as done in E0, and the MathLive risk resolved), and where the maths controls are called from.
 - 2026-12-18 (session 13): Nothing unpushed. Claude summarised E1 again, and **the user said yes**. Built and committed: editing in VS Code, with edits sent as small changes, tidy text for the document (the user has auto-save on, and the Lean extension trims when saving), keys handled by the page kept from VS Code, the reopen commands, and 9 tests in a real VS Code that press real keys. Found: VS Code's Undo command works on the document directly, and can't be taken over by an extension, so the keys are the page's. Waiting for the user to try it.
+- 2026-12-18 (session 13): **The user tried E1, on a copy of a practice file: "Looks good".** He changed a calc step to `_ < 17`, and the standard infoview's "All Messages" showed Lean's error for our file, though it doesn't follow our cursor (expected: that's E3). Its "All Messages" section lists the diagnostics of the Lean file it last followed, which was this one, probably from before it was reopened with our editor. His screenshot also has a small red dot to the right of line 30, past the end of the text: asked what it is.
