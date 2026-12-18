@@ -177,7 +177,7 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **The user tried E1: "Looks good"** (see the log). Claude summarised E2 at the end of session 13, but **the user hasn't said yes yet**: he wanted to push first. So summarise it again and get his OK. The summary: underlines for Lean's errors, warnings and infos on the text and the maths, with the message on hover; Lean's progress in our gutter; the long-line warning from Lean's linter when the project turns it on, and ours otherwise; tests in VS Code with made-up diagnostics, as the test copy has no Lean extension.
+2. **The user tried E1: "Looks good"** (see the log). Claude summarised E2 at the end of session 13, but **the user hasn't said yes yet**: he wanted to push first. So summarise it again (the points are in the plan's E2) and get his OK.
 3. **E2** (Lean's errors in place), once he says yes. Later: E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
 4. Feedback from the book still matters, and the playground stays usable while the extension is built.
 5. Playground candidates, if there's a choice to make (these would carry over to the extension):
@@ -300,7 +300,7 @@ The details follow, newest first. Older entries describe things as they were bui
 The extension (Option B):
 - **Goals in MN:** a goal display drawn as maths could be an extra later, alongside the infoview.
 - **Claude seeing the selection** in our editor: a companion text editor whose selection follows ours, or a command that sends the selection to Claude. Low priority (see the session 11 decisions).
-- Does Claude in VS Code get told when the open file changes, with our editor? Only the start of a conversation was tested.
+- Does Claude in VS Code get told when the open file changes, with our editor? Only the start of a conversation was tested. (Claude's edits do show up in our editor: confirmed by the user with E1.)
 
 Input and editing (M3):
 - **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). The user says it's great. While a field is open, a live preview of the generated Lean shows under it instead (built in step 2).
@@ -441,3 +441,4 @@ Resolved (kept for history):
 
 - 2026-12-18 (session 13): Claude summarised E2. The user wants to push first, and hasn't said yes to E2 yet.
 - 2026-12-18 (session 13): **The user confirmed that Claude's edits to the file show up in our editor (E1).**
+- 2026-12-18 (session 13): The user is taking a break, and will carry on in a new session. Notes, plan and docs checked and brought up to date (the E2 summary is now in the plan). Session 13 ended.
