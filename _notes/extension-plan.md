@@ -69,15 +69,26 @@ Each one ends with something the user can try.
 - **E1 — Our editor in VS Code.**
   - The playground page in the custom editor, with MN, typing, comments, everything as now.
   - Edits go to the document, and changes from elsewhere (Claude, the text editor, git) come in.
+    Edits are sent as small changes, not whole texts (`host.edited` will need to pass them). Dirty
+    state, Ctrl+S and auto-save are VS Code's. The extension has to tell its own edits apart from
+    changes made elsewhere, so they don't come back to the page. Maths being typed in an open field
+    reaches the document as in the playground, so Lean sees it at once.
   - Undo: one history, so Ctrl+Z works the same whether the change was ours or not (to work out:
-    VS Code and CodeMirror each have their own).
+    VS Code and CodeMirror each have their own). Likely: ours handles the keys, and VS Code's
+    Undo/Redo commands are passed to it. Changes made elsewhere stay undo steps, as in the playground.
   - Keys: check ours against VS Code's. Ctrl+M is VS Code's "Toggle Tab Key Moves Focus", Ctrl+L is
-    "Expand Line Selection", and both should be ours inside our editor.
-  - Colours from the VS Code theme where possible, or ours for now.
+    "Expand Line Selection", and both should be ours inside our editor. Also check Ctrl+/ and Tab.
+  - Colours and the editor font from the VS Code theme where possible, or ours for now. The temporary
+    controls for the maths stay until E4.
   - Commands: "Reopen with LeanEditor" / "Reopen as text". Our editor is offered for `.lean` files
     but isn't the default **(suggested)**, so the user chooses when to use it.
-  - *To try:* open a practice file with our editor and write proofs, with the normal infoview no use
-    yet. Lean's errors show in VS Code's Problems panel.
+  - Tidy saving: check that the Lean extension's settings (final newline, no trailing spaces) make
+    `tidy.ts` unnecessary here.
+  - Tests in VS Code: typing reaches the document, undo, and a change from elsewhere while maths is
+    being typed.
+  - *To try:* open a practice file (a copy at first, as this is the first step that changes files)
+    with our editor and write proofs, with the normal infoview no use yet. Lean's errors show in
+    VS Code's Problems panel and the red tab title.
 - **E2 — Lean's errors in place.**
   - Errors, warnings and infos underlined in the text and on the maths, with the message on hover.
   - Lean's progress (the orange bar in VS Code's gutter) shown in our gutter.

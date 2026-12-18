@@ -177,7 +177,7 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **The user tried E0 and it looks good** (see the log). **Next: E1** (our editor in VS Code, editable). Claude summarised it at the end of session 12; get his OK if he hasn't given it.
+2. **The user tried E0 and it looks good** (see the log). **Next: E1** (our editor in VS Code, editable). Claude summarised it at the end of session 12 (the points are now in the plan's E1), but **the user hasn't said yes yet**: he chose to start E1 in a new session, to keep the context small. So summarise it again and get his OK.
 3. **E1** (our editor in VS Code, editable), after summarising it and getting his OK. Later steps: E2 (Lean's errors in place), E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
 4. Feedback from the book still matters, and the playground stays usable while the extension is built.
 5. Playground candidates, if there's a choice to make (these would carry over to the extension):
@@ -428,3 +428,4 @@ Resolved (kept for history):
 - 2026-12-18: The user chose to start E0 in a new session. The notes, plans and docs were checked and brought up to date, and session 11 ended.
 - 2026-12-18 (session 12): The user said yes to E0. Built and committed in two parts: the page's link to the server behind `EditorHost` (the playground unchanged), then the extension in `vscode/`, which shows a file read-only, with two tests in a real VS Code (`npm run test:vscode`), and F5 to run it. Waiting for the user to try it before E1.
 - 2026-12-18 (session 12): `_run-vs.cmd` added (it needs `call` before `npm` and `code`, or the script stops after the first). **The user tried E0: "Brilliant!!!"** Changes from the normal editor reach ours, it looks right, hovers show the Lean, it's read-only, switching tabs works, and nothing is logged. He saw messages in the infoview while our tab was active: that's the standard infoview, still following the normal text tab he had open on the same file. The tab title turns red when the file has errors, which VS Code does for any editor. Errors in our view are E2, and an infoview that follows our cursor is E3. He'll mention anything about the look later.
+- 2026-12-18 (session 12): Claude summarised E1. The user pushed the commits, and asked whether each step is worth doing in a new session to save context and cost. Yes: the notes carry what's needed. The E1 summary was added to the plan, and session 12 ended.
