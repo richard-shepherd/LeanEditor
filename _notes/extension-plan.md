@@ -137,7 +137,9 @@ Each one ends with something the user can try.
       decorations like the long lines', so a message about part of some maths underlines all of it. One
       with no length gets the word or character next to it. Hovering shows the messages below the text,
       and the maths' Lean source above. They move with the text while it's edited (not growing with typing
-      at their ends, as in VS Code), until Lean sends new ones.
+      at their ends, as in VS Code), until Lean sends new ones. While a maths field is open, its line's
+      underlines are held as they were: changing them redraws the line, which moves the field and closes
+      it (found by the user). The line catches up when the field closes.
     - Progress: `clientProvider.progressChanged` from the Lean extension's internals
       (`vscode/src/lean.ts`), giving the file and the line ranges still being checked (kind 2 = stopped).
       Shown as a 4 px orange bar in a gutter left of the line numbers, red where Lean stopped. The

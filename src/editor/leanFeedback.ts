@@ -4,7 +4,7 @@
  * gutter. Both move with the text while it's edited, until newer ones arrive.
  */
 import { RangeSet, StateEffect, StateField, type EditorState, type Extension, type Range, type Text } from '@codemirror/state'
-import { Decoration, EditorView, GutterMarker, gutter, hoverTooltip } from '@codemirror/view'
+import { Decoration, EditorView, GutterMarker, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
 import type { Diagnostic, Progress, Severity } from './host.ts'
 import { mapRange, shownRange } from './feedbackRanges.ts'
 import { mathsState } from './maths.ts'
@@ -36,15 +36,36 @@ function shownDiagnostics(state: EditorState): { diagnostic: Diagnostic; from: n
     .sort((a, b) => ORDER.indexOf(b.diagnostic.severity) - ORDER.indexOf(a.diagnostic.severity))
 }
 
-/** Outer decorations, like the long lines', so that they go round the maths, not into it. */
-const underlines = EditorView.outerDecorations.compute(['doc', mathsState, diagnosticsState], (state) =>
+const underlinesFor = (state: EditorState): DecorationSet =>
   Decoration.set(
     shownDiagnostics(state).map(({ diagnostic, from, to }) =>
       Decoration.mark({ class: `lean-diagnostic lean-${diagnostic.severity}`, inclusive: true }).range(from, to),
     ),
     true,
-  ),
-)
+  )
+
+/**
+ * Outer decorations, like the long lines', so that they go round the maths, not into it.
+ *
+ * While a maths field is open, the underlines on its line stay as they are, as in the playground the
+ * long lines do. Changing them makes the editor draw the line again, which moves the field to a new
+ * element and takes away its keyboard focus, closing it. The line catches up when the field closes.
+ */
+const underlines = StateField.define<DecorationSet>({
+  create: underlinesFor,
+  update(old, tr) {
+    const isChanged = <T>(field: StateField<T>) => tr.startState.field(field) !== tr.state.field(field)
+    if (!tr.docChanged && !isChanged(mathsState) && !isChanged(diagnosticsState)) return old
+    const latest = underlinesFor(tr.state)
+    const field = tr.state.field(mathsState).editing?.piece
+    if (!field) return latest
+    const line = tr.state.doc.lineAt(field.from)
+    const kept: Range<Decoration>[] = []
+    old.map(tr.changes).between(line.from, line.to, (from, to, underline) => void kept.push(underline.range(from, to)))
+    return latest.update({ filter: (from, to) => to < line.from || line.to < from, add: kept, sort: true })
+  },
+  provide: (field) => EditorView.outerDecorations.from(field),
+})
 
 /** The messages under the mouse, below the text. The maths' Lean source goes above it. */
 const messageTooltip = hoverTooltip((view, pos, side) => {
