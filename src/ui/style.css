@@ -13,13 +13,13 @@
   --lean-constant: light-dark(#9c5d27, #e0af68);
   --lean-variable: light-dark(#7a3e9d, #c8a0e8);
   --lean-string: light-dark(#448c27, #9ece6a);
-  --lean-maths: light-dark(#333, #e5e7eb);
+  --lean-math: light-dark(#333, #e5e7eb);
   /*
-   * How maths looks: its size relative to the text around it, and an outline added to its strokes, as
-   * the maths font's are thinner than the code's. Exponents (70%) and italic letters are MathLive's own.
+   * How math looks: its size relative to the text around it, and an outline added to its strokes, as
+   * the math font's are thinner than the code's. Exponents (70%) and italic letters are MathLive's own.
    */
-  --maths-size: 1.1em;
-  --maths-thickness: 0.01em;
+  --math-size: 1.1em;
+  --math-thickness: 0.01em;
   font-family: system-ui, sans-serif;
   background: light-dark(#fff, #111827);
   color: light-dark(#111827, #f3f4f6);
@@ -85,7 +85,7 @@ button[aria-pressed='true'] {
   white-space: pre-wrap;
 }
 
-.row .maths {
+.row .math {
   font-size: 1.25rem;
   overflow-x: auto;
   padding: 0.2rem 0;
@@ -187,7 +187,7 @@ button[aria-pressed='true'] {
   border-left-color: light-dark(#111827, #f3f4f6);
 }
 
-/* The part of a line past 100 characters. An image, as a wavy text underline would leave out the maths. */
+/* The part of a line past 100 characters. An image, as a wavy text underline would leave out the math. */
 .too-long {
   padding-bottom: 3px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='3'%3E%3Cpath d='M0 2.5Q1.5 -0.5 3 1.5T6 2.5' fill='none' stroke='%23d97706' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x left bottom;
@@ -320,21 +320,21 @@ button[aria-pressed='true'] {
   justify-content: flex-end;
 }
 
-#editor .maths {
+#editor .math {
   display: inline-block;
-  font-size: var(--maths-size);
-  -webkit-text-stroke-width: var(--maths-thickness);
-  /* Low enough that simple maths doesn't make its line taller than a line of text. */
+  font-size: var(--math-size);
+  -webkit-text-stroke-width: var(--math-thickness);
+  /* Low enough that simple math doesn't make its line taller than a line of text. */
   line-height: 1.2;
 }
 
 /* Keeps fractions clear of the lines above and below. */
-#editor .maths.tall {
+#editor .math.tall {
   padding: 0.35em 0;
 }
 
-.maths {
-  color: var(--lean-maths);
+.math {
+  color: var(--lean-math);
 }
 
 .lean-comment {
@@ -361,16 +361,16 @@ button[aria-pressed='true'] {
   color: var(--lean-string);
 }
 
-/* Maths in a comment is all one colour, like the rest of the comment. Remove this to use the usual colours. */
-.maths.in-comment,
-.maths.in-comment :is(.lean-constant, .lean-variable) {
+/* Math in a comment is all one colour, like the rest of the comment. Remove this to use the usual colours. */
+.math.in-comment,
+.math.in-comment :is(.lean-constant, .lean-variable) {
   color: var(--lean-comment);
 }
 
-/* The field an expression turns into while it's being edited. Sized to match the drawn maths. */
-#editor .maths-field {
-  font-size: var(--maths-size);
-  -webkit-text-stroke-width: var(--maths-thickness);
+/* The field an expression turns into while it's being edited. Sized to match the drawn math. */
+#editor .math-field {
+  font-size: var(--math-size);
+  -webkit-text-stroke-width: var(--math-thickness);
   line-height: 1.2;
   vertical-align: baseline;
   border: none;
@@ -378,32 +378,32 @@ button[aria-pressed='true'] {
   outline: 1px solid var(--accent);
   outline-offset: 2px;
   background: light-dark(#eff6ff, #1e293b);
-  color: var(--lean-maths);
+  color: var(--lean-math);
 }
 
-#editor .maths-field.tall {
+#editor .math-field.tall {
   padding: 0.35em 0;
 }
 
-#editor .maths-field::part(container) {
+#editor .math-field::part(container) {
   min-height: 0;
   padding: 0;
 }
 
-#editor .maths-field::part(content) {
+#editor .math-field::part(content) {
   padding: 0;
 }
 
-#editor .maths-field::part(menu-toggle),
-#editor .maths-field::part(virtual-keyboard-toggle) {
+#editor .math-field::part(menu-toggle),
+#editor .math-field::part(virtual-keyboard-toggle) {
   display: none;
 }
 
-#editor .maths {
+#editor .math {
   cursor: text;
 }
 
-/* The Lean source shown when the mouse rests on some maths. */
+/* The Lean source shown when the mouse rests on some math. */
 #editor .cm-tooltip:has(.lean-source),
 #editor .cm-tooltip:has(.lean-messages) {
   padding: 0.35rem 0.6rem;
@@ -418,7 +418,7 @@ button[aria-pressed='true'] {
   font-size: 0.9rem;
   line-height: 1.5;
   white-space: pre;
-  color: var(--lean-maths);
+  color: var(--lean-math);
 }
 
 /* Lean's messages under the mouse. They can be long, such as the goals left unsolved. */
@@ -505,8 +505,8 @@ button[aria-pressed='true'] {
   color: light-dark(#0b63c4, #4daafc);
 }
 
-/* Maths that has no Lean version, such as an empty fraction, so it isn't in the file. */
-#editor .maths.unsaved {
+/* Math that has no Lean version, such as an empty fraction, so it isn't in the file. */
+#editor .math.unsaved {
   border-bottom: 2px dotted light-dark(#b91c1c, #fca5a5);
 }
 

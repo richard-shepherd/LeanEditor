@@ -103,9 +103,9 @@ test("Lean's hover info for a tactic shows in our editor", async () => {
       }
       return undefined
     })
-    // Not in a maths field, which the test before may have opened: no hover info is asked for while one is.
+    // Not in a math field, which the test before may have opened: no hover info is asked for while one is.
     api.select(uri, at(2, 0))
-    await waitFor('no maths field', () => frame.locator('math-field').count(), (n) => n === 0)
+    await waitFor('no math field', () => frame.locator('math-field').count(), (n) => n === 0)
     // `subst h`, on the second line.
     await frame.locator('.cm-line').nth(1).getByText('subst').hover()
     const hover = frame.locator('.lean-hover')

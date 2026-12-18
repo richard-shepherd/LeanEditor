@@ -1,12 +1,12 @@
 /**
- * Draws the maths in place, and swaps a drawn piece for a MathLive field while it's being edited.
+ * Draws the math in place, and swaps a drawn piece for a MathLive field while it's being edited.
  *
- * Typing where maths belongs opens a new field, so plain Lean is only used for maths when the
+ * Typing where math belongs opens a new field, so plain Lean is only used for math when the
  * user asks for it. Ctrl+M opens a field anywhere else.
  *
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Until then it's only in the saved file, which gets `textWithField`.
- * Maths that's left unfinished, such as `x +`, stays drawn and can be opened again.
+ * Math that's left unfinished, such as `x +`, stays drawn and can be opened again.
  */
 import {
   cursorLineBoundaryBackward,
@@ -45,22 +45,22 @@ import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import type { Names } from '../core/scope.ts'
-import { renderMaths } from '../ui/maths.ts'
+import { renderMath } from '../ui/math.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
 import { LIMIT, checksLongLines, findLongLines } from './longLines.ts'
 import { minimalChange } from './minimalChange.ts'
-import { findNewMaths } from './newMaths.ts'
+import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
-import { endsMaths, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
+import { endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
 
-// The fonts come from the page's stylesheet (see ui/maths.ts).
+// The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
 MathfieldElement.soundsDirectory = null
 
 const isTall = (latex: string) => latex.includes('\\frac')
 
-class DrawnMaths extends WidgetType {
+class DrawnMath extends WidgetType {
   private readonly latex: string
   private readonly isUnsaved: boolean
   private readonly isInComment: boolean
@@ -72,7 +72,7 @@ class DrawnMaths extends WidgetType {
     this.isInComment = place === 'comment'
   }
 
-  override eq(other: DrawnMaths) {
+  override eq(other: DrawnMath) {
     return (
       other.latex === this.latex &&
       other.isUnsaved === this.isUnsaved &&
@@ -83,20 +83,20 @@ class DrawnMaths extends WidgetType {
   override toDOM() {
     // MathLive leaves empty boxes invisible outside a field.
     const visible = (this.latex || '\\placeholder{}').replaceAll('\\placeholder{}', '\\square ')
-    const el = renderMaths(visible, 'span')
+    const el = renderMath(visible, 'span')
     el.classList.toggle('unsaved', this.isUnsaved)
     el.classList.toggle('in-comment', this.isInComment)
     el.classList.toggle('tall', isTall(this.latex))
     return el
   }
 
-  /** Lets the editor's mouse handler see clicks on the maths. */
+  /** Lets the editor's mouse handler see clicks on the math. */
   override ignoreEvent() {
     return false
   }
 }
 
-class MathsField extends WidgetType {
+class MathField extends WidgetType {
   private readonly field: MathfieldElement
 
   constructor(field: MathfieldElement) {
@@ -104,7 +104,7 @@ class MathsField extends WidgetType {
     this.field = field
   }
 
-  override eq(other: MathsField) {
+  override eq(other: MathField) {
     return other.field === this.field
   }
 
@@ -128,7 +128,7 @@ interface Editing {
   preview?: Tooltip
 }
 
-interface Maths {
+interface MathState {
   pieces: Piece[]
   /**
    * The pieces of unfinished expressions. The text of these can't be parsed, or is out of date. It
@@ -143,7 +143,7 @@ interface Maths {
 
 const setEditing = StateEffect.define<Editing | null>()
 
-/** Switches to typing the maths at these positions as plain Lean. */
+/** Switches to typing the math at these positions as plain Lean. */
 const setTyping = StateEffect.define<{ from: number; to: number } | null>()
 
 /** Replaces the whole list of unfinished pieces. Positions are those after the change it comes with. */
@@ -184,7 +184,7 @@ function mapUnfinished(unfinished: Piece[], changes: ChangeSet): Piece[] {
 
 /** Moves a piece along with the text around it. */
 function mapPiece(piece: Piece, changes: ChangeSet): Piece {
-  // Maths that isn't in the text stays in front of what's typed next to it.
+  // Math that isn't in the text stays in front of what's typed next to it.
   const side = piece.from === piece.to ? -1 : 1
   return {
     ...piece,
@@ -196,14 +196,14 @@ function mapPiece(piece: Piece, changes: ChangeSet): Piece {
 
 const isSamePlace = (a: Piece, b: Piece | undefined) => a.from === b?.from && a.to === b.to
 
-const withDecorations = ({ pieces, unfinished, editing, typing }: Omit<Maths, 'decorations'>): Maths => ({
+const withDecorations = ({ pieces, unfinished, editing, typing }: Omit<MathState, 'decorations'>): MathState => ({
   pieces,
   unfinished,
   editing,
   typing,
   decorations: Decoration.set(
     [...pieces.filter((piece) => !isSamePlace(piece, editing?.piece)), ...(editing ? [editing.piece] : [])].map((piece) => {
-      const widget = piece === editing?.piece ? new MathsField(editing.field) : new DrawnMaths(piece)
+      const widget = piece === editing?.piece ? new MathField(editing.field) : new DrawnMath(piece)
       return piece.from === piece.to
         ? Decoration.widget({ widget, side: -1 }).range(piece.from)
         : Decoration.replace({ widget }).range(piece.from, piece.to)
@@ -212,14 +212,14 @@ const withDecorations = ({ pieces, unfinished, editing, typing }: Omit<Maths, 'd
   ),
 })
 
-/** The expression that's being typed as text after `tr`, given all the maths in the new text. */
-function findTyping(maths: Maths, tr: Transaction, pieces: Piece[]): Maths['typing'] {
+/** The expression that's being typed as text after `tr`, given all the math in the new text. */
+function findTyping(math: MathState, tr: Transaction, pieces: Piece[]): MathState['typing'] {
   const { head } = tr.newSelection.main
   const isTouching = (from: number, to: number) => from <= head && head <= to
   for (const effect of tr.effects) if (effect.is(setTyping)) return effect.value
-  const old = maths.typing && {
-    from: tr.changes.mapPos(maths.typing.from, -1),
-    to: tr.changes.mapPos(maths.typing.to, 1),
+  const old = math.typing && {
+    from: tr.changes.mapPos(math.typing.from, -1),
+    to: tr.changes.mapPos(math.typing.to, 1),
   }
   const isStillInside = old && isTouching(old.from, old.to)
   if (!tr.isUserEvent('input') && !tr.isUserEvent('delete')) return isStillInside ? old : null
@@ -234,35 +234,35 @@ function findTyping(maths: Maths, tr: Transaction, pieces: Piece[]): Maths['typi
   for (const { expression: from, ...piece } of pieces) {
     const to = endOfExpression(pieces, { expression: from, ...piece })
     if (!isTouching(from, to)) continue
-    // Maths that was already drawn stays that way when there's typing next to it.
-    const wasDrawn = maths.pieces.some(
+    // Math that was already drawn stays that way when there's typing next to it.
+    const wasDrawn = math.pieces.some(
       (p) =>
         tr.changes.mapPos(p.expression, 1) === from &&
-        !alters(tr.changes, p, endOfExpression(maths.pieces, p)),
+        !alters(tr.changes, p, endOfExpression(math.pieces, p)),
     )
     if (!wasDrawn) return { from, to }
   }
   return null
 }
 
-export const mathsState = StateField.define<Maths>({
+export const mathState = StateField.define<MathState>({
   create: (state) =>
     withDecorations({ pieces: findPieces(state.doc.toString()), unfinished: [], editing: null, typing: null }),
-  update(maths, tr) {
-    let { pieces, unfinished, editing, typing } = maths
+  update(math, tr) {
+    let { pieces, unfinished, editing, typing } = math
     if (tr.docChanged) unfinished = mapUnfinished(unfinished, tr.changes)
     for (const effect of tr.effects) if (effect.is(setUnfinished)) unfinished = effect.value
-    const isSwitching = !tr.docChanged && findTyping(maths, tr, [])?.from !== typing?.from
-    if (tr.docChanged || unfinished !== maths.unfinished || isSwitching) {
+    const isSwitching = !tr.docChanged && findTyping(math, tr, [])?.from !== typing?.from
+    if (tr.docChanged || unfinished !== math.unfinished || isSwitching) {
       const all = allPieces(tr.newDoc.toString(), unfinished)
-      typing = findTyping(maths, tr, all)
+      typing = findTyping(math, tr, all)
       pieces = typing ? all.filter((p) => p.to < typing!.from || typing!.to < p.expression) : all
       if (editing) {
         // Carry on editing if the file changed elsewhere, but not if this piece changed.
         const moved = mapPiece(editing.piece, tr.changes)
         const { from, latex } = moved
-        // Text that's being entered as maths for the first time isn't one of the pieces.
-        const isInText = maths.pieces.some((p) => isSamePlace(p, editing!.piece)) && from < moved.to
+        // Text that's being entered as math for the first time isn't one of the pieces.
+        const isInText = math.pieces.some((p) => isSamePlace(p, editing!.piece)) && from < moved.to
         const piece = isInText
           ? pieces.find((p) => isSamePlace(p, moved) && p.latex === latex)
           : alters(tr.changes, { ...editing.piece, expression: editing.piece.from }, editing.piece.to) ? undefined : moved
@@ -271,11 +271,11 @@ export const mathsState = StateField.define<Maths>({
       }
     }
     for (const effect of tr.effects) if (effect.is(setEditing)) editing = effect.value
-    return pieces === maths.pieces && editing === maths.editing ? maths : withDecorations({ pieces, unfinished, editing, typing })
+    return pieces === math.pieces && editing === math.editing ? math : withDecorations({ pieces, unfinished, editing, typing })
   },
   provide: (field) => [
-    EditorView.decorations.from(field, (maths) => maths.decorations),
-    showTooltip.from(field, (maths) => maths.editing?.preview ?? null),
+    EditorView.decorations.from(field, (math) => math.decorations),
+    showTooltip.from(field, (math) => math.editing?.preview ?? null),
     EditorView.atomicRanges.of((view) => view.state.field(field).decorations),
   ],
 })
@@ -305,8 +305,8 @@ function startEditing(view: EditorView, piece: Piece, entry: Entry) {
   else if (entry === 'end') field.position = field.lastOffset
   else field.position = Math.max(0, field.getOffsetFromPoint(entry.x, entry.y))
 
-  // MathLive may write the same maths differently, so changes are judged against its own version.
-  // Text that's being turned into maths has to be kept even if it isn't changed any more.
+  // MathLive may write the same math differently, so changes are judged against its own version.
+  // Text that's being turned into math has to be kept even if it isn't changed any more.
   originals.set(field, piece.isConversion ? null : readLatex(field))
   showPreview(view)
 }
@@ -319,11 +319,11 @@ const endOfExpression = (pieces: Piece[], { expression, to }: Piece) =>
 
 /** Shows the Lean version of the field's contents underneath it. */
 function showPreview(view: EditorView) {
-  const { pieces, editing } = view.state.field(mathsState)
+  const { pieces, editing } = view.state.field(mathState)
   if (!editing) return
   const { piece, field } = editing
   const doc = view.state.doc.toString()
-  // Maths that hasn't been changed shows the Lean exactly as it is in the text.
+  // Math that hasn't been changed shows the Lean exactly as it is in the text.
   const latex = readLatex(field)
   const isUntouched = latex === originals.get(field) && piece.problem === undefined
   if (latex.trim() === '') {
@@ -363,7 +363,7 @@ const drawProblem = (problem: string) => drawNote(`Not saved yet: ${problem}`, '
  * Returns the change to the text, for updating positions from before it.
  */
 function keepChanges(view: EditorView): ChangeSet {
-  const { pieces, unfinished, editing } = view.state.field(mathsState)
+  const { pieces, unfinished, editing } = view.state.field(mathState)
   const none = view.state.changes()
   if (!editing) return none
   const { piece, field } = editing
@@ -395,7 +395,7 @@ function keepChanges(view: EditorView): ChangeSet {
     .sort((a, b) => a.from - b.from)
   // The first line may have been deleted.
   const allLines = lines.map((p) => ({ ...p, expression: lines[0]!.from }))
-  // Finished maths is normally found in the text, unless what should come after it is missing.
+  // Finished math is normally found in the text, unless what should come after it is missing.
   // Types, and statements such as `Even n`, are found but aren't drawn.
   const isFound = piece.place ? isFinished || (piece.place === 'code' && lean !== null) : isFinished && findMathRanges(text, 'all').some((r) => r.expr && r.start === allLines[0]?.from && r.end === allLines.at(-1)?.to)
   const others = mapUnfinished(
@@ -420,12 +420,12 @@ const isRedoKey = (event: KeyboardEvent) =>
 
 function createField(view: EditorView, latex: string): MathfieldElement {
   const field = new MathfieldElement({ mathVirtualKeyboardPolicy: 'manual' })
-  field.className = 'maths-field'
+  field.className = 'math-field'
   field.classList.toggle('tall', isTall(latex))
   field.value = latex
 
   const editing = () => {
-    const current = view.state.field(mathsState).editing
+    const current = view.state.field(mathState).editing
     return current?.field === field ? current : null
   }
 
@@ -497,31 +497,31 @@ function createField(view: EditorView, latex: string): MathfieldElement {
 }
 
 /** Whether there's an open field with changes that haven't been put in the text. */
-const isFieldChanged = ({ editing }: Maths) =>
+const isFieldChanged = ({ editing }: MathState) =>
   editing !== null && readLatex(editing.field) !== originals.get(editing.field)
 
 /** The text with the contents of the open field in it, which is what gets saved. */
 export function textWithField(state: EditorState): string {
   const doc = state.doc.toString()
-  const { editing } = state.field(mathsState)
+  const { editing } = state.field(mathState)
   if (editing?.lean === undefined) return doc
   return doc.slice(0, editing.piece.from) + editing.lean + doc.slice(editing.piece.to)
 }
 
 /**
  * A position in the editor's text as a position in the text `textWithField` gives, and back. Positions
- * after an open field move by how much longer its maths' Lean is than the text it replaces. Positions in
+ * after an open field move by how much longer its math' Lean is than the text it replaces. Positions in
  * the field itself go to its start.
  */
 export function toTextWithField(state: EditorState, pos: number): number {
-  const { editing } = state.field(mathsState)
+  const { editing } = state.field(mathState)
   if (editing?.lean === undefined || pos <= editing.piece.from) return pos
   if (pos < editing.piece.to) return editing.piece.from
   return pos + editing.lean.length - (editing.piece.to - editing.piece.from)
 }
 
 export function fromTextWithField(state: EditorState, pos: number): number {
-  const { editing } = state.field(mathsState)
+  const { editing } = state.field(mathState)
   if (editing?.lean === undefined || pos <= editing.piece.from) return pos
   const end = editing.piece.from + editing.lean.length
   if (pos < end) return editing.piece.from
@@ -530,10 +530,10 @@ export function fromTextWithField(state: EditorState, pos: number): number {
 
 /**
  * The cursor or selection in the text `textWithField` gives. In an open field, it's the end of the
- * field's maths: what has been typed so far, as if typing it as text.
+ * field's math: what has been typed so far, as if typing it as text.
  */
 export function selectionInText(state: EditorState): { anchor: number; head: number } {
-  const { editing } = state.field(mathsState)
+  const { editing } = state.field(mathState)
   if (editing) {
     const end = editing.lean === undefined ? editing.piece.to : editing.piece.from + editing.lean.length
     return { anchor: end, head: end }
@@ -558,13 +558,13 @@ export function selectInText(view: EditorView, pos: number, to = pos) {
 
 /** Whether an update changes what `textWithField` gives. */
 export const changesSavedText = ({ docChanged, startState, state }: ViewUpdate): boolean =>
-  docChanged || startState.field(mathsState).editing?.lean !== state.field(mathsState).editing?.lean
+  docChanged || startState.field(mathState).editing?.lean !== state.field(mathState).editing?.lean
 
 /** How the text differs from a new version of the file, with positions in the text as it is without the open field's changes. */
 function findIncoming(state: EditorState, newText: string) {
   const change = minimalChange(textWithField(state), newText)
   if (!change) return null
-  const { editing, pieces } = state.field(mathsState)
+  const { editing, pieces } = state.field(mathState)
   if (!editing) return { change, isInField: false }
   const { piece, lean } = editing
   const added = lean === undefined ? 0 : lean.length - (piece.to - piece.from)
@@ -573,11 +573,11 @@ function findIncoming(state: EditorState, newText: string) {
   return { change: { ...change, from: change.from - added, to: change.to - added }, isInField: false }
 }
 
-/** The transaction that brings in a new version of the file. An open field is kept if its maths is still the same. */
+/** The transaction that brings in a new version of the file. An open field is kept if its math is still the same. */
 export function incomingChange(state: EditorState, newText: string): { changes: ChangeSet; effects: StateEffect<unknown>[] } | null {
   const incoming = findIncoming(state, newText)
   if (!incoming) return null
-  if (!incoming.isInField || state.field(mathsState).editing?.lean === undefined) {
+  if (!incoming.isInField || state.field(mathState).editing?.lean === undefined) {
     return { changes: state.changes(incoming.change), effects: [] }
   }
   return {
@@ -588,30 +588,30 @@ export function incomingChange(state: EditorState, newText: string): { changes: 
 
 /** Keeps what's in the open field and closes it, if anything in it was changed. */
 function leaveChangedField(view: EditorView) {
-  const maths = view.state.field(mathsState, false)
-  if (!maths?.editing || !isFieldChanged(maths)) return
-  const { to } = maths.editing.piece
+  const math = view.state.field(mathState, false)
+  if (!math?.editing || !isFieldChanged(math)) return
+  const { to } = math.editing.piece
   stopEditing(view, keepChanges(view).mapPos(to, 1))
 }
 
-/** The same, but only if a change that's about to come in would replace the maths in the field. */
+/** The same, but only if a change that's about to come in would replace the math in the field. */
 export function keepFieldIfReplaced(view: EditorView, newText: string) {
   if (findIncoming(view.state, newText)?.isInField) leaveChangedField(view)
 }
 
 function namesInField(view: EditorView): Names {
-  const { pieces, editing } = view.state.field(mathsState)
+  const { pieces, editing } = view.state.field(mathState)
   if (!editing) return new Map()
   const { piece } = editing
   return namesForPiece(view.state.doc.toString(), piece, endOfExpression(pieces, piece))
 }
 
 const isLeanKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'l'
-const isMathsKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'm'
+const isMathKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'm'
 
 /** Deals with keys that finish with a field and carry on in the text. Returns false for any others. */
 function endField(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
-  const { editing, pieces } = view.state.field(mathsState)
+  const { editing, pieces } = view.state.field(mathState)
   if (editing?.field !== field) return false
   const { piece } = editing
   const { key } = event
@@ -620,12 +620,12 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     editAsLean(view)
     return true
   }
-  // It's already maths. The default would be one of MathLive's or the browser's own commands.
-  if (isMathsKey(event)) return true
+  // It's already math. The default would be one of MathLive's or the browser's own commands.
+  if (isMathKey(event)) return true
   if (event.altKey !== event.ctrlKey || event.metaKey) return false
 
   if (key === 'Home' || key === 'End') {
-    // The first press goes to the end of the maths, and the next one to the end of the line.
+    // The first press goes to the end of the math, and the next one to the end of the line.
     const isEnd = key === 'End'
     if (event.ctrlKey || !field.selectionIsCollapsed || field.mode !== 'math') return false
     if (field.position !== (isEnd ? field.lastOffset : 0)) return false
@@ -645,14 +645,14 @@ function endField(view: EditorView, field: MathfieldElement, event: KeyboardEven
     return true
   }
   if (latex === '-' && key === '-' && !piece.place) {
-    // This is a comment, not maths.
+    // This is a comment, not math.
     const to = piece.from === piece.to ? piece.to : endOfExpression(pieces, piece)
     if (piece.from !== to) return false
     stopEditing(view, to)
     typeText(view, '--')
     return true
   }
-  if (key.length !== 1 || !endsMaths(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place)) return false
+  if (key.length !== 1 || !endsMath(field, key, view.state.sliceDoc(piece.expression, piece.from), piece.place)) return false
   stopEditing(view, keepChanges(view).mapPos(piece.to, 1))
   if (key === ':' && !piece.place) typeAssign(view)
   // Leaving the field has already put in the closing backtick.
@@ -669,7 +669,7 @@ const typeText = (view: EditorView, text: string) =>
 /** What's still to be typed of a `:= ` that was put in when its `:` was typed. */
 let alreadyTyped: { pos: number; rest: string } | null = null
 
-/** After maths, `:` is always the start of `:=`. Moves past the one that's there, or puts one in. */
+/** After math, `:` is always the start of `:=`. Moves past the one that's there, or puts one in. */
 function typeAssign(view: EditorView) {
   const { head } = view.state.selection.main
   const existing = /^\s*:= ?/.exec(view.state.sliceDoc(head))?.[0]
@@ -678,9 +678,9 @@ function typeAssign(view: EditorView) {
   alreadyTyped = { pos: view.state.selection.main.head, rest: '= ' }
 }
 
-/** Turns the maths at the cursor into plain Lean, to be typed as text. It's drawn again once the cursor leaves it. */
+/** Turns the math at the cursor into plain Lean, to be typed as text. It's drawn again once the cursor leaves it. */
 function editAsLean(view: EditorView): boolean {
-  const { editing, pieces, unfinished, typing } = view.state.field(mathsState)
+  const { editing, pieces, unfinished, typing } = view.state.field(mathState)
   const { head } = view.state.selection.main
   const piece = editing?.piece ?? pieces.find((p) => p.from <= head && head <= p.to)
   if (!piece) {
@@ -716,23 +716,23 @@ function editAsLean(view: EditorView): boolean {
 }
 
 /** Opens a field at the cursor, wherever it is, or for the selected text. */
-function editAsMaths(view: EditorView): boolean {
-  if (view.state.field(mathsState).typing) view.dispatch({ effects: setTyping.of(null) })
+function editAsMath(view: EditorView): boolean {
+  if (view.state.field(mathState).typing) view.dispatch({ effects: setTyping.of(null) })
   const { from, to, head } = view.state.selection.main
-  const touching = view.state.field(mathsState).pieces.find((p) => p.from <= to && from <= p.to)
+  const touching = view.state.field(mathState).pieces.find((p) => p.from <= to && from <= p.to)
   if (touching) {
     startEditing(view, touching, head <= touching.from ? 'start' : 'end')
     return true
   }
-  const piece = findNewMaths(view.state.doc.toString(), from, to)
+  const piece = findNewMath(view.state.doc.toString(), from, to)
   if (piece) startEditing(view, piece, 'end')
   return true
 }
 
-/** Opens a field for new maths, or the maths next to the cursor, when a key that belongs in it is typed in the text. */
-function typeMaths(event: KeyboardEvent, view: EditorView): boolean {
+/** Opens a field for new math, or the math next to the cursor, when a key that belongs in it is typed in the text. */
+function typeMath(event: KeyboardEvent, view: EditorView): boolean {
   if (isLeanKey(event)) return editAsLean(view)
-  if (isMathsKey(event)) return editAsMaths(view)
+  if (isMathKey(event)) return editAsMath(view)
   const { key } = event
   // Ctrl+Alt is AltGr, which some keyboards need for symbols.
   if (key.length !== 1 || event.altKey !== event.ctrlKey || event.metaKey || event.isComposing) return false
@@ -746,28 +746,28 @@ function typeMaths(event: KeyboardEvent, view: EditorView): boolean {
     return true
   }
 
-  const { pieces: allPieces, typing } = view.state.field(mathsState)
+  const { pieces: allPieces, typing } = view.state.field(mathState)
   if (!main.empty || typing) return false
-  // Next to maths in a comment, typing is more of the comment.
+  // Next to math in a comment, typing is more of the comment.
   const pieces = allPieces.filter((p) => !p.place)
-  const canBeMaths = /[^\s:;,)\]}]/.test(key)
+  const canBeMath = /[^\s:;,)\]}]/.test(key)
   let left = pieces.findLast((p) => p.to === head)
   const right = pieces.find((p) => p.from === head)
   if (left && key === ':') {
     typeAssign(view)
     return true
   }
-  // After a space, only what must be maths goes back into it. `-` may be the start of a comment.
+  // After a space, only what must be math goes back into it. `-` may be the start of a comment.
   const nearest = pieces.findLast((p) => p.to < head)
   if (!left && nearest && /^[ \t]+$/.test(view.state.sliceDoc(nearest.to, head))) {
     const last = tokenize(view.state.sliceDoc(nearest.expression, nearest.to)).at(-1)?.text ?? ''
     const isComment = key === '-' && !canContinue(last, 'x')
     if (canContinue(last, key) && !isComment) {
       view.dispatch({ changes: { from: nearest.to, to: head }, annotations: isolateHistory.of('before') })
-      left = view.state.field(mathsState).pieces.findLast((p) => p.to === nearest.to)
+      left = view.state.field(mathState).pieces.findLast((p) => p.to === nearest.to)
     }
   }
-  if (canBeMaths && (left || right)) startEditing(view, (left ?? right)!, left ? 'end' : 'start')
+  if (canBeMath && (left || right)) startEditing(view, (left ?? right)!, left ? 'end' : 'start')
   else {
     const text = view.state.doc.toString()
     const expression = findSlot(text, head, key)
@@ -779,12 +779,12 @@ function typeMaths(event: KeyboardEvent, view: EditorView): boolean {
     }
     startEditing(view, { from: pos, to: pos, latex: '', expression: expression === head ? pos : expression }, 'end')
   }
-  const field = view.state.field(mathsState).editing?.field
+  const field = view.state.field(mathState).editing?.field
   if (field) typeInto(field, key, () => namesInField(view))
   return true
 }
 
-/** Puts the drawn maths back, dropping any changes that haven't been kept, and the cursor in the text at `pos`. */
+/** Puts the drawn math back, dropping any changes that haven't been kept, and the cursor in the text at `pos`. */
 function stopEditing(view: EditorView, pos: number, goalColumn?: number) {
   view.dispatch({
     effects: setEditing.of(null),
@@ -805,7 +805,7 @@ function caretX(field: MathfieldElement): number {
 
 /**
  * Moves from the line holding `pos` to the one above or below, as close as possible to `x`. Opens
- * the maths there if that's where `x` falls, or if it continues `expression`. Returns false if
+ * the math there if that's where `x` falls, or if it continues `expression`. Returns false if
  * there's no such line.
  */
 function moveToLine(view: EditorView, pos: number, step: 1 | -1, x: number, expression?: number): boolean {
@@ -826,7 +826,7 @@ function moveToLine(view: EditorView, pos: number, step: 1 | -1, x: number, expr
   const box = lineElement.getBoundingClientRect()
   const y = (box.top + box.bottom) / 2
 
-  for (const piece of view.state.field(mathsState).pieces) {
+  for (const piece of view.state.field(mathState).pieces) {
     if (piece.from < line.from || piece.to > line.to) continue
     const left = view.coordsAtPos(piece.from, 1)?.left
     const right = view.coordsAtPos(piece.to, -1)?.right
@@ -841,23 +841,23 @@ function moveToLine(view: EditorView, pos: number, step: 1 | -1, x: number, expr
   return true
 }
 
-/** ← and →: into the maths if the cursor is next to it, otherwise one character along. */
+/** ← and →: into the math if the cursor is next to it, otherwise one character along. */
 const moveSideways = (forward: boolean) => (view: EditorView) => {
   const { main } = view.state.selection
   if (!main.empty) return false
-  const piece = view.state.field(mathsState).pieces.find((p) => (forward ? p.from : p.to) === main.head)
+  const piece = view.state.field(mathState).pieces.find((p) => (forward ? p.from : p.to) === main.head)
   if (piece) startEditing(view, piece, forward ? 'start' : 'end')
   else view.dispatch({ selection: EditorSelection.single(view.moveByChar(main, forward).head), scrollIntoView: true })
   return true
 }
 
 /**
- * Backspace and Delete go into the maths next to the cursor. CodeMirror would delete all of it,
- * which is too much for one key. Maths can still be selected and then deleted.
+ * Backspace and Delete go into the math next to the cursor. CodeMirror would delete all of it,
+ * which is too much for one key. Math can still be selected and then deleted.
  */
-const deleteIntoMaths = (forward: boolean) => (view: EditorView) => {
+const deleteIntoMath = (forward: boolean) => (view: EditorView) => {
   const { main } = view.state.selection
-  if (!main.empty || !view.state.field(mathsState).pieces.some((p) => (forward ? p.from : p.to) === main.head)) return false
+  if (!main.empty || !view.state.field(mathState).pieces.some((p) => (forward ? p.from : p.to) === main.head)) return false
   return moveSideways(forward)(view)
 }
 
@@ -874,12 +874,12 @@ const moveVertically = (step: 1 | -1) => (view: EditorView) => {
 const openOnClick = EditorView.domEventHandlers({
   mousedown(event, view) {
     if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false
-    const drawn = (event.target as Element).closest('.maths')
+    const drawn = (event.target as Element).closest('.math')
     if (!drawn) return false
     const oldPos = view.posAtDOM(drawn)
-    if (!view.state.field(mathsState).pieces.some((p) => p.from === oldPos)) return false
+    if (!view.state.field(mathState).pieces.some((p) => p.from === oldPos)) return false
     const pos = keepChanges(view).mapPos(oldPos, 1)
-    const piece = view.state.field(mathsState).pieces.find((p) => p.from === pos)
+    const piece = view.state.field(mathState).pieces.find((p) => p.from === pos)
     if (!piece) return false
     event.preventDefault()
     startEditing(view, piece, { x: event.clientX, y: event.clientY })
@@ -890,7 +890,7 @@ const openOnClick = EditorView.domEventHandlers({
 /** Shows the Lean source of the whole expression under the mouse, unless one is being edited. */
 const leanTooltip = hoverTooltip(
   (view, pos) => {
-    const { pieces, editing } = view.state.field(mathsState)
+    const { pieces, editing } = view.state.field(mathState)
     const piece = pieces.find((p) => p.from === pos)
     if (!piece || editing) return null
     const end = endOfExpression(pieces, piece)
@@ -931,13 +931,13 @@ function drawSource(text: string, start: number, end: number): HTMLElement {
   return dom
 }
 
-export const maths: Extension = [
-  mathsState,
+export const math: Extension = [
+  mathState,
   history(),
-  // Undoing a change to the text also brings back what was known about unfinished maths.
+  // Undoing a change to the text also brings back what was known about unfinished math.
   invertedEffects.of((tr) =>
     tr.docChanged || tr.effects.some((effect) => effect.is(setUnfinished))
-      ? [setUnfinished.of(tr.startState.field(mathsState).unfinished)]
+      ? [setUnfinished.of(tr.startState.field(mathState).unfinished)]
       : [],
   ),
   leanTooltip,
@@ -946,7 +946,7 @@ export const maths: Extension = [
     EditorView.domEventHandlers({
       keydown(event, view) {
         // Keys pressed in a field also arrive here.
-        if (view.state.field(mathsState).editing || !typeMaths(event, view)) return false
+        if (view.state.field(mathState).editing || !typeMath(event, view)) return false
         event.preventDefault()
         return true
       },
@@ -959,8 +959,8 @@ export const maths: Extension = [
       { key: 'Mod-Shift-z', run: redo, preventDefault: true },
       { key: 'ArrowLeft', run: moveSideways(false) },
       { key: 'ArrowRight', run: moveSideways(true) },
-      ...['Backspace', 'Shift-Backspace', 'Mod-Backspace'].map((key) => ({ key, run: deleteIntoMaths(false) })),
-      ...['Delete', 'Mod-Delete'].map((key) => ({ key, run: deleteIntoMaths(true) })),
+      ...['Backspace', 'Shift-Backspace', 'Mod-Backspace'].map((key) => ({ key, run: deleteIntoMath(false) })),
+      ...['Delete', 'Mod-Delete'].map((key) => ({ key, run: deleteIntoMath(true) })),
       { key: 'ArrowUp', run: moveVertically(-1) },
       { key: 'ArrowDown', run: moveVertically(1) },
     ]),

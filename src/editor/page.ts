@@ -1,4 +1,4 @@
-/** The editor itself: Lean source with the maths drawn in place. Its host decides what file it shows. */
+/** The editor itself: Lean source with the math drawn in place. Its host decides what file it shows. */
 import { isolateHistory } from '@codemirror/commands'
 import { EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
@@ -14,11 +14,11 @@ import {
   changesSavedText,
   incomingChange,
   keepFieldIfReplaced,
-  maths,
+  math,
   selectInText,
   selectionInText,
   textWithField,
-} from './maths.ts'
+} from './math.ts'
 import { textEditing } from './textEditing.ts'
 
 /** Starts the editor in `#editor`, and hands it to `host`. */
@@ -40,10 +40,10 @@ export function startPage(host: EditorHost) {
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
         lineNumbers(),
-        // The browser's own highlighting of selected text leaves out the maths.
+        // The browser's own highlighting of selected text leaves out the math.
         drawSelection(),
         scrollPastEnd(),
-        maths,
+        math,
         textEditing,
         highlighting,
         indentGuides,
@@ -125,7 +125,7 @@ export function startPage(host: EditorHost) {
     else states.set(file, state.update({ effects }).state)
   }
 
-  // The maths fonts may load after the text is laid out, changing the heights of lines.
+  // The math fonts may load after the text is laid out, changing the heights of lines.
   document.fonts.addEventListener('loadingdone', () => view.requestMeasure())
   host.start(page)
 }

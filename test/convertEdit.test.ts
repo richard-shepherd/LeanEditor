@@ -34,22 +34,22 @@ test('a line only has to make sense with its neighbours', () => {
   expect(edit(twoLines, 'b * 3', '\\frac{b}{3}-')).toMatchObject({ lean: 'b / 3 -', problem: null, isFinished: false })
 })
 
-test('unfinished maths still gives Lean', () => {
+test('unfinished math still gives Lean', () => {
   expect(edit(oneLine, 'a = 2', 'a=2+')).toMatchObject({ lean: 'a = 2 +', problem: null, isFinished: false })
   expect(edit(oneLine, 'a = 2', 'a')).toMatchObject({ lean: 'a', problem: null, isFinished: false })
   expect(edit(oneLine, 'a*b <= 2', 'a<2)')).toMatchObject({ lean: 'a < 2)', problem: null, isFinished: false })
 })
 
-test("maths with no Lean version doesn't change the text", () => {
+test("math with no Lean version doesn't change the text", () => {
   expect(edit(oneLine, 'a = 2', 'a=\\frac{1}{}')).toEqual({ lean: null, text: oneLine, problem: 'empty box', isFinished: false })
 })
 
-test('leaving a box empty deletes the maths', () => {
+test('leaving a box empty deletes the math', () => {
   expect(edit(oneLine, 'a = 2', '')).toEqual({ lean: '', text: oneLine.replace('a = 2', ''), problem: null, isFinished: true })
   expect(edit(twoLines, 'b * 3', '')).toMatchObject({ lean: '', problem: null, isFinished: false })
 })
 
-test('new maths is judged without what has not been typed yet', () => {
+test('new math is judged without what has not been typed yet', () => {
   const enter = (before: string, latex: string, after = '') => {
     const at = before.length
     return convertEdit(before + after, { from: at, to: at, latex: '', expression: at }, at, latex)

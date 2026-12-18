@@ -1,4 +1,4 @@
-/** Lean's abbreviations, such as `\R` for ℝ, in the text around the maths. They work as in VS Code. */
+/** Lean's abbreviations, such as `\R` for ℝ, in the text around the math. They work as in VS Code. */
 import { AbbreviationProvider } from '@leanprover/unicode-input'
 
 const provider = new AbbreviationProvider({ abbreviationCharacter: '\\', customTranslations: {}, eagerReplacementEnabled: true })

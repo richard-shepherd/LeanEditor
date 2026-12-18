@@ -1,6 +1,6 @@
 /**
- * What keys do in a maths field, where that differs from MathLive's defaults. The aim is that
- * both WA-style maths and plain Lean, such as `a * b ^ 2 / 3 + 1`, can be typed and come out right.
+ * What keys do in a math field, where that differs from MathLive's defaults. The aim is that
+ * both WA-style math and plain Lean, such as `a * b ^ 2 / 3 + 1`, can be typed and come out right.
  */
 import type { MathfieldElement } from 'mathlive'
 import { endsWithFunction } from '../core/fromLatex.ts'
@@ -165,11 +165,11 @@ function selectNumerator(field: MathfieldElement, { items, starts }: Before) {
 }
 
 /**
- * Whether a key ends the maths: `:`, or a closing bracket that has no partner. `earlier` is the
- * part of the expression on the lines before. Outside the usual places for maths, other
+ * Whether a key ends the math: `:`, or a closing bracket that has no partner. `earlier` is the
+ * part of the expression on the lines before. Outside the usual places for math, other
  * punctuation ends it too.
  */
-export function endsMaths(field: MathfieldElement, key: string, earlier: string, place: Piece['place']): boolean {
+export function endsMath(field: MathfieldElement, key: string, earlier: string, place: Piece['place']): boolean {
   if (field.mode !== 'math') return false
   if (key === ':' || (place && /[,;\]`]/.test(key))) return true
   if (key !== ')' && key !== '}') return false

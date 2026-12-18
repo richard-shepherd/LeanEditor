@@ -1,10 +1,10 @@
-import { findCommentMaths } from '../core/commentMaths.ts'
+import { findCommentMath } from '../core/commentMath.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { toLatex, toLatexLines } from '../core/toLatex.ts'
 
 /**
- * The part of a maths expression that lies on one line. Drawn, and edited, as a unit. `from` and
- * `to` are the same for maths that's being entered, or has no Lean version, so isn't in the text.
+ * The part of a math expression that lies on one line. Drawn, and edited, as a unit. `from` and
+ * `to` are the same for math that's being entered, or has no Lean version, so isn't in the text.
  */
 export interface Piece {
   from: number
@@ -13,20 +13,20 @@ export interface Piece {
   /** Where the whole expression starts. Pieces of the same expression share this. */
   expression: number
   /**
-   * Set for maths outside the usual places. In a comment, `from` and `to` include the backticks
+   * Set for math outside the usual places. In a comment, `from` and `to` include the backticks
    * around it. In other code, it's only drawn while it's being edited.
    */
   place?: 'comment' | 'code'
-  /** Set for existing text that's being turned into maths. Its spacing is then tidied up. */
+  /** Set for existing text that's being turned into math. Its spacing is then tidied up. */
   isConversion?: boolean
-  /** Set if the expression can't be found in the text. Only for maths that was edited and then left like that. */
+  /** Set if the expression can't be found in the text. Only for math that was edited and then left like that. */
   isUnfinished?: boolean
   /** Why `latex` has no Lean version, if it hasn't. The text then holds the last version that had one. */
   problem?: string
 }
 
 /**
- * Splits each maths range into one piece per line, so the file keeps its line breaks and
+ * Splits each math range into one piece per line, so the file keeps its line breaks and
  * indentation. Ranges that can't be drawn are left out.
  */
 export function findPieces(text: string): Piece[] {
@@ -45,7 +45,7 @@ export function findPieces(text: string): Piece[] {
       lineStart = lineEnd + 1
     }
   }
-  for (const { start, end, expr } of findCommentMaths(text)) {
+  for (const { start, end, expr } of findCommentMath(text)) {
     pieces.push({ from: start, to: end, latex: toLatex(expr), expression: start, place: 'comment' })
   }
   return pieces.sort((a, b) => a.from - b.from)

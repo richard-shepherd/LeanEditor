@@ -17,7 +17,7 @@ export function mapRange<T extends { from: number; to: number }>(range: T, chang
 
 /**
  * Where a message is underlined. One with no length gets the word or character next to it, as an
- * underline needs something to go under. Maths is drawn as a unit, so a message about part of it
+ * underline needs something to go under. Math is drawn as a unit, so a message about part of it
  * underlines all of it. Null for a message on an empty line.
  */
 export function shownRange(doc: Text, range: { from: number; to: number }, pieces: readonly Pick<Piece, 'from' | 'to'>[]): { from: number; to: number } | null {

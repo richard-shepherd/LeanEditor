@@ -33,7 +33,7 @@ export function vscodeHost(): EditorHost {
       event.stopPropagation()
     }
   })
-  // The infoview's key, caught before the editor and maths fields see it. The Lean extension binds the same
+  // The infoview's key, caught before the editor and math fields see it. The Lean extension binds the same
   // key to its own infoview, and its binding can win in VS Code, so it's done here, and goes no further.
   document.addEventListener(
     'keydown',

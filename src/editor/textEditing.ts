@@ -1,4 +1,4 @@
-/** Typing in the text around the maths: ordinary editing keys, Lean's abbreviations, and block comments. */
+/** Typing in the text around the math: ordinary editing keys, Lean's abbreviations, and block comments. */
 import { defaultKeymap, indentLess, indentMore, insertNewlineKeepIndent } from '@codemirror/commands'
 import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'

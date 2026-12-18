@@ -50,11 +50,11 @@ export interface GutterLook {
 export interface Page {
   /** Shows `file`. Each file keeps its own edits and undo history while another one is shown. */
   show(file: PageFile): void
-  /** The file's text as it should be saved, including maths being typed in an open field. */
+  /** The file's text as it should be saved, including math being typed in an open field. */
   textOf(file: PageFile): string
   /** Puts in the file's new text after a change made elsewhere, as one undo step. */
   setText(file: PageFile, text: string): void
-  /** Called before `setText`, so that an open maths field can be kept if its text is replaced. */
+  /** Called before `setText`, so that an open math field can be kept if its text is replaced. */
   beforeReload(file: PageFile, text: string): void
   /**
    * Lean's messages about the file, replacing any earlier ones. Their positions are in `base`, the

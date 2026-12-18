@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { findSlot } from '../src/editor/slot.ts'
 
-/** What typing a key at the `|` does: opens new maths, continues an expression, or is just text. */
+/** What typing a key at the `|` does: opens new math, continues an expression, or is just text. */
 function typing(key: string, marked: string): 'new' | 'continue' | 'text' {
   const pos = marked.indexOf('|')
   const start = findSlot(marked.replace('|', ''), pos, key)
@@ -9,7 +9,7 @@ function typing(key: string, marked: string): 'new' | 'continue' | 'text' {
 }
 const step = 'example {x A : ℝ} : x = 1 := by\n  calc\n    x = 2 := foo\n    '
 
-describe('where maths opens', () => {
+describe('where math opens', () => {
   test.each([
     ['x', 'example (h : |', 'new'],
     ['x', 'example (h : |)', 'new'],

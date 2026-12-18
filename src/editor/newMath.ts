@@ -1,4 +1,4 @@
-import { commentAt } from '../core/commentMaths.ts'
+import { commentAt } from '../core/commentMath.ts'
 import { UnsupportedError, parseExpr } from '../core/parser.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { toLatex } from '../core/toLatex.ts'
@@ -6,15 +6,15 @@ import { withoutBackticks, type Piece } from './pieces.ts'
 import { findSlot } from './slot.ts'
 
 /**
- * Where to enter maths when the user asks to, with `from` to `to` selected, or the cursor there if
- * they're the same. Gives null if the selection can't be maths, because it's on several lines.
+ * Where to enter math when the user asks to, with `from` to `to` selected, or the cursor there if
+ * they're the same. Gives null if the selection can't be math, because it's on several lines.
  */
-export function findNewMaths(text: string, from: number, to: number): Piece | null {
+export function findNewMath(text: string, from: number, to: number): Piece | null {
   const comment = commentAt(text, from)
   if (from === to && !comment) {
     const expression = findSlot(text, from, 'x') ?? findSlot(text, from, '_')
     if (expression !== null) return { from, to, latex: '', expression }
-    // Maths that isn't drawn because it isn't valid Lean, such as `3x`.
+    // Math that isn't drawn because it isn't valid Lean, such as `3x`.
     const range = findMathRanges(text).find((r) => r.start <= from && from <= r.end)
     if (range) {
       from = range.start
@@ -33,7 +33,7 @@ export function findNewMaths(text: string, from: number, to: number): Piece | nu
   return { from, to, latex: textToLatex(withoutBackticks(source)), expression: from, place: comment ? 'comment' : 'code', ...(from < to && { isConversion: true }) }
 }
 
-/** Reads maths typed as text. It may be Lean, or written more freely, as in `a^2+3ab<=0` or `a=b=c`. */
+/** Reads math typed as text. It may be Lean, or written more freely, as in `a^2+3ab<=0` or `a=b=c`. */
 export function textToLatex(text: string): string {
   try {
     return toLatex(parseExpr(text))

@@ -5,7 +5,7 @@ import type { Expr } from './tree.ts'
 
 export type RangeKind = 'hypothesis' | 'goal' | 'have' | 'show' | 'calc'
 
-/** A stretch of the file that holds a maths statement. */
+/** A stretch of the file that holds a math statement. */
 export interface MathRange {
   kind: RangeKind
   start: number
@@ -23,12 +23,12 @@ const CLOSER: Record<string, string> = { '(': ')', '{': '}', '[': ']', '⦃': '�
 const CLOSERS = new Set(Object.values(CLOSER))
 
 /**
- * Finds the maths in a Lean file: hypothesis types, goals, `have`, `show` and `change`
+ * Finds the math in a Lean file: hypothesis types, goals, `have`, `show` and `change`
  * statements, and calc steps.
  * This is a syntactic scan, so it's heuristic. Anything it misses or can't parse stays plain.
  * Types such as `ℝ`, and statements such as `Even n`, are only included with `all`.
  */
-export function findMathRanges(text: string, include: 'maths' | 'all' = 'maths'): MathRange[] {
+export function findMathRanges(text: string, include: 'math' | 'all' = 'math'): MathRange[] {
   const tokens = tokenize(text)
   const ranges: MathRange[] = []
 
@@ -55,7 +55,7 @@ export function findMathRanges(text: string, include: 'maths' | 'all' = 'maths')
     const part = tokens.slice(from, to)
     const range = { kind, start: part[0]!.start, end: part.at(-1)!.end }
     const result = tryParse(part)
-    // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as maths yet.
+    // Types such as `ℝ` or `ℕ → ℕ`, and statements such as `Even n`, aren't drawn as math yet.
     // A calc block may start with a bare term, so calc steps don't need a relation.
     if (include !== 'all' && typeof result !== 'string' && result.kind !== 'relation' && result.kind !== 'logic' && kind !== 'calc') return
     ranges.push(typeof result === 'string' ? { ...range, expr: null, problem: result } : { ...range, expr: result })

@@ -10,7 +10,7 @@ export const checksLongLines = Facet.define<boolean, boolean>({ combine: (values
 export interface LongLine {
   /** Where the line starts. */
   start: number
-  /** What to underline. Maths that's partly past the limit is included from its start, as it's drawn as a unit. */
+  /** What to underline. Math that's partly past the limit is included from its start, as it's drawn as a unit. */
   from: number
   to: number
   length: number

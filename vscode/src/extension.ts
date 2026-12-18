@@ -94,7 +94,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     messages,
     infoview,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
-      // Keeps the page, with its undo history and open maths fields, while its tab is in the background.
+      // Keeps the page, with its undo history and open math fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
     }),
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),

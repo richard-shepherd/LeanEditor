@@ -55,7 +55,7 @@ async function open(text: string) {
   page = await (await browser.newContext()).newPage()
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url)
-  await page.waitForSelector('.maths')
+  await page.waitForSelector('.math')
   await status('Saved')
 }
 beforeEach(() => void (errors.length = 0))
@@ -76,8 +76,8 @@ async function type(text: string) {
     await pause(10)
   }
 }
-async function openMaths(index: number) {
-  await page.locator('.maths').nth(index).click()
+async function openMath(index: number) {
+  await page.locator('.math').nth(index).click()
   await page.waitForSelector('math-field')
   await pause(100)
 }
@@ -110,7 +110,7 @@ test('a block comment is closed as it is typed', { timeout: 30_000 }, async () =
   await fileIs(`${START}\n/--\nShow a^2=0.\n-/\nexample {a : ℝ} : a = 1\n`)
 })
 
-test('maths in comments', { timeout: 40_000 }, async () => {
+test('math in comments', { timeout: 40_000 }, async () => {
   const before = '/-- For a,b: a^2+3ab=0. -/\nexample {a b : ℝ} : a = b := by\n  nlinarith\n'
   await open(before)
   // Entering it, with punctuation typed straight after
@@ -122,7 +122,7 @@ test('maths in comments', { timeout: 40_000 }, async () => {
   await type('a^2/2, so ')
   const entered = before.replace('/-- ', '/-- `a ^ 2 / 2`, so ')
   await fileIs(entered)
-  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(2))
+  await vi.waitFor(async () => expect(await page.locator('.math').count()).toBe(2))
   // Converting what's there
   await press('End')
   for (let i = 0; i < 4; i++) await press('ArrowLeft')
@@ -135,11 +135,11 @@ test('maths in comments', { timeout: 40_000 }, async () => {
   // Plain Lean and back
   await press('Control+l')
   await press('Control+l')
-  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(2))
+  await vi.waitFor(async () => expect(await page.locator('.math').count()).toBe(2))
   await press('Control+m')
   await pause(150)
   await press('Escape')
-  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(3))
+  await vi.waitFor(async () => expect(await page.locator('.math').count()).toBe(3))
   await pause(500)
   expect(await file()).toBe(converted)
   await press('Control+z')
@@ -148,7 +148,7 @@ test('maths in comments', { timeout: 40_000 }, async () => {
 
 test('a chain such as a = b = c is drawn in a comment', { timeout: 30_000 }, async () => {
   await open(START)
-  const count = await page.locator('.maths').count()
+  const count = await page.locator('.math').count()
   await goToEnd()
   await type('\n-- a) ')
   await press('Control+m')
@@ -158,17 +158,17 @@ test('a chain such as a = b = c is drawn in a comment', { timeout: 30_000 }, asy
   await fileIs(`${START}\n-- a) \`3 * m = 3 * 4 = 12\`\n`)
   // After a reload, it can only come from the file
   await page.reload()
-  await vi.waitFor(async () => expect(await page.locator('.maths').count()).toBe(count + 1), 5000)
+  await vi.waitFor(async () => expect(await page.locator('.math').count()).toBe(count + 1), 5000)
 })
 
-test('maths can be entered anywhere', { timeout: 30_000 }, async () => {
+test('math can be entered anywhere', { timeout: 30_000 }, async () => {
   await open('example {a b : ℝ} : a = b := by\n  nlinarith')
   await goToEnd()
   await type(' [sq_nonneg (')
   await press('Control+m')
   await type('3a-b^2)]')
   await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2)]\n')
-  // Selecting that Lean opens it as maths again
+  // Selecting that Lean opens it as math again
   await press('ArrowLeft')
   await press('ArrowLeft')
   for (let i = 0; i < 13; i++) await press('Shift+ArrowLeft')
@@ -184,30 +184,30 @@ test('looking without changing anything never writes, and line endings are kept'
   await open(mixed)
   const { mtimeMs } = await stat(path)
   for (const key of ['Enter', 'Escape', 'ArrowDown']) {
-    await openMaths(1)
+    await openMath(1)
     await press(key)
   }
   await press('Escape')
   await pause(600)
   expect((await stat(path)).mtimeMs).toBe(mtimeMs)
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+y')
   await press('Enter')
   await fileIs(mixed.replace(': x = 1 :=', ': x = 1 + y :='))
 })
 
-test('unfinished maths is saved if it has some Lean, and kept in the page if not', { timeout: 30_000 }, async () => {
+test('unfinished math is saved if it has some Lean, and kept in the page if not', { timeout: 30_000 }, async () => {
   await open(START)
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+')
   await press('Enter')
   await fileIs(START.replace(': x = 1 :=', ': x = 1 + :='))
   // It's still drawn, and any problem with it is for Lean to say.
-  expect(await page.locator('.maths').count()).toBe(5)
+  expect(await page.locator('.math').count()).toBe(5)
   expect(await page.locator('.unsaved').count()).toBe(0)
-  await openMaths(1)
+  await openMath(1)
   expect(await page.locator('.unsaved-note').count()).toBe(0)
   await press('End')
   // MathLive reports changes slightly late, so typed together these could count as one.
@@ -238,8 +238,8 @@ test('changes from elsewhere come in, and undoing one is saved', { timeout: 30_0
 
 test.each(['#take-file', '#keep-mine'])('a change on both sides at once: %s', { timeout: 30_000 }, async (choice) => {
   await open(START)
-  // The field holds an edit that hasn't been put in the text yet, and the same maths changes in the file.
-  await openMaths(1)
+  // The field holds an edit that hasn't been put in the text yet, and the same math changes in the file.
+  await openMath(1)
   await press('End')
   await type('+y')
   const theirs = START.replace(': x = 1 :=', ': x = 5 :=')
@@ -256,7 +256,7 @@ test.each(['#take-file', '#keep-mine'])('a change on both sides at once: %s', { 
 
 test("the examples aren't saved, and switching files loses nothing", { timeout: 30_000 }, async () => {
   await open(START)
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+y')
   await page.locator('#files button').nth(1).click()
@@ -276,9 +276,9 @@ test("the examples aren't saved, and switching files loses nothing", { timeout: 
   expect(await file()).toBe(edited.replace('simp', 'norm_num'))
 })
 
-test('maths still being typed is saved when the page is closed', { timeout: 30_000 }, async () => {
+test('math still being typed is saved when the page is closed', { timeout: 30_000 }, async () => {
   await open(START)
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+y')
   // Closing the only tab of a Playwright context also cancels its requests, which a real browser doesn't do.
@@ -287,7 +287,7 @@ test('maths still being typed is saved when the page is closed', { timeout: 30_0
   await fileIs(START.replace(': x = 1 :=', ': x = 1 + y :='))
 })
 
-test('turning text into maths tidies its spacing', { timeout: 30_000 }, async () => {
+test('turning text into math tidies its spacing', { timeout: 30_000 }, async () => {
   await open('-- so a^2 here\nexample {a b : ℝ} : a = b := by\n  simp')
   await page.locator('.cm-line').first().click()
   await press('Home')
@@ -299,9 +299,9 @@ test('turning text into maths tidies its spacing', { timeout: 30_000 }, async ()
   await fileIs('-- so `a ^ 2` here\nexample {a b : ℝ} : a = b := by\n  simp\n')
 })
 
-test('End and Home go to the end of the maths, then of the line', { timeout: 30_000 }, async () => {
+test('End and Home go to the end of the math, then of the line', { timeout: 30_000 }, async () => {
   await open(START)
-  await openMaths(2)
+  await openMath(2)
   await press('Home')
   await press('End')
   await type('+1')
@@ -311,32 +311,32 @@ test('End and Home go to the end of the maths, then of the line', { timeout: 30_
   await type('!')
   const edited = START.replace('x = y := by ring', 'x = y + 1 := by ring!')
   await fileIs(edited)
-  await openMaths(2)
+  await openMath(2)
   await press('Home')
   await press('Home')
   await press('Home')
   await type(' ')
   await fileIs(edited.replace('    x = y', '     x = y'))
   // With Shift, the rest of the line is selected.
-  await openMaths(2)
+  await openMath(2)
   await press('End')
   await press('Shift+End')
   await press('Delete')
   await fileIs(edited.replace('    x = y', '     x = y').replace(' := by ring!', ''))
 })
 
-test('selected maths is highlighted, and so is what is past 100 characters', { timeout: 30_000 }, async () => {
+test('selected math is highlighted, and so is what is past 100 characters', { timeout: 30_000 }, async () => {
   const long = `    _ = 2 * x := by ring -- ${'long '.repeat(15)}\`x ^ 2\``
   await open(START.replace('    _ = 2 * x := by ring', long))
-  await vi.waitFor(async () => expect(await page.locator('.too-long .maths').count()).toBe(1))
+  await vi.waitFor(async () => expect(await page.locator('.too-long .math').count()).toBe(1))
   await page.locator('.cm-line').nth(5).click()
   await press('End')
   await press('Shift+Home')
-  const maths = (await page.locator('.too-long .maths').boundingBox())!
+  const math = (await page.locator('.too-long .math').boundingBox())!
   const selected = (await page.locator('.cm-selectionBackground').first().boundingBox())!
-  expect(selected.x + selected.width).toBeGreaterThanOrEqual(maths.x + maths.width - 1)
-  // While maths is being edited, its tooltip says so instead.
-  await page.locator('.too-long .maths').click()
+  expect(selected.x + selected.width).toBeGreaterThanOrEqual(math.x + math.width - 1)
+  // While math is being edited, its tooltip says so instead.
+  await page.locator('.too-long .math').click()
   await vi.waitFor(async () => expect(await page.locator('.long-note').innerText()).toContain('110 characters'))
 })
 
@@ -348,15 +348,15 @@ test("Ctrl+S doesn't save the web page", { timeout: 30_000 }, async () => {
   await page.locator('.cm-line').first().click()
   await press('Control+s')
   expect(await page.title()).toBe('s true')
-  await openMaths(1)
+  await openMath(1)
   await press('Control+s')
   expect(await page.title()).toBe('s true')
 })
 
-test('maths is saved while it is being typed, finished or not, and Esc puts the file back', { timeout: 40_000 }, async () => {
+test('math is saved while it is being typed, finished or not, and Esc puts the file back', { timeout: 40_000 }, async () => {
   const goal = (lean: string) => START.replace(': x = 1 :=', `: ${lean} :=`)
   await open(START)
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+')
   await fileIs(goal('x = 1 +'))
@@ -374,7 +374,7 @@ test('maths is saved while it is being typed, finished or not, and Esc puts the 
   await press('Escape')
   await fileIs(START)
   // Leaving it any other way keeps it, as one step to undo.
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+y')
   await fileIs(goal('x = 1 + y'))
@@ -385,15 +385,15 @@ test('maths is saved while it is being typed, finished or not, and Esc puts the 
   await fileIs(START)
 })
 
-test('changes from elsewhere while maths is being typed', { timeout: 40_000 }, async () => {
+test('changes from elsewhere while math is being typed', { timeout: 40_000 }, async () => {
   const goal = START.replace(': x = 1 :=', ': x = 1 + y :=')
   await open(START)
-  await openMaths(1)
+  await openMath(1)
   await press('End')
   await type('+y')
   await fileIs(goal)
   await status('Saved')
-  // Before and after the maths, which stays open
+  // Before and after the math, which stays open
   const around = goal.replace('import Mathlib', 'import Mathlib.Tactic').replace('simp', 'norm_num')
   await writeFile(path, goal.replace('import Mathlib', 'import Mathlib.Tactic'))
   await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('Mathlib.Tactic'), 3000)
@@ -402,7 +402,7 @@ test('changes from elsewhere while maths is being typed', { timeout: 40_000 }, a
   await type('+2')
   await fileIs(around.replace('1 + y', '1 + y + 2'))
   await status('Saved')
-  // The maths itself, which replaces what's in the field
+  // The math itself, which replaces what's in the field
   const replaced = around.replace('1 + y', '7')
   await writeFile(path, replaced)
   await vi.waitFor(async () => expect(await page.locator('math-field').count()).toBe(0), 3000)
@@ -449,10 +449,10 @@ test('the end of the file can be scrolled up the screen, and typed at there', { 
   await fileIs(`${long}-- One two\n`)
 })
 
-test('the maths looks as chosen: 110% of the text, exponents 70%, italic, not bold, and slightly thickened', async () => {
+test('the math looks as chosen: 110% of the text, exponents 70%, italic, not bold, and slightly thickened', async () => {
   const text = 'example {x : ℝ} (h : x ^ 2 = 4) : x = 2 := by\n  simp\n'
   await open(text)
-  /** Sizes as percentages: the maths of the text, and the exponent of the maths. */
+  /** Sizes as percentages: the math of the text, and the exponent of the math. */
   const look = (selector: string) =>
     page.locator(selector).first().evaluate((el) => {
       const size = (e: Element) => parseFloat(getComputedStyle(e).fontSize)
@@ -468,8 +468,8 @@ test('the maths looks as chosen: 110% of the text, exponents 70%, italic, not bo
       }
     })
   const chosen = { size: 110, exponent: 70, isBold: false, isItalic: true, isThick: true }
-  expect(await look('.maths')).toEqual(chosen)
-  await openMaths(0)
+  expect(await look('.math')).toEqual(chosen)
+  await openMath(0)
   expect(await look('math-field')).toEqual(chosen)
   expect(await file()).toBe(text)
 })

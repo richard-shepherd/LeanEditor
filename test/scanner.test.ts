@@ -53,7 +53,7 @@ test('comments and strings are not scanned', () => {
   expect(scan('/-- example : a = b := /- nested -/ calc c = d := -/\n-- have h : a = b := c\n#eval "have h : a = b := c"')).toEqual([])
 })
 
-test('unsupported maths is reported but not parsed', () => {
+test('unsupported math is reported but not parsed', () => {
   expect(scan('example (h : |x| < 1) : a = 1 ∧ b = 2 := by simp')).toEqual(['!hypothesis: |x| < 1', 'goal: a = 1 ∧ b = 2'])
 })
 

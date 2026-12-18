@@ -21,7 +21,7 @@ export interface Change {
 
 /** What syncing needs from the page and the extension. Texts have `\n` line endings. */
 export interface DocumentSyncHost {
-  /** The page's text, including maths being typed in an open field. */
+  /** The page's text, including math being typed in an open field. */
   getText(): string
   /** Puts in a new version of the text, after a change made elsewhere. */
   setText(text: string): void

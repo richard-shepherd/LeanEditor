@@ -15,7 +15,7 @@ const names: Names = new Map([
 ])
 const convert = (latex: string, previous?: string) => fromLatex(latex, previous, names)
 
-describe('converts maths to Lean', () => {
+describe('converts math to Lean', () => {
   test.each([
     ['4n', '4 * n'],
     ['12ab^{2}', '12 * a * b ^ 2'],
@@ -133,7 +133,7 @@ test.each(['\\frac{1}{}', 'x^{}', '\\frac{\\placeholder{}}{2}', '\\sqrt{x}', '\\
 )
 
 const dir = new URL('./fixtures/', import.meta.url)
-test.each(readdirSync(dir).filter((f) => f.endsWith('.lean')))('every line of maths survives: %s', (file) => {
+test.each(readdirSync(dir).filter((f) => f.endsWith('.lean')))('every line of math survives: %s', (file) => {
   const text = readFileSync(new URL(encodeURIComponent(file), dir), 'utf8').replace(/\r\n/g, '\n')
   const words = (s: string) => tokenize(s).map((t) => t.text).join(' ')
   const different: string[] = []

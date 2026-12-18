@@ -9,7 +9,7 @@ import { Decoration, EditorView, GutterMarker, gutter, hoverTooltip, type Decora
 import type { Diagnostic, GutterLook, GutterMark, Progress, Severity } from './host.ts'
 import { mapRange, shownRange } from './feedbackRanges.ts'
 import { gutterIcons, hasLineAbove, hasLineBelow, ICON_NAMES } from './gutterIcons.ts'
-import { mathsState } from './maths.ts'
+import { mathState } from './math.ts'
 
 /** Lean's messages, with positions in the page's text. */
 export const setDiagnostics = StateEffect.define<Diagnostic[]>()
@@ -32,7 +32,7 @@ const ORDER: Severity[] = ['error', 'warning', 'info', 'hint']
 
 /** Each message with where it's underlined, errors last, so their underlines are drawn on top. */
 function shownDiagnostics(state: EditorState): { diagnostic: Diagnostic; from: number; to: number }[] {
-  const { pieces } = state.field(mathsState)
+  const { pieces } = state.field(mathState)
   return state
     .field(diagnosticsState)
     .flatMap((diagnostic) => {
@@ -51,9 +51,9 @@ const underlinesFor = (state: EditorState): DecorationSet =>
   )
 
 /**
- * Outer decorations, like the long lines', so that they go round the maths, not into it.
+ * Outer decorations, like the long lines', so that they go round the math, not into it.
  *
- * While a maths field is open, the underlines on its line stay as they are, as in the playground the
+ * While a math field is open, the underlines on its line stay as they are, as in the playground the
  * long lines do. Changing them makes the editor draw the line again, which moves the field to a new
  * element and takes away its keyboard focus, closing it. The line catches up when the field closes.
  */
@@ -61,9 +61,9 @@ const underlines = StateField.define<DecorationSet>({
   create: underlinesFor,
   update(old, tr) {
     const isChanged = <T>(field: StateField<T>) => tr.startState.field(field) !== tr.state.field(field)
-    if (!tr.docChanged && !isChanged(mathsState) && !isChanged(diagnosticsState)) return old
+    if (!tr.docChanged && !isChanged(mathState) && !isChanged(diagnosticsState)) return old
     const latest = underlinesFor(tr.state)
-    const field = tr.state.field(mathsState).editing?.piece
+    const field = tr.state.field(mathState).editing?.piece
     if (!field) return latest
     const line = tr.state.doc.lineAt(field.from)
     const kept: Range<Decoration>[] = []
@@ -73,7 +73,7 @@ const underlines = StateField.define<DecorationSet>({
   provide: (field) => EditorView.outerDecorations.from(field),
 })
 
-/** The messages under the mouse, below the text. The maths' Lean source goes above it. */
+/** The messages under the mouse, below the text. The math' Lean source goes above it. */
 const messageTooltip = hoverTooltip((view, pos, side) => {
   const found = shownDiagnostics(view.state)
     .filter(({ from, to }) => (from < pos || (from === pos && side > 0)) && (pos < to || (pos === to && side < 0)))
@@ -180,7 +180,7 @@ const unsolvedGoalsLine = Decoration.line({ class: 'lean-unsolved-goals' })
 
 /**
  * The lines marked as ending an unsolved-goals error. A line decoration only changes the line's
- * attributes, not its content, so it can change while a maths field is open on the line.
+ * attributes, not its content, so it can change while a math field is open on the line.
  */
 const unsolvedGoalsState = StateField.define<{ lines: number[]; decorations: DecorationSet }>({
   create: () => ({ lines: [], decorations: Decoration.none }),

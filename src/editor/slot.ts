@@ -2,17 +2,17 @@ import { tokenize } from '../core/lexer.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { namesFor } from '../core/scope.ts'
 
-/** Statements whose `:` is followed by a type rather than by maths. */
+/** Statements whose `:` is followed by a type rather than by math. */
 const DEFINITIONS = new Set(['def', 'abbrev', 'instance'])
 const STATEMENT = /^(example|theorem|lemma|def|abbrev|instance)$/
 const OPERATOR = /^[-+*/^=≠<>≤≥∧∨]$/
 
 /**
- * Whether typing `key` at `pos` starts some maths: for example, after `(h : ` or `calc`, or on the
+ * Whether typing `key` at `pos` starts some math: for example, after `(h : ` or `calc`, or on the
  * next line of an unfinished expression. Returns where the expression starts, which is `pos` if
  * it's a new one, or null if this is a place for ordinary text.
  *
- * It works by seeing what the range scanner makes of the file with some maths put in at `pos`.
+ * It works by seeing what the range scanner makes of the file with some math put in at `pos`.
  */
 export function findSlot(text: string, pos: number, key: string): number | null {
   const lineEnd = text.indexOf('\n', pos)
@@ -39,7 +39,7 @@ export function findSlot(text: string, pos: number, key: string): number | null 
   return isVariable || /[\d(-]/.test(key) ? pos : null
 }
 
-/** Whether `key` carries on with maths whose last token so far is `last`, rather than being what comes after it. */
+/** Whether `key` carries on with math whose last token so far is `last`, rather than being what comes after it. */
 export function canContinue(last: string, key: string): boolean {
   const isUnfinished = OPERATOR.test(last) || last === '('
   return (isUnfinished ? /[\p{L}\p{N}(\\-]/u : /[-+*/^=≠<>≤≥∧∨]/).test(key)

@@ -2,25 +2,25 @@ import { tokenize } from './lexer.ts'
 import { UnsupportedError, parseExpr } from './parser.ts'
 import type { Expr } from './tree.ts'
 
-/** Maths in a comment. The positions include the backticks around it. */
-export interface CommentMaths {
+/** Math in a comment. The positions include the backticks around it. */
+export interface CommentMath {
   start: number
   end: number
   expr: Expr
 }
 
 /**
- * Finds the maths in comments. It's written as Lean between backticks, which is also how Mathlib
+ * Finds the math in comments. It's written as Lean between backticks, which is also how Mathlib
  * marks code in comments, so anything else in backticks is left as it is.
  */
-export function findCommentMaths(text: string): CommentMaths[] {
+export function findCommentMath(text: string): CommentMath[] {
   const comments: { start: number; end: number }[] = []
   tokenize(text, comments)
   return comments.flatMap(({ start, end }) =>
     [...text.slice(start, end).matchAll(/(?<!`)`([^`\n]+)`(?!`)/g)].flatMap((match) => {
       const expr = tryParse(match[1]!)
       const from = start + match.index
-      return expr && isMaths(expr) ? [{ start: from, end: from + match[0].length, expr }] : []
+      return expr && isMath(expr) ? [{ start: from, end: from + match[0].length, expr }] : []
     }),
   )
 }
@@ -46,8 +46,8 @@ function tryParse(lean: string): Expr | null {
 }
 
 /** Whether it's more than the name of a tactic, lemma or hypothesis, such as `simp` or `sq_nonneg a`. */
-function isMaths(e: Expr): boolean {
+function isMath(e: Expr): boolean {
   if (e.kind === 'name') return /^\p{L}[₀-₉]*'*$/u.test(e.text)
-  if (e.kind === 'app') return isMaths(e.fn)
+  if (e.kind === 'app') return isMath(e.fn)
   return e.kind !== 'hole'
 }

@@ -118,7 +118,7 @@ export function namesFor(text: string, start: number, end: number): Names {
 }
 
 /**
- * The names for maths in a comment at `pos`, which now contains `lean`. A comment that isn't
+ * The names for math in a comment at `pos`, which now contains `lean`. A comment that isn't
  * inside a proof is usually about the statement after it.
  */
 export function namesInComment(text: string, pos: number, lean: string): Names {

@@ -1,8 +1,8 @@
-/** Lists every maths range in a file, as Lean source and rendered. Useful for checking the core. */
+/** Lists every math range in a file, as Lean source and rendered. Useful for checking the core. */
 import { findMathRanges, type MathRange } from '../core/scanner.ts'
 import { toLatex } from '../core/toLatex.ts'
 import { startFilePicker } from '../ui/files.ts'
-import { renderMaths } from '../ui/maths.ts'
+import { renderMath } from '../ui/math.ts'
 import '../ui/style.css'
 
 function element(tag: string, className: string, text = ''): HTMLElement {
@@ -18,7 +18,7 @@ function row(text: string, range: MathRange): HTMLElement {
   el.append(
     element('span', 'line', String(line)),
     element('code', 'source', text.slice(range.start, range.end)),
-    range.expr ? renderMaths(toLatex(range.expr), 'div') : element('div', 'problem', `Left as text: ${range.problem}`),
+    range.expr ? renderMath(toLatex(range.expr), 'div') : element('div', 'problem', `Left as text: ${range.problem}`),
   )
   return el
 }

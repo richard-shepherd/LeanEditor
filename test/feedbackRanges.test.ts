@@ -51,7 +51,7 @@ describe('shownRange', () => {
     expect(shownRange(doc, { from: 12, to: 12 }, [])).toBeNull()
   })
 
-  test('underlines the whole of any maths it touches', () => {
+  test('underlines the whole of any math it touches', () => {
     const pieces = [{ from: 5, to: 10 }]
     expect(shownRange(doc, { from: 7, to: 8 }, pieces)).toEqual({ from: 5, to: 10 })
     expect(shownRange(doc, { from: 2, to: 6 }, pieces)).toEqual({ from: 2, to: 10 })

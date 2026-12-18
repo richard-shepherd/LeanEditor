@@ -122,13 +122,13 @@ test("undo and redo from VS Code's menu change the document, and the page follow
   await waitFor('the page to follow', () => api.shown(uri), (shown) => shown === documentText())
 })
 
-test("Ctrl+M opens a maths field, and isn't also VS Code's key", async () => {
+test("Ctrl+M opens a math field, and isn't also VS Code's key", async () => {
   await setDocument(START)
   const frame = await editor()
   await frame.locator('.cm-line').first().click()
   await press('End')
   await press('Control+M')
-  await waitFor('a maths field', () => frame.locator('math-field').count(), (n) => n === 1)
+  await waitFor('a math field', () => frame.locator('math-field').count(), (n) => n === 1)
   await press('Escape')
   // VS Code's Ctrl+M makes Tab move the focus, and says so in the status bar.
   assert.equal(await workbench.locator('.statusbar').getByText('Tab Moves Focus').count(), 0)
@@ -144,10 +144,10 @@ test('Ctrl+S saves', async () => {
   await waitFor('the document to be saved', () => documentOf().isDirty, (dirty) => !dirty)
 })
 
-test('a change made elsewhere while maths is being typed', async () => {
+test('a change made elsewhere while math is being typed', async () => {
   await setDocument(START)
   const frame = await editor()
-  await frame.locator('.maths').nth(1).click()
+  await frame.locator('.math').nth(1).click()
   await frame.locator('math-field').waitFor()
   await pause(100)
   await press('End')
@@ -158,7 +158,7 @@ test('a change made elsewhere while maths is being typed', async () => {
   edit.insert(uri, new vscode.Position(0, 0), '-- Added elsewhere\n')
   assert.ok(await vscode.workspace.applyEdit(edit))
   await waitFor('the change to reach the page', () => api.shown(uri), (text) => text.startsWith('-- Added elsewhere\n'))
-  assert.equal(await frame.locator('math-field').count(), 1, 'The maths field is still open')
+  assert.equal(await frame.locator('math-field').count(), 1, 'The math field is still open')
   await type('+2')
   await documentIs(`-- Added elsewhere\n${goal.replace('1 + y', '1 + y + 2')}`)
 })
@@ -168,21 +168,21 @@ const diagnostics = vscode.languages.createDiagnosticCollection('test')
 const range = (line: number, from: number, to: number) => new vscode.Range(line, from, line, to)
 const GOAL = START.split('\n')[1]!.indexOf('x = 1')
 
-test("Lean's messages are underlined where they are, with the whole of any maths they touch", async () => {
+test("Lean's messages are underlined where they are, with the whole of any math they touch", async () => {
   await setDocument(START)
   const frame = await editor()
   diagnostics.set(uri, [
-    // Only the `1` of the maths `x = 1`.
+    // Only the `1` of the math `x = 1`.
     new vscode.Diagnostic(range(1, GOAL + 4, GOAL + 5), 'unsolved goals\nx y : ℝ\n⊢ x = 1', vscode.DiagnosticSeverity.Error),
     new vscode.Diagnostic(range(2, 2, 6), 'this tactic is never executed', vscode.DiagnosticSeverity.Warning),
   ])
-  await waitFor('the error on the maths', () => frame.locator('.lean-error .maths').count(), (n) => n === 1)
+  await waitFor('the error on the math', () => frame.locator('.lean-error .math').count(), (n) => n === 1)
   assert.equal(await frame.locator('.lean-warning').textContent(), 'simp')
 })
 
 test("a message's text shows when the mouse is over it", async () => {
   const frame = await editor()
-  await frame.locator('.lean-error .maths').hover()
+  await frame.locator('.lean-error .math').hover()
   const message = await waitFor('the message', () => frame.locator('.lean-message-error').textContent().then((text) => text ?? undefined, () => undefined))
   assert.match(message, /unsolved goals\n.*\n⊢ x = 1/)
   // Away from the text. Playwright's hover() would scroll to what it's given.
@@ -196,15 +196,15 @@ test("messages stay in place while the text is edited, until Lean's next ones", 
   await type('  ')
   await documentIs(START.replace('  simp', '    simp'))
   assert.equal(await frame.locator('.lean-warning').textContent(), 'simp')
-  assert.equal(await frame.locator('.lean-error .maths').count(), 1)
+  assert.equal(await frame.locator('.lean-error .math').count(), 1)
   diagnostics.set(uri, [])
   await waitFor('the messages to go', () => frame.locator('.lean-diagnostic').count(), (n) => n === 0)
 })
 
-test("maths being typed keeps the keyboard when Lean's messages about it come and go", async () => {
+test("math being typed keeps the keyboard when Lean's messages about it come and go", async () => {
   await setDocument(START)
   const frame = await editor()
-  await frame.locator('.maths').nth(1).click()
+  await frame.locator('.math').nth(1).click()
   await frame.locator('math-field').waitFor()
   await pause(100)
   await press('End')
@@ -285,10 +285,10 @@ test('unsolved goals are marked at the end of the line where their error ends, o
   await waitFor('no mark', () => frame.locator('.lean-unsolved-goals').count(), (n) => n === 0)
 })
 
-test('maths being typed keeps the keyboard when the unsolved-goals mark on its line comes and goes', async () => {
+test('math being typed keeps the keyboard when the unsolved-goals mark on its line comes and goes', async () => {
   await setDocument(START)
   const frame = await editor()
-  await frame.locator('.maths').nth(1).click()
+  await frame.locator('.math').nth(1).click()
   await frame.locator('math-field').waitFor()
   await pause(100)
   await press('End')
@@ -343,14 +343,14 @@ test("Lean's hover info shows when the mouse rests on a word, below any message 
       .evaluate((el) => [...el.querySelectorAll('.lean-messages, .lean-hover')].map((e) => (e.classList.contains('lean-hover') ? 'hover' : 'messages')))
     assert.deepEqual(sections, ['messages', 'hover'])
     await workbench.mouse.move(0, 0)
-    // Drawn maths shows its Lean source, not Lean's hover info.
-    await frame.locator('.maths').nth(1).hover()
+    // Drawn math shows its Lean source, not Lean's hover info.
+    await frame.locator('.math').nth(1).hover()
     await frame.locator('.lean-source').waitFor()
     assert.equal(await frame.locator('.lean-hover').count(), 0)
     await workbench.mouse.move(0, 0)
-    // While maths is being typed on the line above, which makes its Lean longer.
+    // While math is being typed on the line above, which makes its Lean longer.
     diagnostics.set(uri, [])
-    await frame.locator('.maths').nth(1).click()
+    await frame.locator('.math').nth(1).click()
     await frame.locator('math-field').waitFor()
     await pause(100)
     await press('End')
@@ -382,11 +382,11 @@ test('the cursor in the page is passed on, for the infoview', async () => {
   await press('End')
   const end = { line: 2, character: '  simp'.length }
   await waitFor('the cursor at the end of line 3', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
-  // In a maths field, the cursor is at the end of its maths.
-  await frame.locator('.maths').nth(1).click()
+  // In a math field, the cursor is at the end of its math.
+  await frame.locator('.math').nth(1).click()
   await frame.locator('math-field').waitFor()
   const goalEnd = { line: 1, character: GOAL + 'x = 1'.length }
-  await waitFor('the cursor at the end of the maths', () => api.selection(uri), (s) => isSame(s, { start: goalEnd, end: goalEnd }))
+  await waitFor('the cursor at the end of the math', () => api.selection(uri), (s) => isSame(s, { start: goalEnd, end: goalEnd }))
   await press('Escape')
 })
 

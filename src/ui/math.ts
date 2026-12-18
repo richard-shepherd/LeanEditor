@@ -3,9 +3,9 @@ import 'mathlive/fonts.css'
 import 'mathlive/static.css'
 
 /** Draws LaTeX, with numbers and names marked up so that they can be coloured. */
-export function renderMaths(latex: string, tag: 'span' | 'div'): HTMLElement {
+export function renderMath(latex: string, tag: 'span' | 'div'): HTMLElement {
   const el = document.createElement(tag)
-  el.className = 'maths'
+  el.className = 'math'
   // By default `∧` and `∨` are spaced more tightly than the `=` signs on either side.
   const spaced = latex.replace(/\\(?:land|lor)(?![a-zA-Z])/g, '\\;$&\\;')
   el.innerHTML = convertLatexToMarkup(spaced, { defaultMode: 'math' })

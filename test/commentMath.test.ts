@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { commentAt, findCommentMaths } from '../src/core/commentMaths.ts'
+import { commentAt, findCommentMath } from '../src/core/commentMath.ts'
 import { namesInComment } from '../src/core/scope.ts'
 import { convertEdit } from '../src/editor/convertEdit.ts'
-import { findNewMaths, textToLatex } from '../src/editor/newMaths.ts'
+import { findNewMath, textToLatex } from '../src/editor/newMath.ts'
 import { findPieces } from '../src/editor/pieces.ts'
 
-const found = (text: string) => findCommentMaths(text).map(({ start, end }) => text.slice(start, end))
+const found = (text: string) => findCommentMath(text).map(({ start, end }) => text.slice(start, end))
 
-test('finds maths in backticks, in any kind of comment', () => {
+test('finds math in backticks, in any kind of comment', () => {
   const text = '/-- For `a`, `a ^ 2 = 0`.\n`b/2`-/\n-- `x₁ ∧ p`\nexample : a = 1 := foo -- so `f x`'
   expect(found(text)).toEqual(['`a`', '`a ^ 2 = 0`', '`b/2`', '`x₁ ∧ p`', '`f x`'])
 })
@@ -29,7 +29,7 @@ test.each(['`simp`', '`h1`', '`rw [h]`', '`sq_nonneg a`', '`_`', '`` a ``', '```
   (text) => expect(found(`/- ${text} -/`)).toEqual([]),
 )
 
-test('backticks in code are not maths', () => expect(found('example := `a')).toEqual([]))
+test('backticks in code are not math', () => expect(found('example := `a')).toEqual([]))
 
 test.each([
   ['-- a|', true],
@@ -48,7 +48,7 @@ test('names come from the statement after the comment, or from the proof it is i
   expect([...namesInComment(text, text.indexOf('Y'), '').keys()].sort()).toEqual(['a', 'b', 'hq'])
 })
 
-test('editing maths in a comment keeps it in backticks', () => {
+test('editing math in a comment keeps it in backticks', () => {
   const text = '/-- So `a*b=0`. -/\nexample {a b : ℝ} : a = b := foo'
   const piece = findPieces(text)[0]!
   const edit = (latex: string) => convertEdit(text, piece, piece.to, latex)
@@ -58,12 +58,12 @@ test('editing maths in a comment keeps it in backticks', () => {
   expect(edit('')).toMatchObject({ lean: '', text: text.replace('`a*b=0`', '') })
 })
 
-describe('maths that is asked for', () => {
+describe('math that is asked for', () => {
   /** `[…]` marks the selection, or `|` the cursor. */
   const ask = (marked: string) => {
     const from = marked.search(/[[|]/)
     const text = marked.replace(/[[\]|]/g, '')
-    const piece = findNewMaths(text, from, marked.includes('[') ? marked.indexOf(']') - 1 : from)
+    const piece = findNewMath(text, from, marked.includes('[') ? marked.indexOf(']') - 1 : from)
     return piece && [piece.place ?? 'usual', text.slice(piece.from, piece.to)]
   }
   test.each([

@@ -25,7 +25,7 @@ describe.each(files)('%s', (file) => {
     }
   })
 
-  // Counted independently of the scanner, with comments removed, so that missed maths shows up.
+  // Counted independently of the scanner, with comments removed, so that missed math shows up.
   test('no statements are missed', () => {
     const code = text.replace(/\/-[^]*?-\//g, '').replace(/--.*/g, '')
     const count = (re: RegExp) => code.match(re)?.length ?? 0

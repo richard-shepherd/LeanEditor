@@ -3,7 +3,7 @@ import type { Names } from './scope.ts'
 import { PREC } from './tree.ts'
 
 /**
- * Converts one line of maths, as LaTeX from a MathLive field, to Lean.
+ * Converts one line of math, as LaTeX from a MathLive field, to Lean.
  *
  * The line may be only part of an expression, such as `a +` or `(`, so this doesn't build a tree.
  * It works from left to right, adding `*` between neighbours, and brackets where the 2-D layout
@@ -20,7 +20,7 @@ export function fromLatex(latex: string, previous?: string, names: Names = new M
 /** Digits are separate tokens, because `\frac12` is a half. */
 const tokens = (latex: string): string[] => latex.match(/\\[a-zA-Z]+|\\[^]|\s+|[^]/gu) ?? []
 
-/** Whether the maths ends with a known function, or one that's being given its arguments. */
+/** Whether the math ends with a known function, or one that's being given its arguments. */
 export function endsWithFunction(latex: string, names: Names): boolean {
   try {
     return new Line(tokens(latex), names).endsWithFunction()
