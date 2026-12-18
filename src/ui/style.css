@@ -166,8 +166,11 @@ button[aria-pressed='true'] {
 }
 
 #editor .cm-scroller {
+  --code-size: 0.9rem;
+  /* Lean's icons are as wide as a line in VS Code, its default line height: 19 px at 14 px. */
+  --lean-icon-size: round(calc(var(--code-size) * 1.35), 1px);
   font-family: 'Cascadia Code', Consolas, monospace;
-  font-size: 0.9rem;
+  font-size: var(--code-size);
   line-height: 1.8;
 }
 
@@ -251,11 +254,13 @@ button[aria-pressed='true'] {
 
 /*
  * Lean's icons: errors, warnings and goals accomplished. The images are the Lean extension's, given
- * by `setGutterLook`. They're 16 px squares, centred, as lines are taller here than in VS Code, so the
- * line of an error spanning several lines is carried on to the top and bottom of the line from them.
+ * by `setGutterLook`. They're squares as wide as VS Code's lines (`--lean-icon-size`), as the Lean
+ * extension stretches them to fill its gutter. They're centred, as lines are taller here than in VS
+ * Code, so the line of an error spanning several lines is carried on to the top and bottom of the line
+ * from them.
  */
 #editor .cm-gutter.lean-icons {
-  width: 16px;
+  width: var(--lean-icon-size);
   margin-left: 2px;
 }
 
@@ -267,8 +272,11 @@ button[aria-pressed='true'] {
 #editor .lean-icon {
   --error-line: light-dark(#e51400, #f14c4c);
   position: relative;
-  width: 16px;
-  background: var(--icon-light) center / 16px 16px no-repeat;
+  width: var(--lean-icon-size);
+  background-image: var(--icon-light);
+  background-position: center;
+  background-size: var(--lean-icon-size) var(--lean-icon-size);
+  background-repeat: no-repeat;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -281,9 +289,9 @@ button[aria-pressed='true'] {
 #editor .lean-icon.line-below::after {
   content: '';
   position: absolute;
-  left: 7.5px;
+  left: calc(var(--lean-icon-size) / 2 - 0.5px);
   width: 1px;
-  height: calc(50% - 8px);
+  height: calc(50% - var(--lean-icon-size) / 2);
   background: var(--error-line);
 }
 

@@ -257,6 +257,11 @@ test("Lean's icons show in the gutter: goals accomplished, warnings, and errors 
   const frame = await editor()
   api.reportLeanMessages(uri, [goalsAccomplished])
   await waitFor('the checkmark', () => iconsShown(frame), (icons) => icons === 'goals-accomplished')
+  // As big as VS Code draws it: a line's height there, 19 px for code at 14.4 px.
+  assert.deepEqual(await frame.locator('.lean-icon').evaluate((icon) => {
+    const style = getComputedStyle(icon)
+    return [icon.getBoundingClientRect().width, style.backgroundSize]
+  }), [19, '19px 19px'])
   api.reportLeanMessages(uri, [goalsAccomplished, { range: lspRange(0, 0, 2, 4), severity: 1, message: 'error' }])
   await waitFor('the error', () => iconsShown(frame), (icons) => icons === 'error-init goals-accomplished-i-passthrough error-l')
   // The checkmark moves with its line while the text is edited.

@@ -248,7 +248,9 @@ Each one ends with something the user can try.
     🛠 waits until that long (750 ms) after the last edit, done in the extension. Changes apply at once.
   - **Look:** the icons are the Lean extension's own SVGs, loaded from its install folder (added to the
     page's `localResourceRoots`), like the infoview, through a style sheet the page writes
-    (`setGutterLook`). They're 16 px in a gutter of their own between the progress bar and the line
+    (`setGutterLook`). They're as wide as VS Code's lines (font size × 1.35, 19 px for 14 px; session 18, as
+    the Lean extension stretches them to its gutter with `gutterIconSize: "100%"`, and at 16 px they
+    looked smaller than VS Code's to the user), in a gutter of their own between the progress bar and the line
     numbers. Lines are taller than VS Code's, so an error's line is carried on to the top and bottom of
     the line in CSS. The 🛠 is a line class with `::after`, which doesn't redraw the line's content, so
     it can change while a maths field is open on the line. Without the Lean extension, no images.
