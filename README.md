@@ -9,7 +9,7 @@ another editor, such as VS Code.
 
 Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
 shown alongside the maths. An experiment showed this works (`spikes/option-b/`). The plan is in
-`_notes/extension-plan.md`. So far (step E3), the file can be edited in the extension, with Lean checking it as it's typed, its errors shown in place, and Lean's infoview following the cursor: see "The VS Code extension" below. Next are settings, polish and packaging (E4).
+`_notes/extension-plan.md`. So far (step E3), the file can be edited in the extension, with Lean checking it as it's typed, its errors shown in place, Lean's infoview following the cursor, and Lean's hover info: see "The VS Code extension" below. Next are Lean's ✓✓ marks and gutter icons, then settings, polish and packaging (E4).
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
