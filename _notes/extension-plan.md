@@ -201,21 +201,22 @@ Each one ends with something the user can try.
       can move the cursor (`Page.select`), which closes an open field, keeping its changes.
     - **Opening:** the infoview opens by itself beside our editor the first time one of ours is active
       (unless `lean4.infoview.autoOpen` is off), and follows the last active one. **LeanMN: Toggle
-      Infoview**, Ctrl+Shift+Enter while our editor or the infoview is active. The Lean extension binds
-      the same key whenever its features are on, so which wins may depend on extension order. Not
-      checked yet (the tests run the command, not the key): for the user to try, and again with the
-      `.vsix` (E4).
+      Infoview**, Ctrl+Shift+Enter. The Lean extension binds the same key whenever its features are on,
+      and its binding won (found by the user), so our pages catch the key themselves, before VS Code sees
+      it (`vscode/src/keys.ts`): in our editor it toggles our infoview, and in the infoview it closes it.
+      Our `package.json` binding stays, for elsewhere and the Command Palette. Making the key a setting
+      belongs to E4.
     - **Starting Lean** (`LeanStarter` in `extension.ts`): if the Lean extension hasn't started its Lean
       features, opening our editor opens the infoview, then shows the file in a text editor in the
       infoview's group, without the focus, so it's behind the infoview's tab, and closes it once there's a
       client for the file (up to 30 s). Start Lean does the same by hand. Once the Lean extension has
       started, it starts Lean for each Lean file opened, so nothing else is needed.
-    - **Tests:** `npm run test:vscode` (no Lean) has 19: the infoview opening and saying it needs the
+    - **Tests:** `npm run test:vscode` (no Lean) has 20: the infoview opening and saying it needs the
       Lean extension, the cursor passed on (in text and in a maths field), the cursor moved by the
-      infoview, and toggling. **`npm run test:lean`** (new, slower, about 40 s) uses real Lean: a copy of
+      infoview, and toggling (also by the key). **`npm run test:lean`** (new, slower, about 40 s) uses real Lean: a copy of
       the user's Lean extension and a small project of its own (no Mathlib) in a temporary folder, with a
-      toolchain elan already has. 5 tests: Lean starts by itself with only our editor open, the brief
-      text editor goes, goals follow the cursor, errors show, toggling.
+      toolchain elan already has. 6 tests: Lean starts by itself with only our editor open, the brief
+      text editor goes, goals follow the cursor, errors show, toggling, and the key toggling ours.
 - **E4 — Settings, polish, packaging.**
   - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
     theme's), maths in comments, and the live preview.

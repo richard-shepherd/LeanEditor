@@ -284,6 +284,18 @@ test('toggling the infoview', async () => {
   await waitFor('the infoview to open', () => infoviewTabs().length, (n) => n === 1)
 })
 
+test('Ctrl+Shift+Enter in the page toggles our infoview', async () => {
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  await press('Control+Shift+Enter')
+  await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
+  await frame.locator('.cm-line').first().click()
+  await press('Control+Shift+Enter')
+  await waitFor('the infoview to open', () => infoviewTabs().length, (n) => n === 1)
+  // The key went no further: the text is as it was.
+  await documentIs(START.replace('-- A comment', '-- new A comment'))
+})
+
 test('reopening as text and with our editor', async () => {
   const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
   // The infoview's tab group would otherwise become the active one.

@@ -289,7 +289,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           const [start, end] = isBefore(message.head, message.anchor) ? [message.head, message.anchor] : [message.anchor, message.head]
           selection = { start, end }
           this.infoview.cursorMoved(editor)
-        } else if (message.type === 'edit') void applyEdit(message)
+        } else if (message.type === 'toggleInfoview') void this.infoview.toggle()
+        else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
           this.log.appendLine(`${name}: ${message.message}`)

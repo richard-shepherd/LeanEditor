@@ -6,6 +6,7 @@
  * The page's `<script>` has the URLs of the infoview's files in its `data-` attributes.
  */
 import type { EditorApi, InfoviewApi } from '@leanprover/infoview-api'
+import { isToggleInfoview } from '../src/keys.ts'
 import { Rpc } from '../src/rpc.ts'
 
 /** Given to webview pages by VS Code. Can only be called once. */
@@ -21,6 +22,8 @@ export type HostApi = Omit<EditorApi, 'sendClientRequest'> & {
   pageError(message: string): Promise<void>
   /** The note's button was pressed. */
   startLean(): Promise<void>
+  /** The infoview's key was pressed. */
+  toggleInfoview(): Promise<void>
 }
 
 /** A note above the infoview, such as "Lean isn't running", with a button to start it. */
@@ -37,6 +40,18 @@ const vscode = acquireVsCodeApi()
 const rpc = new Rpc((message) => vscode.postMessage(message))
 window.addEventListener('message', (event) => rpc.received(event.data))
 const host = rpc.api<HostApi>()
+
+// The infoview's key closes it from here too, instead of reaching the Lean extension (see `keys.ts`).
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (!isToggleInfoview(event)) return
+    event.preventDefault()
+    event.stopPropagation()
+    void host.toggleInfoview()
+  },
+  { capture: true },
+)
 
 window.addEventListener('error', (event) => void host.pageError(String(event.error ?? event.message)))
 window.addEventListener('unhandledrejection', (event) => void host.pageError(String(event.reason?.message ?? event.reason)))

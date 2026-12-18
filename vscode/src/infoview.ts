@@ -471,6 +471,10 @@ export class Infoview implements vscode.Disposable {
       startLean: async () => {
         if (this.editor) this.onStartLean?.(this.editor)
       },
+      toggleInfoview: async () => {
+        // Closing it from its own page: the key's job there is to close it.
+        this.panel?.webview.dispose()
+      },
     }
   }
 

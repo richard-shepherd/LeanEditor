@@ -67,6 +67,31 @@ test('toggling the infoview closes and reopens it, still following our editor', 
   await waitFor('the goal', () => api.infoview.text(), (t) => t.includes('⊢ b = a'))
 })
 
+test("Ctrl+Shift+Enter in our editor toggles our infoview, not the Lean extension's", async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor('our page', async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('.cm-content').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    const webviewTabs = () => tabs().filter((tab) => tab.input instanceof vscode.TabInputWebview).map((tab) => tab.label)
+    await frame.locator('.cm-line').first().click()
+    await workbench.keyboard.press('Control+Shift+Enter')
+    await waitFor('the infoview to close', () => webviewTabs().length, (n) => n === 0, 10_000).catch(() => {
+      throw new Error(`The webview tabs: ${webviewTabs().join(', ')}`)
+    })
+    await frame.locator('.cm-line').first().click()
+    await workbench.keyboard.press('Control+Shift+Enter')
+    await waitFor('our infoview to open', () => webviewTabs(), (t) => t.length === 1 && t[0] === 'LeanMN Infoview', 10_000)
+  } finally {
+    await browser.close()
+  }
+})
+
 export async function run() {
   const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')
   assert.ok(extension, 'The extension is not loaded')

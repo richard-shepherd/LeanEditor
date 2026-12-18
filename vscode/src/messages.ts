@@ -17,6 +17,8 @@ export type FromPage =
   | { type: 'error'; message: string }
   /** The cursor, or a selection from `anchor` to `head`, in the page's text (which may be ahead of the document's). */
   | { type: 'selection'; anchor: LinePosition; head: LinePosition }
+  /** The infoview's key was pressed. */
+  | { type: 'toggleInfoview' }
 
 /** From the extension. */
 export type ToPage =
