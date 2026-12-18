@@ -66,7 +66,8 @@ Each one ends with something the user can try.
   - A first test in a real VS Code.
   - *To try:* nothing new in the playground. The extension opens a `.lean` file and shows the text
     (read-only).
-- **E1 — Our editor in VS Code.**
+- **E1 — Our editor in VS Code.** *Built (session 13).* What was found while building it is at the end
+  of this step.
   - The playground page in the custom editor, with MN, typing, comments, everything as now.
   - Edits go to the document, and changes from elsewhere (Claude, the text editor, git) come in.
     Edits are sent as small changes, not whole texts (`host.edited` will need to pass them). Dirty
@@ -89,6 +90,28 @@ Each one ends with something the user can try.
   - *To try:* open a practice file (a copy at first, as this is the first step that changes files)
     with our editor and write proofs, with the normal infoview no use yet. Lean's errors show in
     VS Code's Problems panel and the red tab title.
+  - *As built:*
+    - Edits: `vscode/webview/documentSync.ts`. One edit on its way at a time, as a replacement in the
+      document at a given version. The extension refuses an edit if the document has changed since, and
+      the page makes it again on the new version (theirs wins where the two overlap). The extension
+      doesn't send the page's own edits back.
+    - Tidy saving: the Lean extension turns on `files.insertFinalNewline`, `files.trimFinalNewlines` and
+      `files.trimTrailingWhitespace`, and the user has auto-save on (`afterDelay`). So the document is
+      sent the text tidied, as the playground saves it: a space at the end of a line only reaches the
+      document once something is typed after it, and saving never removes it from the page. `tidy.ts`
+      is still used, for this.
+    - Undo and keys: VS Code's webview passes every key on to VS Code, which runs its own command too.
+      Ctrl+Z undid twice (VS Code's Undo works on the document directly), and Ctrl+M switched on "Tab
+      Moves Focus". So keys the page has dealt with go no further (`vscodeHost.ts`), and Ctrl+Z and
+      Ctrl+Y are always the page's. Undo from VS Code's Edit menu still undoes the document directly,
+      one edit from the page at a time, and the page takes that in as a change from elsewhere. An
+      extension can't take over VS Code's `undo` command.
+    - Commands: "Reopen with LeanEditor" and "Reopen as Text", as buttons on the tab's title bar and in
+      the command palette.
+    - Colours and fonts: still ours. Taking them from the VS Code theme is left for E4, with the other
+      settings.
+    - Tests in VS Code press real keys in the page, through Chromium's debugging port with Playwright,
+      so they go through VS Code's handling of keys.
 - **E2 — Lean's errors in place.**
   - Errors, warnings and infos underlined in the text and on the maths, with the message on hover.
   - Lean's progress (the orange bar in VS Code's gutter) shown in our gutter.
@@ -119,9 +142,10 @@ browser test, lining up comments) can fit between any of these steps, as it's in
 ## 6. Risks and open questions
 - **The Lean extension's internals** (`allFeatures`, `clientProvider`) may change in an update. Kept in
   one module, with a clear message if they're missing.
-- **Undo** with two histories (E1). Probably ours handles keys in the page, and VS Code's commands are
-  routed to it, but it needs trying.
-- **Keys VS Code takes first**: some key presses go to VS Code before the webview sees them.
+- ~~**Undo** with two histories (E1).~~ Done: the keys are the page's, and VS Code's Edit menu undoes
+  the document directly (see E1, as built).
+- ~~**Keys VS Code takes first**.~~ The page sees keys first, and VS Code gets them afterwards; keys the
+  page deals with now go no further (E1).
 - **The infoview's host interface** isn't documented much beyond its type definitions and the
   existing hosts (VS Code's, lean4web's). E3 is the least certain step.
 - ~~**MathLive in a webview**: its fonts and styles need the webview's security policy set to allow them.~~
