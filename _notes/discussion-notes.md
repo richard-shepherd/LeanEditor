@@ -416,3 +416,4 @@ Resolved (kept for history):
 - 2026-12-18: The user asked whether the existing tests would still run with a custom editor. Yes, if the page gets one small interface to its host, with the playground kept as a test harness; a few new tests would run in a real VS Code.
 - 2026-12-18: **The user chose Option B**, and asked for the docs and notes to be brought up to date before the extension plan is written. Done.
 - 2026-12-18: Drafted `extension-plan.md` (steps E0 to E4) for the user's OK. Checked: the Lean extension turns on `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files.
+- 2026-12-18: The user said the plan looks good. He wants the infoview to be a separate panel, like the standard one, not part of our editor, so it can be moved, hidden and shown with a key. Agreed, and the plan (E3) now says so, with a toggle command that takes over the Lean extension's key only while our editor is active.

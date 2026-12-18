@@ -84,7 +84,11 @@ Each one ends with something the user can try.
   - The long-line warning comes from Lean's linter instead of our own check (`longLines.ts`).
   - *To try:* make mistakes, and see Lean's errors where they are.
 - **E3 — The infoview.**
-  - `@leanprover/infoview` in our own panel beside the editor, looking like the standard one.
+  - `@leanprover/infoview` in its own panel, separate from our editor, like the standard one: a tab in
+    another editor group, which can be moved, put in its own window, closed and reopened (user's
+    request). A side bar or bottom panel view could be an option later.
+  - A "Toggle infoview" command. Its key binding takes over the Lean extension's toggle key only while
+    our editor is active, so the same key works in both editors, and the user can rebind it.
   - Its host interface (`EditorApi`) implemented through our extension and the Lean extension's
     client: requests, notifications, RPC sessions (for interactive goals and widgets).
   - It follows our cursor. Its actions, such as "Try this", edit our document.
