@@ -285,6 +285,7 @@ type Entry = 'start' | 'end' | { x: number; y: number }
 
 /** Any field that's already open has to be dealt with first, using keepChanges. */
 function startEditing(view: EditorView, piece: Piece, entry: Entry) {
+  if (view.state.readOnly) return
   const field = createField(view, piece.latex)
   view.dispatch({
     effects: [
