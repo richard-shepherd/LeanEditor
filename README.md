@@ -5,6 +5,9 @@ this is a local web page that shows a Lean file with the maths drawn in place. T
 text around it can be edited, and changes are saved to the file. It also picks up changes made in
 another editor, such as VS Code.
 
+Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
+shown alongside the maths. An experiment showed this works (`spikes/option-b/`).
+
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
   declared variables, and otherwise make one name. `f x` applies a function.
@@ -51,4 +54,5 @@ its rendered form, with a reason for any left as text. Set the `PORT` environmen
 - `src/demo/`: the expression list
 - `src/ui/`: parts shared by both pages
 - `server/`: the local server
+- `spikes/`: throwaway experiments, not part of the tests or the typecheck
 - `_notes/`: discussion notes and the plan

@@ -14,6 +14,12 @@ The editor is a plain textarea with a side panel showing, at the cursor:
 
 Plain JavaScript, no build step, no packages. Not part of `npm test` or the typecheck.
 
+## Result (2026-12-18)
+It worked. With the file open only in this editor, Lean checks it, the errors update while
+typing, goals come back for this editor's cursor, and hovers work. The standard infoview stays
+empty. Claude in VS Code sees the open file, Lean's errors and its own edits, but not the
+selection. The user chose Option B as the host. Details: `_notes/discussion-notes.md`, session 11.
+
 ## Running it
 
 ```

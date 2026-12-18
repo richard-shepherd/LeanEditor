@@ -1,6 +1,6 @@
 # LeanEditor — Discussion Notes
 
-Freeform running notes from the project discussion. The plan is in `playground-plan.md`. To resume, go to "Where we left off".
+Freeform running notes from the project discussion. The playground's plan is in `playground-plan.md`. The VS Code extension's plan will be in `extension-plan.md` (session 11). To resume, go to "Where we left off".
 
 ## Ground rules
 - The discussion phase (no code) ran from 2026-12-14 to 2026-12-15. The standing rules are now in `CLAUDE.md`.
@@ -162,24 +162,37 @@ My recommendation (round 3):
   - Checked in the user's Mathlib (v4.37.0-rc2, `Mathlib/Tactic/Linter/Style.lean`): the `linter.style.longLine` linter warns above 100 characters. It's off by default, but it's in `mathlibStandardSet`, which the Scratchpad `lakefile.toml` turns on. So the user would see a warning, never an error. It skips import lines and lines containing URLs, and is silent while the command has errors.
   - Ideas for later: break long Lean lines automatically on commit, at top-level relations or `+`/`-`. The open problem is telling our automatic breaks from the user's own when reading the file back.
 
-## Where we left off
-**Summary at the end of session 10 (2026-12-17).** The playground does its main job: `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural, and already did before the fixes in session 8. At the end of session 10 he said: "I feel I'm actually using it now - not just testing the editor", so it may soon be time for the Option B spike.
+## Decisions / answers (session 11, 2026-12-18)
+- **Host: Option B**, a VS Code extension with a custom editor for `.lean` files, chosen after the spike (`spikes/option-b/`). It's another way to open a file, alongside VS Code's normal editor. Lean's checking, errors, goals and hovers all work through it, and so does Claude in VS Code, apart from seeing the selection. Options A and C are no longer being considered, though a web version could follow later, as the core doesn't depend on the host.
+- Why VS Code: it's Lean's officially supported editor, and the people this editor is for (new to Lean, working through books) mostly use it. Experienced Emacs and Neovim users are unlikely to want MN.
+- **Infoview: run the official `@leanprover/infoview` package in our own panel** (the user's choice of three ways; see the log). It looks and behaves like the standard infoview, follows our editor's cursor, and its requests go through the Lean extension's client. The standard infoview can't follow a custom editor by itself.
+- **Selection:** Claude in VS Code can't see what's selected in our editor. Low priority, as the user refers to proofs by their comments rather than selecting. Fixable later.
+- **Tests (user's question):** all the existing tests keep running. The page gets one small interface to its host, with a VS Code version and a playground version, so the playground stays as a test harness and a place for quick experiments. A few new tests, run in a real VS Code (`@vscode/test-electron`), cover the extension's connections, possibly as a separate, slower command.
+- **Next:** a plan for the extension (`_notes/extension-plan.md`), in steps, for the user's OK before any building.
 
-Built: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's first feedback: block comments close themselves, MN in comments, and Ctrl+M / Ctrl+L. Session 8 added saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, and a warning for long lines. It also left errors in maths to Lean. Session 9 added scrolling past the end of the file, drew chains such as `a = b = c`, and tidied what's saved, all from the user's feedback. Session 10 was about how the page looks: the size and thickness of the maths, with temporary controls, and indentation guides.
+## Where we left off
+**Summary at the end of session 11 (2026-12-18).** The playground does its main job (sessions 4 to 10): `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural. In session 11, the Option B spike worked, and **the user chose Option B as the host** (see "Decisions / answers (session 11)" above).
+
+Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's feedback: block comments close themselves, MN in comments, Ctrl+M / Ctrl+L, saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, a warning for long lines, scrolling past the end of the file, chains such as `a = b = c`, tidy saving, the look of the maths (temporary controls), and indentation guides.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. Ask what came up while using it on the book. **The user's feedback sets what to build next**, and he expects more as he does more examples.
-3. **Discuss the Option B spike** (a quick throwaway experiment). The user thinks it could be time soon. Nothing is agreed yet: give him a summary and get his OK first. The background is in "Host options analysis" above, and the questions it should answer are under "Technical unknowns" in the open questions.
-4. Nothing is waiting to be tried. The controls for how the maths looks stay for now (session 10, below). The user confirmed that Lean's linter is happy with the saved files, that changes made in VS Code show up in the page, and that it all looks good.
-5. Other candidates when there's a choice to make:
+2. **Write the extension plan** (`_notes/extension-plan.md`) if it isn't written yet, or continue from it. Give the user a summary of each step and get his OK before building it. The rough outline so far: our editor (CodeMirror + MathLive) in the custom editor in place of the spike's textarea; Lean's errors shown in place; the infoview in our own panel; then what the playground's server did (saving, outside changes), settings, and tests.
+3. Feedback from the book still matters, and the playground stays usable while the extension is built.
+4. Playground candidates, if there's a choice to make (these would carry over to the extension):
    - M3 step 4, multi-line input (Shift+Enter to split a line).
-   - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first. Claude suggested this one next.
+   - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first.
    - M3 step 6: add the typing checks in `typing-checks.md` to the browser test.
-   - M5, settings and polish. The settings may be better left until the host is chosen, as VS Code would manage them.
    - Lining up comments that are lined up in the file (see the open questions). The user isn't sure about this one.
+   - Settings (M5) are best done in the extension, as VS Code manages them.
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
+
+- **Session 11 (2026-12-18): the Option B spike**, `spikes/option-b/` (throwaway; its README says how to run it). A custom editor over a `.lean` file: a plain textarea, no MN, with a side panel for goals, hover text, errors and status. It was opened with `code --extensionDevelopmentPath=...` on the Scratchpad project, on a copy of a practice file.
+  - **What it showed:** with the file open only in the custom editor, Lean checks it, its errors can be read (`vscode.languages.getDiagnostics`) and update while typing, goals come back for our own cursor (`$/lean/plainGoal`, 4 ms), and hovers work (`vscode.executeHoverProvider`). The standard infoview stays empty ("Click somewhere in the Lean file").
+  - **How:** the Lean extension (v0.0.246) opens every Lean document on the server, not only those in text editors, and puts errors in an ordinary diagnostics collection. Its exports give other extensions its client: `(await ext.activate()).allFeatures()` → `clientProvider.getClients()`, each with `getClientFolder()` and `sendRequest(method, params)`. `allFeatures()` waits until a Lean project is active. These are the extension's internals, not a documented API, so check them when it updates.
+  - **Claude in VS Code** (its panel in the same window): it saw the open file, Lean's errors (including unsaved edits), and its own edits showed in the editor at once. It didn't see the selection, which does work from a normal text editor.
+  - **Text editors and webviews:** a custom editor is a webview, so anything that works on the *document* carries on (Lean, errors, hovers, saving, outside edits), and anything that works on the *editor* doesn't (the infoview, Claude's selection, VS Code's Find and key bindings). We supply those ourselves.
 
 - **Session 10: indentation guides**, faint vertical lines every 2 spaces, as in VS Code (user's request). They're in `src/editor/indentGuides.ts`, and the colour is `--guide` in `style.css`. VS Code also darkens the guide of the block the cursor is in, which isn't built.
 - **Session 10 (2026-12-17): temporary controls for how the maths looks**, next to the "Saved" label (user's request). The browser remembers them. **The user's choices, now the defaults: size 110%, exponents 70%, thickness 1%, not bold, italic.** The controls stay for now (user's decision), and later become settings: see "Settings" in the open questions.
@@ -270,9 +283,10 @@ The details follow, newest first. Older entries describe things as they were bui
 - **Checking the page:** `test/browser.test.ts` drives Edge with `playwright-core`. For one-off checks and screenshots, use a throwaway script outside the repo that does the same on a copy of a file. Start the server with `PORT=0` to get a free port.
 
 ## Open questions (current)
-Direction:
-- **Host choice** is still open (A / B / C). It depends on the Option B spike after the playground, and on how much the user values VS Code + Claude integration versus the most "magic" inline experience.
-- How much does "physically inline" WA-style editing matter, compared with WA-style editing in a docked panel next to the code (Option A)? The user's use of the playground should help answer this.
+The extension (Option B):
+- **Goals in MN:** a goal display drawn as maths could be an extra later, alongside the infoview.
+- **Claude seeing the selection** in our editor: a companion text editor whose selection follows ours, or a command that sends the selection to Claude. Low priority (see the session 11 decisions).
+- Does Claude in VS Code get told when the open file changes, with our editor? Only the start of a conversation was tested.
 
 Input and editing (M3):
 - **Seeing the Lean version** (user's idea, session 5). Resting the mouse on drawn maths shows the Lean source of the whole expression (built). The user says it's great. While a field is open, a live preview of the generated Lean shows under it instead (built in step 2).
@@ -313,12 +327,15 @@ Deferred (come back to these):
 - **Configurable colours**, including whether maths in comments uses the comment colour, or taking them from the VS Code theme.
 - Dimming tactic text: a config option, off by default (M5).
 
-Technical unknowns (for the Option B spike):
-- ~~Does a CustomTextEditorProvider document still get elaborated by vscode-lean4? Are its diagnostics available via `vscode.languages.getDiagnostics`? Can goals be got for our cursor position?~~ **Yes to all, and hovers work too** (spike, 2026-12-18, `spikes/option-b/`).
-- Goals came back as plain text. The infoview's richer goals (hover for types, click to go to a definition) use Lean's RPC (`$/lean/rpc/connect`, then `Lean.Widget.getInteractiveGoals`). Could we use the `@leanprover/infoview` package inside our own webview, or do we draw goals ourselves?
+Technical unknowns:
+- Hosting `@leanprover/infoview`: which version matches the user's Lean extension, and what its host interface (`EditorApi`) needs from us. lean4web is the example to follow.
 - Our own syntactic parser vs using Lean's parser/elaborator info. Ours has been enough for every expression in the fixtures so far.
 
 Resolved (kept for history):
+- ~~Host choice (A / B / C)?~~ **Option B** (session 11), after the spike.
+- ~~Does a custom editor's document still get checked by the Lean extension, with errors and goals available?~~ Yes, and hovers too (spike, session 11).
+- ~~Infoview with a custom editor?~~ Run `@leanprover/infoview` in our own panel (session 11).
+- ~~How much does physically inline editing matter, compared with a docked panel (Option A)?~~ Inline, now that B works. The user finds the playground very natural to use.
 - ~~Undeclared letters such as `xy`?~~ One name, as in Lean (session 7).
 - ~~Live preview acceptable?~~ Not enough on its own: WA-style entry is essential (round 3).
 - ~~Inline 2-D importance?~~ Entry must support stacked fractions etc. (round 3).
@@ -396,3 +413,5 @@ Resolved (kept for history):
 - 2026-12-18: The user's screenshot confirmed it: our panel showed the goals (4 ms), while the real infoview, open alongside, said "Click somewhere in the Lean file to enable the infoview". So with Option B we show goals ourselves.
 - 2026-12-18: The user expected the standard infoview, synced with our editor. Claude gave three ways: (1) a companion text editor whose cursor follows ours, so the real infoview follows it (a hack); (2) run the official `@leanprover/infoview` package in our own panel, as lean4web does, with its requests going through the Lean extension's client; (3) our own goal display in MN, as a possible extra later. **The user chose option 2.**
 - 2026-12-18: **Claude in VS Code, tested with the spike** (Claude panel in the Extension Development Host window, file open only in the spike editor). The open file: yes (sent at the start of the conversation; updating on switching files is untested). The selection: **no**, though it works from a normal text editor, as expected, since a webview's selection is invisible to VS Code. Lean's errors: yes, from VS Code's diagnostics, including unsaved edits. Claude's edits to the file: yes, the spike editor showed them at once. The user rarely uses the selection with Claude (he refers to proofs by their comments, e.g. "the 2.2.1 proof"), so that gap is noted but low priority. Possible fixes: a companion text editor whose selection follows ours, or a command that sends the selection to Claude.
+- 2026-12-18: The user asked whether the existing tests would still run with a custom editor. Yes, if the page gets one small interface to its host, with the playground kept as a test harness; a few new tests would run in a real VS Code.
+- 2026-12-18: **The user chose Option B**, and asked for the docs and notes to be brought up to date before the extension plan is written. Done.

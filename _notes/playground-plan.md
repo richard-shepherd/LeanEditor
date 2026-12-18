@@ -1,6 +1,6 @@
 # LeanEditor — Playground Plan
 
-Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use, which sessions 8 and 9 were spent on. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
+Drafted 2026-12-14 (session 2), based on `discussion-notes.md`. Updated in session 3: fixtures copied, scanner edge cases added (§6). **Status: defaults accepted 2026-12-15 (with Esc changed to cancel). M0 to M2 and M4 are built, and so are M3 steps 1 to 3 and most of step 5.** What's next depends on the user's feedback from real use, which sessions 8 and 9 were spent on. **Session 11 (2026-12-18): the Option B spike worked, and the user chose Option B (a VS Code custom editor) as the host.** The next plan is `extension-plan.md`. The playground stays, as a test harness and for quick experiments. Updated in session 6: multi-line input, editing of other text, and how maths → Lean was built.
 
 Items marked **(default)** were Claude's choices, which the user has since accepted. They're still easy to change.
 
@@ -151,7 +151,7 @@ Each one ends with something the user can try.
   - Tune the editor feel against WA together.
   - Write up what we learned for the host decision.
 
-After the playground: run the **Option B spike** (does a VS Code custom editor still get Lean diagnostics and goals?), then choose a host. The user suggested in session 10 that it could be time for this soon, so it may come before the rest of M3 and M5.
+After the playground: run the **Option B spike** (does a VS Code custom editor still get Lean diagnostics and goals?), then choose a host. **Done in session 11 (2026-12-18):** the spike worked (`spikes/option-b/`), and the user chose Option B. It came before the rest of M3 and M5. Those can now be done in either the playground or the extension, and settings (M5) belong in the extension.
 
 ## 9. Risks and open questions
 - ~~**MathLive ⇄ Lean fidelity**~~ (settled in M3 step 2): we read MathLive's LaTeX ourselves, and every line of the fixtures survives the trip.
