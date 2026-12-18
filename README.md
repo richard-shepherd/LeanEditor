@@ -57,7 +57,8 @@ code --extensionDevelopmentPath="D:\code\LeanEditor\vscode" "D:\code\Lean\Scratc
 npm run test:vscode                   # builds it, and runs its tests in a real VS Code
 ```
 
-Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad project. Either way, a second window
+`_run-vs.cmd` runs the first two. Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad
+project. Either way, a second window
 opens, titled "[Extension Development Host]". In it, right-click a `.lean` file and choose **Open With… → LeanEditor**.
 It shows the file with the maths drawn, read-only for now, and follows changes made in the normal editor. Problems in the page
 are logged in the Output panel, under "LeanEditor".

@@ -8,11 +8,14 @@ first build step is in `_notes/playground-plan.md`.
 - **The playground is in use.** M0 to M2, most of M3, and M4 are built (see the plan, §8). The user
   is trying it on real proofs, and his feedback still matters.
 - **The host is chosen: a VS Code extension with a custom editor (Option B)**, after the spike in
-  `spikes/option-b/` (session 11). Its plan is `_notes/extension-plan.md`. Keep the playground
-  working: it's the test harness for the page.
+  `spikes/option-b/` (session 11). Its plan is `_notes/extension-plan.md`: E0 is built (session 12),
+  and the code is in `vscode/`. Keep the playground working: it's the test harness for the page.
+- The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
+  in an Extension Development Host window.
 - Before starting each milestone, step or other sizeable piece of work, give the user a summary of
   what it involves, and get his OK.
-- Run `npm test` and `npm run typecheck` before committing code.
+- Run `npm test` and `npm run typecheck` before committing code, and `npm run test:vscode` too when
+  the change touches the extension or the page's link to its host.
 - Keep `_notes/discussion-notes.md` up to date after each discussion turn: decisions, open
   questions, the log, and "Where we left off".
 

@@ -42,9 +42,9 @@ VS Code
 - **Lean access** goes through the Lean extension's exports, as in the spike:
   `allFeatures()` → `clientProvider` → client `sendRequest` / `sendNotification`, plus its diagnostics.
   This isn't a documented API, so it's kept in one module, and checked when the Lean extension updates.
-- **Building (suggested):** the extension's code bundled with esbuild (VS Code needs one CommonJS file),
-  and the webview pages with Vite, as now. Everything stays in this repo, with the extension in a new
-  folder (suggested `vscode/`), importing from `src/`.
+- **Building (done this way in E0):** the extension's code bundled with esbuild (VS Code needs one CommonJS file),
+  and the webview pages with Vite, as now. Everything stays in this repo, with the extension in
+  `vscode/`, importing from `src/`.
 
 ## 4. Tests
 - **Unit tests**: unchanged.
@@ -124,6 +124,7 @@ browser test, lining up comments) can fit between any of these steps, as it's in
 - **Keys VS Code takes first**: some key presses go to VS Code before the webview sees them.
 - **The infoview's host interface** isn't documented much beyond its type definitions and the
   existing hosts (VS Code's, lean4web's). E3 is the least certain step.
-- **MathLive in a webview**: its fonts and styles need the webview's security policy set to allow them.
+- ~~**MathLive in a webview**: its fonts and styles need the webview's security policy set to allow them.~~
+  Done in E0 (`pageHtml` in `vscode/src/extension.ts`), and `npm run test:vscode` fails if anything is blocked.
 - **Claude in VS Code**: whether it's told when the open file changes (only the start of a
   conversation was tested).
