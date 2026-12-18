@@ -1,0 +1,22 @@
+{
+  "name": "lean-editor-spike-b",
+  "displayName": "LeanEditor spike (Option B)",
+  "description": "Throwaway experiment: does a custom editor over a .lean file still get Lean's checking, errors and goals?",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "local",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "extensionDependencies": ["leanprover.lean4"],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "leanEditorSpike.view",
+        "displayName": "LeanEditor spike",
+        "selector": [{ "filenamePattern": "*.lean" }],
+        "priority": "option"
+      }
+    ]
+  }
+}
