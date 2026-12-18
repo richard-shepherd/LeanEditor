@@ -510,7 +510,7 @@ export function textWithField(state: EditorState): string {
 
 /**
  * A position in the editor's text as a position in the text `textWithField` gives, and back. Positions
- * after an open field move by how much longer its math' Lean is than the text it replaces. Positions in
+ * after an open field move by how much longer its math's Lean is than the text it replaces. Positions in
  * the field itself go to its start.
  */
 export function toTextWithField(state: EditorState, pos: number): number {

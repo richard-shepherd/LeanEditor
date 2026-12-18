@@ -68,7 +68,7 @@ text as it's typed. Changes made elsewhere (the text editor, Claude, git) come i
 panel, under "LeanMN".
 
 Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
-On drawn math, it shows the math' Lean source instead. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
+On drawn math, it shows the math's Lean source instead. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
 some math underlines all of it. While a math field is open, its line's underlines wait until it's closed. An orange bar left of
 the line numbers marks the lines Lean is still checking (red where it stopped). Beside it are Lean's icons, as in VS Code:
 ✓✓ where a proof is finished, error and warning icons (with a line through the lines an error spans), and 🛠 at the end of

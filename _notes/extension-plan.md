@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17). Next is E4.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. Next is E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn
@@ -80,7 +80,7 @@ Each one ends with something the user can try.
   - Keys: check ours against VS Code's. Ctrl+M is VS Code's "Toggle Tab Key Moves Focus", Ctrl+L is
     "Expand Line Selection", and both should be ours inside our editor. Also check Ctrl+/ and Tab.
   - Colours and the editor font from the VS Code theme where possible, or ours for now. The temporary
-    controls for the math stay until E4.
+    controls for the math stay until E4. *(Removed in session 18, at the user's request, before E4.)*
   - Commands: "Reopen with LeanMN" / "Reopen as text". Our editor is offered for `.lean` files
     but isn't the default **(suggested)**, so the user chooses when to use it.
   - Tidy saving: check that the Lean extension's settings (final newline, no trailing spaces) make
@@ -136,7 +136,7 @@ Each one ends with something the user can try.
     - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
       decorations like the long lines', so a message about part of some math underlines all of it. One
       with no length gets the word or character next to it. Hovering shows the messages below the text,
-      and the math' Lean source above. They move with the text while it's edited (not growing with typing
+      and the math's Lean source above. They move with the text while it's edited (not growing with typing
       at their ends, as in VS Code), until Lean sends new ones. While a math field is open, its line's
       underlines are held as they were: changing them redraws the line, which moves the field and closes
       it (found by the user). The line catches up when the field closes.

@@ -73,7 +73,7 @@ const underlines = StateField.define<DecorationSet>({
   provide: (field) => EditorView.outerDecorations.from(field),
 })
 
-/** The messages under the mouse, below the text. The math' Lean source goes above it. */
+/** The messages under the mouse, below the text. The math's Lean source goes above it. */
 const messageTooltip = hoverTooltip((view, pos, side) => {
   const found = shownDiagnostics(view.state)
     .filter(({ from, to }) => (from < pos || (from === pos && side > 0)) && (pos < to || (pos === to && side < 0)))

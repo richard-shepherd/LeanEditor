@@ -183,7 +183,7 @@ My recommendation (round 3):
 - **E3 tried and confirmed by the user:** Lean starts by itself with only a LeanMN tab, goals follow the cursor, and hovering over terms in the infoview works.
 - **Ctrl+Shift+Enter is caught by our pages**, as the Lean extension's binding for its own infoview won (found by the user).
 - **Lean's hover info in our editor** (the user's request): agreed and built. The user finds it better than VS Code's own (position and colours), so its look stays.
-- **Lean's ✓✓ marks and gutter icons in our editor** (the user's question): agreed ("Please implement the checkmarks"), as a step before E4. Not started.
+- **Lean's ✓✓ marks and gutter icons in our editor** (the user's question): agreed ("Please implement the checkmarks"), as a step before E4. Built in session 17.
 - **"Try this"**: the timeouts look like Lean's heartbeat limit, not ours. Retry later (user).
 
 ## Decisions / answers (session 17, 2026-12-18)
@@ -239,7 +239,7 @@ The details follow, newest first. Older entries describe things as they were bui
   - While checking for Lean, Claude ran `lean --version` outside a project. That made elan download and install its default toolchain, `leanprover/lean4:v4.37.1`, into `~/.elan`. It's harmless (Scratchpad uses `v4.37.0-rc2`), and the user can remove it with `elan toolchain uninstall leanprover/lean4:v4.37.1`. `npm run test:lean` uses the newest toolchain elan has, currently that one.
 
 - **Session 15 (2026-12-18): E2, Lean's errors in place.** The details are in the plan (E2, "As built"). In short:
-  - Lean's errors, warnings and infos are wavy underlines in VS Code's colours, and hovering shows the message under the text (the math' Lean source stays above). A message about part of some math underlines all of it. They move with the text while it's edited, until Lean sends new ones.
+  - Lean's errors, warnings and infos are wavy underlines in VS Code's colours, and hovering shows the message under the text (the math's Lean source stays above). A message about part of some math underlines all of it. They move with the text while it's edited, until Lean sends new ones.
   - Lean's progress is an orange bar in a gutter left of the line numbers, red where Lean stopped. It comes from the Lean extension's internals (`vscode/src/lean.ts`), so check it when that extension updates. The errors use VS Code's documented API.
   - In the extension, long lines are only Lean's linter's warning (the session 14 suggestion), so our own underline and the note in the field's preview are left out there. The playground keeps them.
   - `npm run test:vscode` has 15 tests, with made-up errors and progress. Real Lean is for the user to try.
@@ -268,11 +268,11 @@ The details follow, newest first. Older entries describe things as they were bui
 - **Session 10 (2026-12-17): temporary controls for how the math looks** (*removed in session 18, keeping these defaults*), next to the "Saved" label (user's request). The browser remembers them. **The user's choices, now the defaults: size 110%, exponents 70%, thickness 1%, not bold, italic.** The controls stay for now (user's decision), and later become settings: see "Settings" in the open questions.
   - **Size**, relative to the text around it. The user thinks **110%** looks about right, so it's now the default (it was 120%). Small letters match Cascadia Code's at about 117%, digits and capitals at about 105%.
   - At 110%, he finds some letters and especially exponents "a bit weedy". The code isn't bold (both are weight 400): the math font just has thinner strokes. So there are also:
-    - **Exponents**, relative to the rest of the math (70% is MathLive's size). Subscripts change too. The rule is `lookStyle` in `src/ui/math.ts`, and depends on MathLive's markup, so check it when upgrading.
+    - **Exponents**, relative to the rest of the math (70% is MathLive's size). Subscripts change too. The rule was `lookStyle` in `src/ui/math.ts` (removed in session 18, as 70% is MathLive's own), and depends on MathLive's markup, so check it when upgrading.
     - **Thickness**, an outline added to the strokes (`-webkit-text-stroke`). Exponents get as much as full-size letters, so it helps them most.
     - **Bold**, the font's real bold. It's heavier than the code, and wider.
     - **Italic**, on by default. Turning it off makes variables upright, except small Greek letters. The user suspects italic looks best, but wants to compare. Claude agrees with italic: upright is how names of several letters are drawn (`hx`, as against h times x), so without it the two look the same.
-  - The defaults are in both `style.css` (`--math-…`) and `src/editor/mathLook.ts`. To remove the controls, delete `mathLook.ts`, its call in `page.ts` (it was in `main.ts` before session 12), its controls in `index.html` and `vscode/webview/index.html`, and its test. `lookStyle` can then go too, as 70% and italic are MathLive's own.
+  - The defaults are in both `style.css` (`--math-…`) and `src/editor/mathLook.ts`. *Done in session 18.* To remove the controls, delete `mathLook.ts`, its call in `page.ts` (it was in `main.ts` before session 12), its controls in `index.html` and `vscode/webview/index.html`, and its test. `lookStyle` can then go too, as 70% and italic are MathLive's own.
 - **Session 9 (2026-12-17): scrolling past the end of the file** (user's request), so that new proofs can be typed at a comfortable height. It's CodeMirror's `scrollPastEnd`: the last line can go right to the top, and nothing is added to the file.
 - **Session 9: chains such as `a = b = c` in comments are drawn** (reported by the user: they stayed as text). Lean doesn't allow them, so the parser didn't either. Now it accepts them everywhere, in code too (user's decision): they can be drawn faithfully, and Lean says they're wrong. See "Don't decide what Lean allows" in the open questions.
 - **Session 9: the file is saved tidily, and the page stays as typed** (the user's point about Lean wanting one newline at the end, with Claude's suggestion, agreed). The rules are those of VS Code's Lean extension: one newline at the end, no blank lines before it, and no spaces at the ends of lines (`src/editor/tidy.ts`).
