@@ -1,6 +1,6 @@
 # Typing checks
 
-Expressions to type into a maths field, key by key, and the Lean they should give. They were checked
+Expressions to type into a math field, key by key, and the Lean they should give. They were checked
 in Edge with throwaway scripts in session 7, and are kept for the browser test (M3 step 6). `␣` is the
 space bar, where it matters. Declared: `x y ab : ℝ` and `f : ℝ → ℝ`.
 
@@ -48,8 +48,8 @@ _ = x                          x ^ 2 = 1 ∧ y = 2 ∨ x / 2 = 3
 - Typing a whole proof straight through, from `example` to the last `:= by …` (now in `test/browser.test.ts`).
 - `_ = 4x` Enter, then `:= by foo`: gives `_ = 4 * x := by foo`, and is drawn the whole time.
 - `_` then Backspace twice: the box goes, and the line can be deleted.
-- Clearing existing maths and pressing Enter: no box is left. Typing `_=x y:=` there moves past the `:=` that's already there.
-- `(h : Even n)`, `(x : \R␣)` and `(f : \R \to \R)` stay as text. `have h : x` opens maths.
-- `x = 1 +`, a new line, then `3x`: carries on as maths.
-- `-- note` where a calc step could go: a comment, not maths.
+- Clearing existing math and pressing Enter: no box is left. Typing `_=x y:=` there moves past the `:=` that's already there.
+- `(h : Even n)`, `(x : \R␣)` and `(f : \R \to \R)` stay as text. `have h : x` opens math.
+- `x = 1 +`, a new line, then `3x`: carries on as math.
+- `-- note` where a calc step could go: a comment, not math.
 - Undo, one step at a time, through `1␣y␣^␣12␣/␣2`.

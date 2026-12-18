@@ -5,7 +5,7 @@ Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)".
 2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17). Next is E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
-A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the maths drawn
+A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn
 and typed as MN, as in the playground. Lean's errors are shown in place, and the standard infoview,
 hosted by us, follows our cursor. The normal text editor stays available, and VS Code, the Lean
 extension and Claude in VS Code keep working as usual.
@@ -72,7 +72,7 @@ Each one ends with something the user can try.
   - Edits go to the document, and changes from elsewhere (Claude, the text editor, git) come in.
     Edits are sent as small changes, not whole texts (`host.edited` will need to pass them). Dirty
     state, Ctrl+S and auto-save are VS Code's. The extension has to tell its own edits apart from
-    changes made elsewhere, so they don't come back to the page. Maths being typed in an open field
+    changes made elsewhere, so they don't come back to the page. Math being typed in an open field
     reaches the document as in the playground, so Lean sees it at once.
   - Undo: one history, so Ctrl+Z works the same whether the change was ours or not (to work out:
     VS Code and CodeMirror each have their own). Likely: ours handles the keys, and VS Code's
@@ -80,12 +80,12 @@ Each one ends with something the user can try.
   - Keys: check ours against VS Code's. Ctrl+M is VS Code's "Toggle Tab Key Moves Focus", Ctrl+L is
     "Expand Line Selection", and both should be ours inside our editor. Also check Ctrl+/ and Tab.
   - Colours and the editor font from the VS Code theme where possible, or ours for now. The temporary
-    controls for the maths stay until E4.
+    controls for the math stay until E4.
   - Commands: "Reopen with LeanMN" / "Reopen as text". Our editor is offered for `.lean` files
     but isn't the default **(suggested)**, so the user chooses when to use it.
   - Tidy saving: check that the Lean extension's settings (final newline, no trailing spaces) make
     `tidy.ts` unnecessary here.
-  - Tests in VS Code: typing reaches the document, undo, and a change from elsewhere while maths is
+  - Tests in VS Code: typing reaches the document, undo, and a change from elsewhere while math is
     being typed.
   - *To try:* open a practice file (a copy at first, as this is the first step that changes files)
     with our editor and write proofs, with the normal infoview no use yet. Lean's errors show in
@@ -114,7 +114,7 @@ Each one ends with something the user can try.
       so they go through VS Code's handling of keys.
 - **E2 — Lean's errors in place.** *Built in session 15, with the user's OK. Real Lean errors still to
   be tried by the user.*
-  - Errors, warnings and infos underlined in the text and on the maths, with the message on hover. The
+  - Errors, warnings and infos underlined in the text and on the math, with the message on hover. The
     extension listens for the file's diagnostics and passes them to the page, which keeps them in place
     while typing, until Lean has checked again.
   - Lean's progress (the orange bar in VS Code's gutter) shown in our gutter. It needs the Lean
@@ -131,13 +131,13 @@ Each one ends with something the user can try.
       `onDidChangeDiagnostics`), a documented API. The extension sends them as offsets in the document's
       text, with the document's version at the time. The page holds them until it knows that version (it
       can arrive just before the `applied` for its own edit), then maps them onto its own text, which can
-      differ (edits on their way, tidying, an open maths field) with `changesFrom` in
+      differ (edits on their way, tidying, an open math field) with `changesFrom` in
       `src/editor/feedbackRanges.ts`. Feedback for an older version is dropped, as newer follows.
     - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
-      decorations like the long lines', so a message about part of some maths underlines all of it. One
+      decorations like the long lines', so a message about part of some math underlines all of it. One
       with no length gets the word or character next to it. Hovering shows the messages below the text,
-      and the maths' Lean source above. They move with the text while it's edited (not growing with typing
-      at their ends, as in VS Code), until Lean sends new ones. While a maths field is open, its line's
+      and the math' Lean source above. They move with the text while it's edited (not growing with typing
+      at their ends, as in VS Code), until Lean sends new ones. While a math field is open, its line's
       underlines are held as they were: changing them redraws the line, which moves the field and closes
       it (found by the user). The line catches up when the field closes.
     - Progress: `clientProvider.progressChanged` from the Lean extension's internals
@@ -199,7 +199,7 @@ Each one ends with something the user can try.
       and finds the client for a file as the Lean extension does (innermost folder).
     - **The cursor:** the page tells its host where the cursor is (`EditorHost.selectionChanged`, as
       offsets in `textOf`), and the extension passes it on as a line and character. Lines are the same in
-      the page and the document. In an open maths field, it's the end of the field's maths. The host
+      the page and the document. In an open math field, it's the end of the field's math. The host
       can move the cursor (`Page.select`), which closes an open field, keeping its changes.
     - **Opening:** the infoview opens by itself beside our editor the first time one of ours is active
       (unless `lean4.infoview.autoOpen` is off), and follows the last active one. **LeanMN: Toggle
@@ -214,7 +214,7 @@ Each one ends with something the user can try.
       client for the file (up to 30 s). Start Lean does the same by hand. Once the Lean extension has
       started, it starts Lean for each Lean file opened, so nothing else is needed.
     - **Tests:** `npm run test:vscode` (no Lean) has 20: the infoview opening and saying it needs the
-      Lean extension, the cursor passed on (in text and in a maths field), the cursor moved by the
+      Lean extension, the cursor passed on (in text and in a math field), the cursor moved by the
       infoview, and toggling (also by the key). **`npm run test:lean`** (new, slower, about 40 s) uses real Lean: a copy of
       the user's Lean extension and a small project of its own (no Mathlib) in a temporary folder, with a
       toolchain elan already has. 6 tests: Lean starts by itself with only our editor open, the brief
@@ -224,9 +224,9 @@ Each one ends with something the user can try.
   300 ms), the extension asks VS Code's hover providers (`vscode.executeHoverProvider`, so Lean's through
   the Lean extension, a documented API), and the page draws the Markdown (`src/editor/hoverHtml.ts`,
   markdown-it, raw HTML shown as text, Lean code in our colours), below any message at the same place,
-  in the same tooltip. Drawn maths keeps its Lean-source tooltip instead. It works while a maths field
-  is open elsewhere (positions are moved past the field's maths). Not done: Lean's info for one symbol
-  inside drawn maths. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
+  in the same tooltip. Drawn math keeps its Lean-source tooltip instead. It works while a math field
+  is open elsewhere (positions are moved past the field's math). Not done: Lean's info for one symbol
+  inside drawn math. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
   field open), and `subst` with real Lean in `test:lean`.
 - **After E3: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please
   implement the checkmarks"; built in session 17). The Lean extension draws them only in text editors:
@@ -260,16 +260,16 @@ Each one ends with something the user can try.
     looked smaller than VS Code's to the user), in a gutter of their own between the progress bar and the line
     numbers. Lines are taller than VS Code's, so an error's line is carried on to the top and bottom of
     the line in CSS. The 🛠 is a line class with `::after`, which doesn't redraw the line's content, so
-    it can change while a maths field is open on the line. Without the Lean extension, no images.
+    it can change while a math field is open on the line. Without the Lean extension, no images.
   - **Tests:** unit tests for both modules, 3 in `test:vscode` with made-up messages (icons, 🛠, and a
-    maths field keeping the keyboard while the 🛠 comes and goes), 1 in `test:lean` (the real ✓✓ with
+    math field keeping the keyboard while the 🛠 comes and goes), 1 in `test:lean` (the real ✓✓ with
     its image loading, the ✓✓ still there after `listenToLeanAgain`, which forgets what Lean said and
     listens again as if we'd only just started (fails without reading the stored messages), then 🛠
     and an error icon for an unfinished proof).
 - **E4 — Settings, polish, packaging.**
-  - How the maths looks becomes VS Code settings (the temporary controls were removed in session 18,
+  - How the math looks becomes VS Code settings (the temporary controls were removed in session 18,
     leaving the user's choices fixed in `style.css`), and so do colours (or the
-    theme's), maths in comments, and the live preview.
+    theme's), math in comments, and the live preview.
   - Our keys become remappable VS Code key bindings.
   - A `.vsix` for installing in the user's normal VS Code, not only the development window.
   - *To try:* use it day to day in place of the playground.

@@ -1,6 +1,6 @@
 # LeanMN — instructions for Claude
 
-WA-style (Wolfram Alpha-style) maths entry and rendering for Lean 4 / Mathlib proofs.
+WA-style (Wolfram Alpha-style) math entry and rendering for Lean 4 / Mathlib proofs.
 Start by reading `_notes/discussion-notes.md`, especially "Where we left off". The plan for the
 first build step is in `_notes/playground-plan.md`.
 
@@ -31,7 +31,7 @@ first build step is in `_notes/playground-plan.md`.
   (`git status -sb`).
 
 ## Writing notes (Markdown)
-- Put any maths containing `^` or `~` inside backticks, e.g. `n^2 - 4n + 4`. The user's Markdown
+- Put any math containing `^` or `~` inside backticks, e.g. `n^2 - 4n + 4`. The user's Markdown
   viewer treats `^...^` as superscript. Unicode superscripts (n²) are fine too.
 
 ## Files
