@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). Nothing is built yet: E0 is next.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 is built (session 12); E1 is next.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the maths drawn
@@ -58,7 +58,7 @@ VS Code
 ## 5. Steps
 Each one ends with something the user can try.
 
-- **E0 — Setup and the host interface.**
+- **E0 — Setup and the host interface.** *Built (session 12).*
   - The `vscode/` folder, build scripts, and a way to run it (`code --extensionDevelopmentPath`, or F5
     from VS Code).
   - Split the page's link to the server out behind `EditorHost`. The playground works exactly as
