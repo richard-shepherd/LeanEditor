@@ -1,4 +1,5 @@
 /** What our extension and its editor page send each other. Texts have `\n` line endings. */
+import type { Diagnostic, Progress } from '../../src/editor/host.ts'
 
 /** From the page. */
 export type FromPage =
@@ -22,3 +23,7 @@ export type ToPage =
   | { type: 'applied'; version: number }
   /** The page's last edit wasn't made, as the document had changed since the version it was for. */
   | { type: 'rejected' }
+  /** Lean's messages about the document, with positions in its text at `version`. Replaces earlier ones. */
+  | { type: 'diagnostics'; version: number; diagnostics: Diagnostic[] }
+  /** The lines Lean is still checking (none once it's done), with positions in the text at `version`. */
+  | { type: 'progress'; version: number; progress: Progress[] }

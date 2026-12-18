@@ -41,6 +41,16 @@ export class DocumentSync {
     this.host = host
   }
 
+  /** The version of the document last heard of. */
+  get version(): number {
+    return this.known.version
+  }
+
+  /** The document's text at `version`, if that's the version last heard of. */
+  textAt(version: number): string | undefined {
+    return version === this.known.version ? this.known.text : undefined
+  }
+
   /** To be called after each change to the page's text. Sends it, unless an edit is already on its way. */
   edited() {
     if (this.sent !== undefined) return

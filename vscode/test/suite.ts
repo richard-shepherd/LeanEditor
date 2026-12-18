@@ -159,6 +159,63 @@ test('a change made elsewhere while maths is being typed', async () => {
   await documentIs(`-- Added elsewhere\n${goal.replace('1 + y', '1 + y + 2')}`)
 })
 
+// The tests run without the Lean extension, so Lean's messages are made up, in a collection of our own.
+const diagnostics = vscode.languages.createDiagnosticCollection('test')
+const range = (line: number, from: number, to: number) => new vscode.Range(line, from, line, to)
+const GOAL = START.split('\n')[1]!.indexOf('x = 1')
+
+test("Lean's messages are underlined where they are, with the whole of any maths they touch", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  diagnostics.set(uri, [
+    // Only the `1` of the maths `x = 1`.
+    new vscode.Diagnostic(range(1, GOAL + 4, GOAL + 5), 'unsolved goals\nx y : ℝ\n⊢ x = 1', vscode.DiagnosticSeverity.Error),
+    new vscode.Diagnostic(range(2, 2, 6), 'this tactic is never executed', vscode.DiagnosticSeverity.Warning),
+  ])
+  await waitFor('the error on the maths', () => frame.locator('.lean-error .maths').count(), (n) => n === 1)
+  assert.equal(await frame.locator('.lean-warning').textContent(), 'simp')
+})
+
+test("a message's text shows when the mouse is over it", async () => {
+  const frame = await editor()
+  await frame.locator('.lean-error .maths').hover()
+  const message = await waitFor('the message', () => frame.locator('.lean-message-error').textContent().then((text) => text ?? undefined, () => undefined))
+  assert.match(message, /unsolved goals\n.*\n⊢ x = 1/)
+  // Away from the text. Playwright's hover() would scroll to what it's given.
+  await workbench.mouse.move(0, 0)
+})
+
+test("messages stay in place while the text is edited, until Lean's next ones", async () => {
+  const frame = await editor()
+  await frame.locator('.cm-line').nth(2).click()
+  await press('Home')
+  await type('  ')
+  await documentIs(START.replace('  simp', '    simp'))
+  assert.equal(await frame.locator('.lean-warning').textContent(), 'simp')
+  assert.equal(await frame.locator('.lean-error .maths').count(), 1)
+  diagnostics.set(uri, [])
+  await waitFor('the messages to go', () => frame.locator('.lean-diagnostic').count(), (n) => n === 0)
+})
+
+test("Lean's progress shows in the gutter", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  const lines = (from: number, to: number, kind: number) => ({ range: { start: { line: from, character: 0 }, end: { line: to, character: 0 } }, kind })
+  api.reportProgress(uri, [lines(1, 2, 1)])
+  await waitFor('two lines being checked', () => frame.locator('.lean-processing').count(), (n) => n === 2)
+  api.reportProgress(uri, [lines(2, 2, 2)])
+  await waitFor('a line where Lean stopped', () => frame.locator('.lean-stopped').count(), (n) => n === 1)
+  assert.equal(await frame.locator('.lean-processing').count(), 0)
+  api.reportProgress(uri, [])
+  await waitFor('no progress', () => frame.locator('.lean-stopped').count(), (n) => n === 0)
+})
+
+test("long lines are left to Lean's linter", async () => {
+  await setDocument(`${START}-- ${'x'.repeat(120)}\n`)
+  const frame = await editor()
+  assert.equal(await frame.locator('.too-long').count(), 0)
+})
+
 test('reopening as text and with our editor', async () => {
   const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
   await vscode.commands.executeCommand('leanMN.reopenAsText')

@@ -1,7 +1,7 @@
 import { StateField, type Text } from '@codemirror/state'
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { highlight } from '../core/highlight.ts'
-import { LIMIT, findLongLines } from './longLines.ts'
+import { LIMIT, checksLongLines, findLongLines } from './longLines.ts'
 import { mathsState } from './maths.ts'
 
 const colour = (doc: Text): DecorationSet =>
@@ -19,7 +19,7 @@ export const highlighting = StateField.define<DecorationSet>({
 })
 
 /** Underlines the part of each line that's past the limit. */
-export const longLines = EditorView.outerDecorations.compute(['doc', mathsState], (state) =>
+export const longLines = [checksLongLines.of(true), EditorView.outerDecorations.compute(['doc', mathsState], (state) =>
   Decoration.set(
     findLongLines(state.doc.toString(), state.field(mathsState).pieces).map(({ from, to, length }) =>
       Decoration.mark({
@@ -30,4 +30,4 @@ export const longLines = EditorView.outerDecorations.compute(['doc', mathsState]
       }).range(from, to),
     ),
   ),
-)
+)]

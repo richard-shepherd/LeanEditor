@@ -47,7 +47,7 @@ import { findMathRanges } from '../core/scanner.ts'
 import type { Names } from '../core/scope.ts'
 import { lookStyle, renderMaths } from '../ui/maths.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
-import { LIMIT, findLongLines } from './longLines.ts'
+import { LIMIT, checksLongLines, findLongLines } from './longLines.ts'
 import { minimalChange } from './minimalChange.ts'
 import { findNewMaths } from './newMaths.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
@@ -340,7 +340,7 @@ function showPreview(view: EditorView) {
   if (problem !== null) dom.append(drawProblem(problem))
   const inFile = isUntouched ? undefined : (lean ?? editing.lean)
   // The line itself can't be underlined yet, as that would interrupt typing in the field.
-  const long = lean !== null && findLongLines(text, []).find((l) => l.start <= piece.from && piece.from <= l.to)
+  const long = lean !== null && view.state.facet(checksLongLines) && findLongLines(text, []).find((l) => l.start <= piece.from && piece.from <= l.to)
   if (long) dom.append(drawNote(`This line is ${long.length} characters long. The limit is ${LIMIT}.`, 'long-note'))
   // By default it would go under the line of text, and cover the bottom of a fraction.
   const getCoords = () => field.getBoundingClientRect()

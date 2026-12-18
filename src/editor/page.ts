@@ -1,11 +1,13 @@
 /** The editor itself: Lean source with the maths drawn in place. Its host decides what file it shows. */
 import { isolateHistory } from '@codemirror/commands'
-import { EditorState } from '@codemirror/state'
+import { EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
 import { highlighting, longLines } from './highlighting.ts'
-import type { EditorHost, Page, PageFile } from './host.ts'
+import type { Diagnostic, EditorHost, Page, PageFile, Progress } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
+import { changesFrom, mapRange } from './feedbackRanges.ts'
+import { leanFeedback, setDiagnostics, setProgress } from './leanFeedback.ts'
 import { normalise } from './lineEndings.ts'
 import { changesSavedText, incomingChange, keepFieldIfReplaced, maths, textWithField } from './maths.ts'
 import { startMathsLook } from './mathsLook.ts'
@@ -25,6 +27,8 @@ export function startPage(host: EditorHost) {
     EditorState.create({
       doc: normalise(file.text),
       extensions: [
+        // Lean's own checks replace ours, such as the one for long lines.
+        host.hasLean ? leanFeedback : longLines,
         lineNumbers(),
         // The browser's own highlighting of selected text leaves out the maths.
         drawSelection(),
@@ -32,7 +36,6 @@ export function startPage(host: EditorHost) {
         maths,
         textEditing,
         highlighting,
-        longLines,
         indentGuides,
         EditorState.readOnly.of(!host.editable),
         EditorView.editable.of(host.editable),
@@ -70,6 +73,20 @@ export function startPage(host: EditorHost) {
     beforeReload(file, text) {
       if (file === shown) keepFieldIfReplaced(view, text)
     },
+
+    setDiagnostics: (file, base, diagnostics: Diagnostic[]) =>
+      fromLean(file, base, (changes) => setDiagnostics.of(diagnostics.map((d) => mapRange(d, changes)))),
+
+    setProgress: (file, base, progress: Progress[]) =>
+      fromLean(file, base, (changes) => setProgress.of(progress.map((p) => mapRange(p, changes)))),
+  }
+
+  /** Passes on Lean's feedback on `base`, with its positions moved to the file's text in the page. */
+  function fromLean(file: PageFile, base: string, effectFor: (changes: ChangeSet) => StateEffect<unknown>) {
+    const state = stateOf(file)
+    const effects = effectFor(changesFrom(base, state.doc.toString()))
+    if (file === shown) view.dispatch({ effects })
+    else states.set(file, state.update({ effects }).state)
   }
 
   startMathsLook(() => view.requestMeasure())

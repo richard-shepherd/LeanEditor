@@ -81,6 +81,7 @@ export function playgroundHost(): EditorHost {
 
   return {
     editable: true,
+    hasLean: false,
     start,
     edited(file) {
       if (file === opened?.file) opened.sync.edited()

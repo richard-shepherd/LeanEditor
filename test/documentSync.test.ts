@@ -53,6 +53,18 @@ function setUp(text: string) {
 }
 
 describe('DocumentSync', () => {
+  test("knows the document's text at the version last heard of, for placing Lean's feedback", () => {
+    const t = setUp('a\n')
+    expect(t.sync.textAt(1)).toBe('a\n')
+    t.type('ab\n')
+    // The edit is on its way, so the version it gives isn't known yet.
+    expect(t.sync.textAt(2)).toBeUndefined()
+    t.answer()
+    expect(t.sync.version).toBe(2)
+    expect(t.sync.textAt(2)).toBe('ab\n')
+    expect(t.sync.textAt(1)).toBeUndefined()
+  })
+
   test('sends each edit as a small change', () => {
     const t = setUp('a = b\nc\n')
     t.type('a = bx\nc\n')

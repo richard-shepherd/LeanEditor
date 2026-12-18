@@ -44,6 +44,27 @@ export function vscodeHost(): EditorHost {
     if (opened) post({ type: 'shown', text: page.textOf(opened.file) })
   }
 
+  /**
+   * Lean's latest feedback of each kind that hasn't been passed on yet. It can be for a version the
+   * page hasn't heard of yet, as when it comes just before the `applied` for the page's own edit.
+   */
+  const feedback: { diagnostics?: ToPage & { type: 'diagnostics' }; progress?: ToPage & { type: 'progress' } } = {}
+
+  function passOnFeedback() {
+    if (!opened) return
+    const { file, sync } = opened
+    const { diagnostics, progress } = feedback
+    for (const message of [diagnostics, progress]) {
+      if (!message) continue
+      const base = sync.textAt(message.version)
+      // Feedback on an older version is out of date, and newer feedback will follow.
+      if (base !== undefined || message.version < sync.version) delete feedback[message.type]
+      if (base === undefined) continue
+      if (message.type === 'diagnostics') page.setDiagnostics(file, base, message.diagnostics)
+      else page.setProgress(file, base, message.progress)
+    }
+  }
+
   function receive(message: ToPage) {
     if (message.type === 'text') {
       const { name, version, text } = message
@@ -62,11 +83,15 @@ export function vscodeHost(): EditorHost {
       } else opened.sync.received(version, text)
     } else if (message.type === 'applied') opened?.sync.applied(message.version)
     else if (message.type === 'rejected') opened?.sync.rejected()
+    else if (message.type === 'diagnostics') feedback.diagnostics = message
+    else if (message.type === 'progress') feedback.progress = message
+    passOnFeedback()
     void reportShown()
   }
 
   return {
     editable: true,
+    hasLean: true,
     start(started) {
       page = started
       window.addEventListener('message', (event: MessageEvent<ToPage>) => receive(event.data))

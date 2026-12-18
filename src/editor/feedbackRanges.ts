@@ -1,0 +1,42 @@
+/** Where Lean's feedback goes in the page's text. */
+import { ChangeSet, type ChangeDesc, type Text } from '@codemirror/state'
+import { minimalChange } from './minimalChange.ts'
+import type { Piece } from './pieces.ts'
+
+/** The change from `base` to `doc`, to bring positions in the text Lean checked into the page's text. */
+export function changesFrom(base: string, doc: string): ChangeSet {
+  const change = minimalChange(base, doc)
+  return ChangeSet.of(change ? [change] : [], base.length)
+}
+
+/** Moves a range along with the text. As in VS Code, it doesn't grow when there's typing at its ends. */
+export function mapRange<T extends { from: number; to: number }>(range: T, changes: ChangeDesc): T {
+  const from = changes.mapPos(range.from, 1)
+  return { ...range, from, to: Math.max(from, changes.mapPos(range.to, -1)) }
+}
+
+/**
+ * Where a message is underlined. One with no length gets the word or character next to it, as an
+ * underline needs something to go under. Maths is drawn as a unit, so a message about part of it
+ * underlines all of it. Null for a message on an empty line.
+ */
+export function shownRange(doc: Text, range: { from: number; to: number }, pieces: readonly Pick<Piece, 'from' | 'to'>[]): { from: number; to: number } | null {
+  let from = Math.min(range.from, doc.length)
+  let to = Math.min(Math.max(range.to, from), doc.length)
+  if (from === to) {
+    const line = doc.lineAt(from)
+    const isWord = (i: number) => /[\p{L}\p{N}_'!?]/u.test(line.text[i] ?? '')
+    let end = from - line.from
+    if (isWord(end)) while (isWord(end)) end++
+    else if (end < line.length) end++
+    else if (end > 0) from--
+    else return null
+    to = Math.max(to, line.from + end)
+  }
+  for (const piece of pieces) {
+    if (piece.from === piece.to) continue
+    if (piece.from < from && from < piece.to) from = piece.from
+    if (piece.from < to && to < piece.to) to = piece.to
+  }
+  return { from, to }
+}

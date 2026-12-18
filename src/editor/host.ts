@@ -9,6 +9,24 @@ export interface PageFile {
   text: string
 }
 
+export type Severity = 'error' | 'warning' | 'info' | 'hint'
+
+/** One of Lean's messages about a file, such as an error. */
+export interface Diagnostic {
+  from: number
+  to: number
+  severity: Severity
+  message: string
+}
+
+/** Lines that Lean is still checking, from the line with `from` to the line with `to`. */
+export interface Progress {
+  from: number
+  to: number
+  /** Lean stopped there, and won't check the rest. */
+  isFatal: boolean
+}
+
 /** What the page offers its host. */
 export interface Page {
   /** Shows `file`. Each file keeps its own edits and undo history while another one is shown. */
@@ -19,12 +37,24 @@ export interface Page {
   setText(file: PageFile, text: string): void
   /** Called before `setText`, so that an open maths field can be kept if its text is replaced. */
   beforeReload(file: PageFile, text: string): void
+  /**
+   * Lean's messages about the file, replacing any earlier ones. Their positions are in `base`, the
+   * text Lean checked, which may be behind the page's.
+   */
+  setDiagnostics(file: PageFile, base: string, diagnostics: Diagnostic[]): void
+  /** The parts of the file Lean is still checking (none once it's done), with positions in `base`. */
+  setProgress(file: PageFile, base: string, progress: Progress[]): void
 }
 
 /** What the page needs from its host. */
 export interface EditorHost {
   /** Whether the text can be edited. */
   readonly editable: boolean
+  /**
+   * Whether the host passes on Lean's feedback (`setDiagnostics`, `setProgress`). If so, the page
+   * leaves its own checks to Lean, such as the one for long lines, which Lean's linter does.
+   */
+  readonly hasLean: boolean
   /** Called once the page is ready. The host then shows a file when it has one. */
   start(page: Page): void
   /** The text to save of `file` has changed in the page. */

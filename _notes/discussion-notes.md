@@ -172,19 +172,20 @@ My recommendation (round 3):
 
 ## Decisions / answers (session 14, 2026-12-18)
 - **The project and extension are called LeanMN** (user's choice; LeanMN over MN4Lean, and over Claude's other ideas such as Lean Paper). MN = mathematical notation, explained at the top of the README. In the code: extension `local.lean-mn`, custom editor `leanMN.editor`, commands `leanMN.reopenWithLeanMN` ("Reopen with LeanMN") and `leanMN.reopenAsText`. The local folder is renamed `D:\code\LeanMN` by the user after session 14, with Claude's project data (memory and past sessions, kept by path) moved from `C:\Users\richa\.claude\projects\D--code-LeanEditor` to `D--code-LeanMN`. The run commands (`_run-vs.cmd`, the READMEs) no longer depend on the folder's name. The user renamed the GitHub repo to `richard-shepherd/LeanMN`, and the local remote points there.
-- **Long lines in the extension come from Lean's linter.** The user pointed out that VS Code shows the warning for Scratchpad: its `lakefile.toml` has `weak.linter.mathlibStandardSet = true`, which includes the line-length linter. Claude suggested taking it only from Lean in the extension (like VS Code, no duplicate), and keeping `longLines.ts` for the playground. Part of E2; E2 itself not yet agreed.
+- **Long lines in the extension come from Lean's linter.** The user pointed out that VS Code shows the warning for Scratchpad: its `lakefile.toml` has `weak.linter.mathlibStandardSet = true`, which includes the line-length linter. Claude suggested taking it only from Lean in the extension (like VS Code, no duplicate), and keeping `longLines.ts` for the playground. Part of E2, which the user agreed and was built in session 15.
 
 ## Where we left off
-**Session 15 (2026-12-18): the rename checked, and working.** **Session 14 (2026-12-18): the project is renamed LeanMN** (MN = mathematical notation): code, docs, GitHub repo, and the local folder. **Session 13: E1 of the extension plan is built**, with the user's OK: files can be edited in our editor in VS Code. Before that: the playground was built and used (sessions 4 to 10), the user chose Option B as the host and agreed the extension plan (session 11, see "Decisions / answers (session 11)" above), and E0 was built and tried (session 12).
+**Session 15 (2026-12-18): E2 is built** (Lean's errors in place, and its progress in the gutter), with the user's OK, after checking the rename. **Session 14 (2026-12-18): the project is renamed LeanMN** (MN = mathematical notation): code, docs, GitHub repo, and the local folder. **Session 13: E1 of the extension plan is built**, with the user's OK: files can be edited in our editor in VS Code. Before that: the playground was built and used (sessions 4 to 10), the user chose Option B as the host and agreed the extension plan (session 11, see "Decisions / answers (session 11)" above), and E0 was built and tried (session 12).
 
 Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's feedback: block comments close themselves, MN in comments, Ctrl+M / Ctrl+L, saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, a warning for long lines, scrolling past the end of the file, chains such as `a = b = c`, tidy saving, the look of the maths (temporary controls), and indentation guides.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **Session 15: the folder rename to `D:\code\LeanMN` worked**: memory carried over, all tests pass, and `_run-vs.cmd` works for the user. He always runs it with `_run-vs.cmd`, never F5, so F5 wasn't checked. One snag: the Scratchpad window had remembered its open tab under the old editor name (`leanEditor.editor`), so the tab loaded forever. Closing it and using "Reopen with LeanMN" fixed it. Claude summarised E2 again (with long lines from Lean's linter), and **the user hasn't said yes to E2 yet**.
-3. **E2** (Lean's errors in place), once he says yes. Later: E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
-4. Feedback from the book still matters, and the playground stays usable while the extension is built.
-5. Playground candidates, if there's a choice to make (these would carry over to the extension):
+2. **Session 15: the folder rename to `D:\code\LeanMN` worked**: memory carried over, all tests pass, and `_run-vs.cmd` works for the user. He always runs it with `_run-vs.cmd`, never F5, so F5 wasn't checked. One snag: the Scratchpad window had remembered its open tab under the old editor name (`leanEditor.editor`), so the tab loaded forever. Closing it and using "Reopen with LeanMN" fixed it.
+3. **E2 is built (session 15). The user is to try it with real Lean:** make mistakes and see the errors where they are, hover over them, and watch the orange bar while Lean checks. Only made-up errors have been tested so far. Things to look out for: underlines in the wrong place after typing quickly (Lean's feedback is tagged with the document's version when it arrives, which may be newer than what Lean checked), how long messages such as unsolved goals read in the hover, and whether Lean's long-line warning shows (it needs the project's linter option, which Scratchpad has).
+4. **Next: E3** (the infoview, as a separate panel), then E4 (settings, polish, packaging).
+5. Feedback from the book still matters, and the playground stays usable while the extension is built.
+6. Playground candidates, if there's a choice to make (these would carry over to the extension):
    - M3 step 4, multi-line input (Shift+Enter to split a line).
    - Drawing more notation: `|x|`, √, `∣`, `→`, `∀`, `∃`, coercions. The book will show which is needed first.
    - M3 step 6: add the typing checks in `typing-checks.md` to the browser test.
@@ -193,6 +194,12 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 The details follow, newest first. Older entries describe things as they were built, so newer ones win where they differ.
 
+- **Session 15 (2026-12-18): E2, Lean's errors in place.** The details are in the plan (E2, "As built"). In short:
+  - Lean's errors, warnings and infos are wavy underlines in VS Code's colours, and hovering shows the message under the text (the maths' Lean source stays above). A message about part of some maths underlines all of it. They move with the text while it's edited, until Lean sends new ones.
+  - Lean's progress is an orange bar in a gutter left of the line numbers, red where Lean stopped. It comes from the Lean extension's internals (`vscode/src/lean.ts`), so check it when that extension updates. The errors use VS Code's documented API.
+  - In the extension, long lines are only Lean's linter's warning (the session 14 suggestion), so our own underline and the note in the field's preview are left out there. The playground keeps them.
+  - `npm run test:vscode` has 14 tests, with made-up errors and progress. Real Lean is for the user to try.
+  - After the folder rename, the Scratchpad window had remembered its tab under the old editor name (`leanEditor.editor`), so it loaded forever. Closing the tab and using "Reopen with LeanMN" fixed it.
 - **Session 13 (2026-12-18): E1, editing in VS Code.** The details are in the plan (E1, "As built"). In short:
   - The page sends each edit to VS Code's document as one small change, one at a time, based on a version of the document (`vscode/webview/documentSync.ts`). A refused edit is made again on the newer version. Saving, auto-save and the unsaved dot are VS Code's.
   - The document gets the text tidied, so the Lean extension's trimming when (auto-)saving never takes away a space being typed. The page keeps what was typed.
@@ -324,8 +331,8 @@ Rendering:
 
 Deferred (come back to these):
 - **Validation should come from Lean** (user, 2026-12-17), once its feedback is available, through VS Code or by hosting Lean ourselves:
-  - **Line length:** replace our own check (`longLines.ts`) with Lean's linter. That linter is an option, so it depends on the project's settings.
-  - **Expression errors:** show Lean's, at the maths they're about. Our own messages about maths that has a Lean version were removed on 2026-12-17, as they could be wrong. Maths with no Lean version, such as an empty fraction, still gets "Not saved yet" and a dotted red underline, as Lean never sees it. The parser and the `unfinished` list stay, as they keep such maths drawn.
+  - **Line length:** replace our own check (`longLines.ts`) with Lean's linter. That linter is an option, so it depends on the project's settings. *Done in the extension (E2); the playground keeps ours.*
+  - **Expression errors:** show Lean's, at the maths they're about. *Done in the extension (E2), underlining the whole of the maths.* Our own messages about maths that has a Lean version were removed on 2026-12-17, as they could be wrong. Maths with no Lean version, such as an empty fraction, still gets "Not saved yet" and a dotted red underline, as Lean never sees it. The parser and the `unfinished` list stay, as they keep such maths drawn.
 - **Don't decide what Lean allows** (user, 2026-12-17): our rules would always be catching up, so our code should only convert notation, and leave validity to Lean. Claude agrees, and suggests this test for each rule: *can we draw this so that it shows what the Lean says?*, not *is this valid Lean?*
   - The parser is still needed, to know the structure: what goes over a fraction line, or in an exponent. So precedence has to match Lean's. Anything it doesn't understand stays as text, which is harmless.
   - The rule against `a = b = c` was purely about validity, so it was removed (session 9).

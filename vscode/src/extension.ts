@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
+import type { Severity } from '../../src/editor/host.ts'
+import { watchLeanProgress, type LeanFileProgress } from './lean.ts'
 import type { FromPage, ToPage } from './messages.ts'
+import { offsetsIn } from './positions.ts'
 
 export const VIEW_TYPE = 'leanMN.editor'
 
@@ -12,15 +15,43 @@ export interface TestApi {
   shown(uri: vscode.Uri): string | undefined
   /** Errors reported by the pages so far. */
   errors: string[]
+  /** Passes on a progress report as if it came from Lean, as the tests run without the Lean extension. */
+  reportProgress(uri: vscode.Uri, progress: LeanFileProgress[]): void
+}
+
+/** Lean's progress reports for each file (by path), and an event for each new one. */
+class LeanProgress {
+  private readonly latest = new Map<string, LeanFileProgress[]>()
+  private readonly emitter = new vscode.EventEmitter<vscode.Uri>()
+  readonly onDidChange = this.emitter.event
+
+  report(uri: vscode.Uri, progress: LeanFileProgress[]) {
+    this.latest.set(uri.fsPath, progress)
+    this.emitter.fire(uri)
+  }
+
+  of(uri: vscode.Uri): LeanFileProgress[] {
+    return this.latest.get(uri.fsPath) ?? []
+  }
+
+  dispose() {
+    this.emitter.dispose()
+  }
 }
 
 export function activate(context: vscode.ExtensionContext): TestApi {
   const log = vscode.window.createOutputChannel('LeanMN')
   const shown = new Map<string, string>()
   const errors: string[] = []
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors)
+  const progress = new LeanProgress()
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, progress)
+  // The Lean extension may only start later, when a Lean project is opened, so this doesn't wait for it.
+  void watchLeanProgress(log, (uri, report) => progress.report(uri, report)).then((watching) => {
+    if (watching) context.subscriptions.push(watching)
+  })
   context.subscriptions.push(
     log,
+    progress,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open maths fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
@@ -28,7 +59,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
   )
-  return { shown: (uri) => shown.get(uri.toString()), errors }
+  return { shown: (uri) => shown.get(uri.toString()), errors, reportProgress: (uri, report) => progress.report(uri, report) }
 }
 
 /** Opens the active tab's file with another editor (`default` is VS Code's text editor), in its place. */
@@ -46,12 +77,14 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly log: vscode.OutputChannel
   private readonly shown: Map<string, string>
   private readonly errors: string[]
+  private readonly progress: LeanProgress
 
-  constructor(extensionUri: vscode.Uri, log: vscode.OutputChannel, shown: Map<string, string>, errors: string[]) {
+  constructor(extensionUri: vscode.Uri, log: vscode.OutputChannel, shown: Map<string, string>, errors: string[], progress: LeanProgress) {
     this.extensionUri = extensionUri
     this.log = log
     this.shown = shown
     this.errors = errors
+    this.progress = progress
   }
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
@@ -65,6 +98,28 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     const send = (message: ToPage) => void webview.postMessage(message)
     const textOf = () => normalise(document.getText())
     const sendText = () => send({ type: 'text', name, version: document.version, text: textOf() })
+
+    // Lean's feedback is given with the version it's sent at. It may be for an earlier one, if Lean is
+    // behind, as in VS Code's own editor: newer feedback follows once Lean has caught up.
+    const sendDiagnostics = () => {
+      const offsetOf = offsetsIn(textOf())
+      const diagnostics = vscode.languages.getDiagnostics(document.uri).map((d) => ({
+        from: offsetOf(d.range.start),
+        to: offsetOf(d.range.end),
+        severity: SEVERITIES[d.severity] ?? 'error',
+        message: d.message,
+      }))
+      send({ type: 'diagnostics', version: document.version, diagnostics })
+    }
+    const sendProgress = () => {
+      const offsetOf = offsetsIn(textOf())
+      const progress = this.progress.of(document.uri).map(({ range, kind }) => ({
+        from: offsetOf({ line: range.start.line, character: 0 }),
+        to: offsetOf({ line: range.end.line, character: 0 }),
+        isFatal: kind === 2,
+      }))
+      send({ type: 'progress', version: document.version, progress })
+    }
 
     /** The page's edit being made: the text it gives, and the version it gave once it's in. */
     let applying: { text: string; version?: number } | undefined
@@ -88,8 +143,11 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
 
     const subscriptions = [
       webview.onDidReceiveMessage((message: FromPage) => {
-        if (message.type === 'ready') sendText()
-        else if (message.type === 'edit') void applyEdit(message)
+        if (message.type === 'ready') {
+          sendText()
+          sendDiagnostics()
+          sendProgress()
+        } else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
           this.log.appendLine(`${name}: ${message.message}`)
@@ -102,6 +160,12 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
         if (applying && applying.version === undefined && textOf() === applying.text) applying.version = document.version
         else sendText()
       }),
+      vscode.languages.onDidChangeDiagnostics((event) => {
+        if (event.uris.some((uri) => uri.toString() === key)) sendDiagnostics()
+      }),
+      this.progress.onDidChange((uri) => {
+        if (uri.fsPath === document.uri.fsPath) sendProgress()
+      }),
     ]
     panel.onDidDispose(() => {
       for (const subscription of subscriptions) subscription.dispose()
@@ -109,6 +173,9 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     })
   }
 }
+
+/** In the order of VS Code's `DiagnosticSeverity`. */
+const SEVERITIES: Severity[] = ['error', 'warning', 'info', 'hint']
 
 /** The position of `offset` in `text`, which has `\n` line endings. */
 function positionIn(text: string, offset: number): vscode.Position {

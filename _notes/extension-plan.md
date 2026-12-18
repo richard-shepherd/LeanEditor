@@ -112,7 +112,8 @@ Each one ends with something the user can try.
       settings.
     - Tests in VS Code press real keys in the page, through Chromium's debugging port with Playwright,
       so they go through VS Code's handling of keys.
-- **E2 — Lean's errors in place.** *Next. Summarised again in session 14, not yet agreed.*
+- **E2 — Lean's errors in place.** *Built in session 15, with the user's OK. Real Lean errors still to
+  be tried by the user.*
   - Errors, warnings and infos underlined in the text and on the maths, with the message on hover. The
     extension listens for the file's diagnostics and passes them to the page, which keeps them in place
     while typing, until Lean has checked again.
@@ -125,6 +126,26 @@ Each one ends with something the user can try.
   - Tests in VS Code with made-up diagnostics, as the test copy has no Lean extension. Real Lean errors
     are for the user to check by hand.
   - *To try:* make mistakes, and see Lean's errors where they are.
+  - **As built (session 15):**
+    - Errors come from VS Code's own diagnostics (`vscode.languages.getDiagnostics` and
+      `onDidChangeDiagnostics`), a documented API. The extension sends them as offsets in the document's
+      text, with the document's version at the time. The page holds them until it knows that version (it
+      can arrive just before the `applied` for its own edit), then maps them onto its own text, which can
+      differ (edits on their way, tidying, an open maths field) with `changesFrom` in
+      `src/editor/feedbackRanges.ts`. Feedback for an older version is dropped, as newer follows.
+    - In the page (`src/editor/leanFeedback.ts`): wavy underlines in VS Code's colours, as outer
+      decorations like the long lines', so a message about part of some maths underlines all of it. One
+      with no length gets the word or character next to it. Hovering shows the messages below the text,
+      and the maths' Lean source above. They move with the text while it's edited (not growing with typing
+      at their ends, as in VS Code), until Lean sends new ones.
+    - Progress: `clientProvider.progressChanged` from the Lean extension's internals
+      (`vscode/src/lean.ts`), giving the file and the line ranges still being checked (kind 2 = stopped).
+      Shown as a 4 px orange bar in a gutter left of the line numbers, red where Lean stopped. The
+      extension keeps the latest report per file, so a newly opened page gets it.
+    - The page's host says whether it passes on Lean's feedback (`EditorHost.hasLean`). If so, our own
+      long-line underline and the long-line note in the field's preview are left out.
+    - Tests in VS Code: made-up diagnostics in a collection of the test's own, and made-up progress
+      through the test API (`reportProgress`), as the tests have no Lean extension.
 - **E3 — The infoview.**
   - `@leanprover/infoview` in its own panel, separate from our editor, like the standard one: a tab in
     another editor group, which can be moved, put in its own window, closed and reopened (user's
