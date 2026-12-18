@@ -1,7 +1,8 @@
 /**
  * What we use of the Lean extension (`leanprover.lean4`) that isn't in VS Code's own API: its clients
  * (one Lean server per project), for the infoview, their progress reports, the orange bar in its
- * gutter, Lean's messages with its tags, for its gutter icons, and those icons. These are the
+ * gutter, Lean's messages with its tags, for its gutter icons, and those icons, and what the clients
+ * keep of the last two, for files Lean checked before we started listening. These are the
  * extension's internals, not a documented API, so check them when it updates (written for v0.0.246).
  * Lean's errors don't need it: they're VS Code's diagnostics.
  */
@@ -54,8 +55,10 @@ export interface LeanClient {
   sendNotification(method: string, params: unknown): Promise<void> | undefined
   /** Lean's answer when it started, or `undefined` while it isn't running. */
   readonly initializeResult: unknown
-  /** What's still being checked in each file. */
-  readonly progress: Map<ExtUri, LeanFileProgress['range'][]>
+  /** What's still being checked in each file, as in its last progress report. */
+  readonly progress: Map<ExtUri, LeanFileProgress[]>
+  /** All of Lean's messages about each file (a URI as a string), silent ones too, as they are now. */
+  readonly diagnosticCollection?: { diags?: unknown }
   getDiagnostics(): vscode.DiagnosticCollection | undefined
   restart(): Promise<void>
   /** Notifications sent to Lean: `textDocument/didChange` and `textDocument/didClose` (their params). */
@@ -154,29 +157,54 @@ function isInFolder(file: string, folder: string): boolean {
 }
 
 /**
- * Calls `listener` with each of Lean's progress reports, once the Lean extension has started.
- * Says in `log` if that can't be done, as when the Lean extension isn't installed or has changed.
+ * Calls `listener` with each of Lean's progress reports, once the Lean extension has started, and
+ * at once with the last report for each file it's already had (we may start after Lean, as we only
+ * start when our editor first opens). Says in `log` if that can't be done, as when the Lean extension
+ * isn't installed or has changed.
  */
 export async function watchLeanProgress(
   log: vscode.OutputChannel,
   listener: (file: vscode.Uri, progress: LeanFileProgress[]) => void,
 ): Promise<vscode.Disposable | undefined> {
   const provider = await leanClients(log)
-  return provider?.progressChanged(([uri, progress]) => listener(vscode.Uri.parse(uri), progress))
+  if (!provider) return undefined
+  const watching = provider.progressChanged(([uri, progress]) => listener(vscode.Uri.parse(uri), progress))
+  // In the same turn as subscribing, so no report falls between the two.
+  for (const client of provider.getClients()) {
+    if (!(client.progress instanceof Map)) {
+      log.appendLine("Lean's progress in files it was checking before LeanMN started can't be shown, as the Lean extension has changed.")
+      break
+    }
+    for (const [file, progress] of client.progress) listener(file.asUri(), progress)
+  }
+  return watching
 }
 
 /**
  * Calls `listener` with all of Lean's messages about a file each time they change, silent ones too,
- * once the Lean extension has started. VS Code's diagnostics leave out silent ones, such as "Goals
- * accomplished!", and Lean's tags. The messages are the same objects the Lean extension keeps, so
- * they must not be changed.
+ * once the Lean extension has started, and at once with those of each file it already has messages
+ * for (we may start after Lean, as we only start when our editor first opens). VS Code's diagnostics
+ * leave out silent ones, such as "Goals accomplished!", and Lean's tags. The messages are the same
+ * objects the Lean extension keeps, so they must not be changed.
  */
 export async function watchLeanDiagnostics(
   log: vscode.OutputChannel,
   listener: (file: vscode.Uri, diagnostics: readonly LeanDiagnostic[]) => void,
 ): Promise<vscode.Disposable | undefined> {
   const provider = await leanClients(log)
-  return provider?.diagnosticsChanged(({ uri, diagnostics }) => listener(vscode.Uri.parse(uri), diagnostics))
+  if (!provider) return undefined
+  const watching = provider.diagnosticsChanged(({ uri, diagnostics }) => listener(vscode.Uri.parse(uri), diagnostics))
+  // In the same turn as subscribing, so no change falls between the two. The Lean extension's own
+  // gutter doesn't need this, as it listens from the start.
+  for (const client of provider.getClients()) {
+    const stored = client.diagnosticCollection?.diags
+    if (!(stored instanceof Map)) {
+      log.appendLine("Lean's ✓✓ marks and gutter icons for files it checked before LeanMN started can't be shown until Lean checks them again, as the Lean extension has changed.")
+      break
+    }
+    for (const { uri, diagnostics } of stored.values() as Iterable<LeanDiagnosticsParams>) listener(vscode.Uri.parse(uri), diagnostics)
+  }
+  return watching
 }
 
 /** The folder of the Lean extension's gutter icons, if it's there. */

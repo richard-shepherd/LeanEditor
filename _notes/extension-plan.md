@@ -236,6 +236,13 @@ Each one ends with something the user can try.
     (`diagnosticsChanged`, in `vscode/src/lean.ts`), as VS Code's diagnostics leave out silent ones such
     as "Goals accomplished!" (checked with real Lean: `isSilent: true`, `leanTags: [2]`, and
     `getDiagnostics` empty). Each event has all of a file's messages, even when Lean appends.
+  - **Messages from before we listen** (session 18, found by the user): our extension only starts when
+    a LeanMN tab first opens, so when VS Code starts with a Lean file in a text editor, Lean has sent
+    its messages before we listen, and the ✓✓ was missing until Lean checked the file again. So when we
+    start listening, we also read what each client keeps: its messages (`diagnosticCollection.diags`, a
+    map from URI to the same params as the event) and its progress (`progress`, the last report for
+    each file). The Lean extension's own gutter doesn't need this, as it listens from the start. Other
+    way round (LeanMN first, then text) was always fine.
   - **Which lines:** `vscode/src/marks.ts` follows the Lean extension's `LeanTaskGutter`: errors span
     their `fullRange` (ending on the line before if it ends at a line's start), warnings and ✓✓ only their
     first line (✓✓ is on the declaration's first line), 🛠 at the end of an unsolved-goals error's last
@@ -256,7 +263,9 @@ Each one ends with something the user can try.
     it can change while a maths field is open on the line. Without the Lean extension, no images.
   - **Tests:** unit tests for both modules, 3 in `test:vscode` with made-up messages (icons, 🛠, and a
     maths field keeping the keyboard while the 🛠 comes and goes), 1 in `test:lean` (the real ✓✓ with
-    its image loading, then 🛠 and an error icon for an unfinished proof).
+    its image loading, the ✓✓ still there after `listenToLeanAgain`, which forgets what Lean said and
+    listens again as if we'd only just started (fails without reading the stored messages), then 🛠
+    and an error icon for an unfinished proof).
 - **E4 — Settings, polish, packaging.**
   - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
     theme's), maths in comments, and the live preview.
@@ -269,7 +278,7 @@ browser test, lining up comments) can fit between any of these steps, as it's in
 
 ## 6. Risks and open questions
 - **The Lean extension's internals** (`allFeatures`, `clientProvider`) may change in an update. Kept in
-  one module (`vscode/src/lean.ts`: the client provider and its clients, for progress, tagged messages, the gutter icons' folder and the infoview),
+  one module (`vscode/src/lean.ts`: the client provider and its clients, for progress, tagged messages, what the clients keep of both (session 18), the gutter icons' folder and the infoview),
   with a message in the LeanMN output channel if they're missing. Checked against Lean extension v0.0.246.
   The infoview's files are also taken from its install folder (`dist/lean4-infoview/`). `npm run test:lean`
   checks all of this against the installed Lean extension, so run it after the Lean extension updates.

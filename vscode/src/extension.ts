@@ -36,6 +36,8 @@ export interface TestApi {
   select(uri: vscode.Uri, range: LspRange): void
   /** The cursor in our editor for `uri`, as the page last reported it. */
   selection(uri: vscode.Uri): LspRange | undefined
+  /** Forgets what Lean has said and starts listening to it again, as if we'd only just started. */
+  listenToLeanAgain(): Promise<void>
 }
 
 /** Lean's latest report of one kind for each file (by path), such as its progress, and an event for each new one. */
@@ -53,6 +55,12 @@ class LeanReports<T> {
     return this.latest.get(uri.fsPath) ?? []
   }
 
+  clear() {
+    const paths = [...this.latest.keys()]
+    this.latest.clear()
+    for (const path of paths) this.emitter.fire(vscode.Uri.file(path))
+  }
+
   dispose() {
     this.emitter.dispose()
   }
@@ -68,16 +76,19 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
   const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter)
-  // The Lean extension may only start later, when a Lean project is opened, so this doesn't wait for it.
-  for (const watch of [
-    watchLeanProgress(log, (uri, report) => progress.report(uri, report)),
-    watchLeanDiagnostics(log, (uri, report) => messages.report(uri, report)),
-  ]) {
-    void watch.then((watching) => {
-      if (watching) context.subscriptions.push(watching)
-    })
+  let listening: vscode.Disposable[] = []
+  const listenToLean = async () => {
+    for (const watching of listening.splice(0)) watching.dispose()
+    const watching = await Promise.all([
+      watchLeanProgress(log, (uri, report) => progress.report(uri, report)),
+      watchLeanDiagnostics(log, (uri, report) => messages.report(uri, report)),
+    ])
+    listening = watching.filter((w) => w !== undefined)
   }
+  // The Lean extension may only start later, when a Lean project is opened, so this doesn't wait for it.
+  void listenToLean()
   context.subscriptions.push(
+    { dispose: () => listening.forEach((watching) => watching.dispose()) },
     log,
     progress,
     messages,
@@ -98,6 +109,11 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     infoview: infoview.testApi(),
     select: (uri, range) => provider.editorFor(uri)?.select(range),
     selection: (uri) => provider.editorFor(uri)?.selection,
+    listenToLeanAgain: () => {
+      progress.clear()
+      messages.clear()
+      return listenToLean()
+    },
   }
 }
 

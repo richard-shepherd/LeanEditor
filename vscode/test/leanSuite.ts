@@ -139,6 +139,13 @@ test("Lean's ✓✓ for a finished proof shows in the gutter, with the Lean exte
     await setText('example (a b : Nat) (h : a = b) : b = a := by\n  subst h\n  rfl\n')
     const checkmark = frame.locator('.lean-icons .cm-gutterElement').first().locator('[data-icon="goals-accomplished"]')
     await checkmark.waitFor({ timeout: 60_000 })
+    // Lean's messages from before we started listening are shown too, as when VS Code opens with a
+    // Lean file in a text editor, and LeanMN only starts when it's reopened in our editor.
+    await api.listenToLeanAgain()
+    // Time for the page to drop the old ✓✓ if nothing was there to bring it back.
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await checkmark.waitFor({ timeout: 1000 })
+    assert.equal(await frame.locator('.lean-icon').count(), 1)
     // The image is the Lean extension's, and loads, which the security policy would otherwise stop.
     const image = await checkmark.evaluate((icon) => getComputedStyle(icon).backgroundImage)
     assert.match(image, /goals-accomplished-checkmark-(light|dark)\.svg/)
