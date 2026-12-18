@@ -1,6 +1,6 @@
 # LeanEditor — Discussion Notes
 
-Freeform running notes from the project discussion. The playground's plan is in `playground-plan.md`. The VS Code extension's plan will be in `extension-plan.md` (session 11). To resume, go to "Where we left off".
+Freeform running notes from the project discussion. The playground's plan is in `playground-plan.md`. The VS Code extension's plan is in `extension-plan.md` (session 11). To resume, go to "Where we left off".
 
 ## Ground rules
 - The discussion phase (no code) ran from 2026-12-14 to 2026-12-15. The standing rules are now in `CLAUDE.md`.
@@ -168,16 +168,16 @@ My recommendation (round 3):
 - **Infoview: run the official `@leanprover/infoview` package in our own panel** (the user's choice of three ways; see the log). It looks and behaves like the standard infoview, follows our editor's cursor, and its requests go through the Lean extension's client. The standard infoview can't follow a custom editor by itself.
 - **Selection:** Claude in VS Code can't see what's selected in our editor. Low priority, as the user refers to proofs by their comments rather than selecting. Fixable later.
 - **Tests (user's question):** all the existing tests keep running. The page gets one small interface to its host, with a VS Code version and a playground version, so the playground stays as a test harness and a place for quick experiments. A few new tests, run in a real VS Code (`@vscode/test-electron`), cover the extension's connections, possibly as a separate, slower command.
-- **Next:** a plan for the extension (`_notes/extension-plan.md`), in steps, for the user's OK before any building.
+- **The extension plan** (`_notes/extension-plan.md`, steps E0 to E4) was written and **agreed by the user** ("Looks good"). The infoview is a separate panel, like the standard one (user's request).
 
 ## Where we left off
-**Summary at the end of session 11 (2026-12-18).** The playground does its main job (sessions 4 to 10): `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural. In session 11, the Option B spike worked, and **the user chose Option B as the host** (see "Decisions / answers (session 11)" above).
+**Summary at the end of session 11 (2026-12-18).** The playground does its main job (sessions 4 to 10): `npm start -- <file>` opens a Lean file, proofs can be written in it with the maths as MN, and everything is saved, with VS Code open alongside to show Lean's results. The user is using it for real proofs from the book, and says it feels very natural. In session 11, the Option B spike worked, **the user chose Option B as the host** (see "Decisions / answers (session 11)" above), and he agreed the plan for the VS Code extension (`extension-plan.md`). Nothing of the extension is built yet.
 
 Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lean on demand), and M4. Also, from the user's feedback: block comments close themselves, MN in comments, Ctrl+M / Ctrl+L, saving while maths is being typed, `show` and `change`, End and Home out of a field, highlighting of selected maths, a warning for long lines, scrolling past the end of the file, chains such as `a = b = c`, tidy saving, the look of the maths (temporary controls), and indentation guides.
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **The extension plan** (`_notes/extension-plan.md`) is drafted, waiting for the user's OK: steps E0 (setup and the host interface), E1 (our editor in VS Code), E2 (Lean's errors in place), E3 (the infoview), E4 (settings, polish, packaging). Get his OK for each step before building it.
+2. **Start E0 of the extension plan** (`_notes/extension-plan.md`, agreed by the user): the `vscode/` folder and build, a first test in a real VS Code, and the page's link to the server moved behind the `EditorHost` interface, with the playground behaving exactly as before. The extension opens a `.lean` file read-only. Session 11 ended just after Claude asked "shall I start on E0?", with no answer yet: the user chose to do the work in a new session. So confirm with him before starting. The later steps are E1 (our editor in VS Code), E2 (Lean's errors in place), E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging). Get his OK for each.
 3. Feedback from the book still matters, and the playground stays usable while the extension is built.
 4. Playground candidates, if there's a choice to make (these would carry over to the extension):
    - M3 step 4, multi-line input (Shift+Enter to split a line).
@@ -417,3 +417,4 @@ Resolved (kept for history):
 - 2026-12-18: **The user chose Option B**, and asked for the docs and notes to be brought up to date before the extension plan is written. Done.
 - 2026-12-18: Drafted `extension-plan.md` (steps E0 to E4) for the user's OK. Checked: the Lean extension turns on `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files.
 - 2026-12-18: The user said the plan looks good. He wants the infoview to be a separate panel, like the standard one, not part of our editor, so it can be moved, hidden and shown with a key. Agreed, and the plan (E3) now says so, with a toggle command that takes over the Lean extension's key only while our editor is active.
+- 2026-12-18: The user chose to start E0 in a new session. The notes, plans and docs were checked and brought up to date, and session 11 ended.

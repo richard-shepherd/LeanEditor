@@ -1,8 +1,8 @@
 # LeanEditor — VS Code Extension Plan
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
-Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: draft, for the
-user's OK.** Items marked **(suggested)** are Claude's choices, open to change.
+Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
+2026-12-18, including a separate infoview panel (E3). Nothing is built yet: E0 is next.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the maths drawn
