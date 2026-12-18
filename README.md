@@ -1,7 +1,9 @@
-# LeanEditor
+# LeanMN
 
-Wolfram Alpha-style maths entry and rendering for Lean 4 / Mathlib proofs. Early days: for now
-this is a local web page that shows a Lean file with the maths drawn in place. The maths and the
+Write Lean 4 / Mathlib proofs in **mathematical notation** (MN): the maths is drawn as it would be
+on paper, and typed in the way Wolfram Alpha accepts it, while the file stays ordinary Lean.
+
+Early days: for now this is a local web page that shows a Lean file with the MN drawn in place. The maths and the
 text around it can be edited, and changes are saved to the file. It also picks up changes made in
 another editor, such as VS Code.
 
@@ -59,11 +61,11 @@ npm run test:vscode                   # builds it, and runs its tests in a real 
 
 `_run-vs.cmd` runs the first two. Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad
 project. Either way, a second window
-opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanEditor** button
-at the top right of its tab (or right-click the file and choose **Open With… → LeanEditor**). **Reopen as Text** goes back.
+opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button
+at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back.
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Lean's errors are in the
-Problems panel for now. Problems in the page are logged in the Output panel, under "LeanEditor".
+Problems panel for now. Problems in the page are logged in the Output panel, under "LeanMN".
 
 Undo is the page's: use Ctrl+Z and Ctrl+Y. Undo in VS Code's Edit menu undoes the document directly, one edit at a time,
 and the page follows.

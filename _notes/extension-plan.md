@@ -112,15 +112,16 @@ Each one ends with something the user can try.
       settings.
     - Tests in VS Code press real keys in the page, through Chromium's debugging port with Playwright,
       so they go through VS Code's handling of keys.
-- **E2 — Lean's errors in place.** *Next. Summarised to the user at the end of session 13, not yet agreed.*
+- **E2 — Lean's errors in place.** *Next. Summarised again in session 14, not yet agreed.*
   - Errors, warnings and infos underlined in the text and on the maths, with the message on hover. The
     extension listens for the file's diagnostics and passes them to the page, which keeps them in place
     while typing, until Lean has checked again.
   - Lean's progress (the orange bar in VS Code's gutter) shown in our gutter. It needs the Lean
     extension's progress events, through its internals (as in the spike): check how they're exposed first.
   - The long-line warning comes from Lean's linter instead of our own check (`longLines.ts`). That linter
-    is only on if the project turns it on (Mathlib does, the user's Scratchpad probably doesn't), so
-    **suggested:** Lean's when it's on, ours otherwise.
+    is on if the project turns it on, as the user's Scratchpad does (`weak.linter.mathlibStandardSet`
+    in its lakefile). **Suggested (session 14):** in the extension, only Lean's, as in VS Code, so it
+    arrives with the other diagnostics. `longLines.ts` stays for the playground.
   - Tests in VS Code with made-up diagnostics, as the test copy has no Lean extension. Real Lean errors
     are for the user to check by hand.
   - *To try:* make mistakes, and see Lean's errors where they are.

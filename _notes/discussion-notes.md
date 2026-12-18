@@ -170,6 +170,10 @@ My recommendation (round 3):
 - **Tests (user's question):** all the existing tests keep running. The page gets one small interface to its host, with a VS Code version and a playground version, so the playground stays as a test harness and a place for quick experiments. A few new tests, run in a real VS Code (`@vscode/test-electron`), cover the extension's connections, possibly as a separate, slower command.
 - **The extension plan** (`_notes/extension-plan.md`, steps E0 to E4) was written and **agreed by the user** ("Looks good"). The infoview is a separate panel, like the standard one (user's request).
 
+## Decisions / answers (session 14, 2026-12-18)
+- **The project and extension are called LeanMN** (user's choice; LeanMN over MN4Lean, and over Claude's other ideas such as Lean Paper). MN = mathematical notation, explained at the top of the README. In the code: extension `local.lean-mn`, custom editor `leanMN.editor`, commands `leanMN.reopenWithLeanMN` ("Reopen with LeanMN") and `leanMN.reopenAsText`. The local folder stays `D:\code\LeanEditor` (Claude's project memory is tied to the path). The user renames the GitHub repo himself; GitHub redirects the old URL.
+- **Long lines in the extension come from Lean's linter.** The user pointed out that VS Code shows the warning for Scratchpad: its `lakefile.toml` has `weak.linter.mathlibStandardSet = true`, which includes the line-length linter. Claude suggested taking it only from Lean in the extension (like VS Code, no duplicate), and keeping `longLines.ts` for the playground. Part of E2; E2 itself not yet agreed.
+
 ## Where we left off
 **Session 13 (2026-12-18): E1 of the extension plan is built**, with the user's OK: files can be edited in our editor in VS Code. Before that: the playground was built and used (sessions 4 to 10), the user chose Option B as the host and agreed the extension plan (session 11, see "Decisions / answers (session 11)" above), and E0 was built and tried (session 12).
 
@@ -177,7 +181,7 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **The user tried E1: "Looks good"** (see the log). Claude summarised E2 at the end of session 13, but **the user hasn't said yes yet**: he wanted to push first. So summarise it again (the points are in the plan's E2) and get his OK.
+2. **Session 14: the rename to LeanMN is done** (see the decisions above). Check whether the user has renamed the GitHub repo, and if so, update the remote (`git remote set-url origin <new-url>`). Claude summarised E2 again (with long lines from Lean's linter), but the rename came first, so **the user hasn't said yes to E2 yet**.
 3. **E2** (Lean's errors in place), once he says yes. Later: E3 (the infoview, as a separate panel) and E4 (settings, polish, packaging).
 4. Feedback from the book still matters, and the playground stays usable while the extension is built.
 5. Playground candidates, if there's a choice to make (these would carry over to the extension):
@@ -442,3 +446,5 @@ Resolved (kept for history):
 - 2026-12-18 (session 13): Claude summarised E2. The user wants to push first, and hasn't said yes to E2 yet.
 - 2026-12-18 (session 13): **The user confirmed that Claude's edits to the file show up in our editor (E1).**
 - 2026-12-18 (session 13): The user is taking a break, and will carry on in a new session. Notes, plan and docs checked and brought up to date (the E2 summary is now in the plan). Session 13 ended.
+- 2026-12-18 (session 14): Nothing unpushed. Claude summarised E2 again. The user pointed out that VS Code already shows the long-line warning for Scratchpad (Mathlib's standard linters are on in its lakefile), so Claude suggested taking it only from Lean in the extension.
+- 2026-12-18 (session 14): The user asked for a better name, with MN in it. **He chose LeanMN.** Renamed in the code, the README (MN explained at the top), `CLAUDE.md` and the launch config; tests pass. The user will rename the GitHub repo.

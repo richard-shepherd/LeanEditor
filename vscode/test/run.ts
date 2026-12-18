@@ -19,7 +19,7 @@ const port = await new Promise<number>((resolve) => {
   })
 })
 
-const temp = await mkdtemp(join(tmpdir(), 'lean-editor-test-'))
+const temp = await mkdtemp(join(tmpdir(), 'lean-mn-test-'))
 const workspace = join(temp, 'workspace')
 try {
   await mkdir(workspace)

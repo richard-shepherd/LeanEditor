@@ -1,4 +1,4 @@
-# LeanEditor — instructions for Claude
+# LeanMN — instructions for Claude
 
 WA-style (Wolfram Alpha-style) maths entry and rendering for Lean 4 / Mathlib proofs.
 Start by reading `_notes/discussion-notes.md`, especially "Where we left off". The plan for the

@@ -37,6 +37,6 @@ server.on('error', (e) => {
   process.exit(1)
 })
 server.listen(PORT, HOST, () => {
-  console.log(`LeanEditor is running at http://${HOST}:${(server.address() as AddressInfo).port}/`)
+  console.log(`LeanMN is running at http://${HOST}:${(server.address() as AddressInfo).port}/`)
   console.log(path ? `File: ${path}` : 'No file given, so only the test fixtures are shown.')
 })

@@ -1,7 +1,7 @@
 {
-  "name": "lean-editor",
-  "displayName": "LeanEditor",
-  "description": "Lean files with the maths drawn and typed as maths notation.",
+  "name": "lean-mn",
+  "displayName": "LeanMN",
+  "description": "Write Lean proofs in mathematical notation (MN): the maths drawn and typed as on paper.",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -15,47 +15,47 @@
   "contributes": {
     "customEditors": [
       {
-        "viewType": "leanEditor.editor",
-        "displayName": "LeanEditor",
+        "viewType": "leanMN.editor",
+        "displayName": "LeanMN",
         "selector": [{ "filenamePattern": "*.lean" }],
         "priority": "option"
       }
     ],
     "commands": [
       {
-        "command": "leanEditor.reopenWithLeanEditor",
-        "title": "Reopen with LeanEditor",
-        "category": "LeanEditor",
+        "command": "leanMN.reopenWithLeanMN",
+        "title": "Reopen with LeanMN",
+        "category": "LeanMN",
         "icon": "$(symbol-operator)"
       },
       {
-        "command": "leanEditor.reopenAsText",
+        "command": "leanMN.reopenAsText",
         "title": "Reopen as Text",
-        "category": "LeanEditor",
+        "category": "LeanMN",
         "icon": "$(go-to-file)"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "leanEditor.reopenWithLeanEditor",
+          "command": "leanMN.reopenWithLeanMN",
           "when": "resourceExtname == .lean && activeEditor == workbench.editors.files.textFileEditor",
           "group": "navigation"
         },
         {
-          "command": "leanEditor.reopenAsText",
-          "when": "activeCustomEditorId == leanEditor.editor",
+          "command": "leanMN.reopenAsText",
+          "when": "activeCustomEditorId == leanMN.editor",
           "group": "navigation"
         }
       ],
       "commandPalette": [
         {
-          "command": "leanEditor.reopenWithLeanEditor",
+          "command": "leanMN.reopenWithLeanMN",
           "when": "resourceExtname == .lean && activeEditor == workbench.editors.files.textFileEditor"
         },
         {
-          "command": "leanEditor.reopenAsText",
-          "when": "activeCustomEditorId == leanEditor.editor"
+          "command": "leanMN.reopenAsText",
+          "when": "activeCustomEditorId == leanMN.editor"
         }
       ]
     }

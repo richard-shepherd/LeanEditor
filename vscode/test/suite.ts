@@ -161,9 +161,9 @@ test('a change made elsewhere while maths is being typed', async () => {
 
 test('reopening as text and with our editor', async () => {
   const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
-  await vscode.commands.executeCommand('leanEditor.reopenAsText')
+  await vscode.commands.executeCommand('leanMN.reopenAsText')
   await waitFor('a text editor', kind, (input) => input instanceof vscode.TabInputText)
-  await vscode.commands.executeCommand('leanEditor.reopenWithLeanEditor')
+  await vscode.commands.executeCommand('leanMN.reopenWithLeanMN')
   await waitFor('our editor', kind, (input) => input instanceof vscode.TabInputCustom)
   const tabs = vscode.window.tabGroups.all.flatMap((group) => group.tabs)
   assert.equal(tabs.length, 1, `Only one tab: ${tabs.map((tab) => tab.label).join(', ')}`)
@@ -171,7 +171,7 @@ test('reopening as text and with our editor', async () => {
 })
 
 export async function run() {
-  const extension = vscode.extensions.getExtension<TestApi>('local.lean-editor')
+  const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')
   assert.ok(extension, 'The extension is not loaded')
   api = await extension.activate()
   uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, 'Test.lean')

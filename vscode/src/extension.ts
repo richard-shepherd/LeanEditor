@@ -4,7 +4,7 @@ import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
 import type { FromPage, ToPage } from './messages.ts'
 
-export const VIEW_TYPE = 'leanEditor.editor'
+export const VIEW_TYPE = 'leanMN.editor'
 
 /** What the extension gives its tests (and nothing else). */
 export interface TestApi {
@@ -15,18 +15,18 @@ export interface TestApi {
 }
 
 export function activate(context: vscode.ExtensionContext): TestApi {
-  const log = vscode.window.createOutputChannel('LeanEditor')
+  const log = vscode.window.createOutputChannel('LeanMN')
   const shown = new Map<string, string>()
   const errors: string[] = []
-  const provider = new LeanEditorProvider(context.extensionUri, log, shown, errors)
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors)
   context.subscriptions.push(
     log,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open maths fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
     }),
-    vscode.commands.registerCommand('leanEditor.reopenWithLeanEditor', () => reopenWith(VIEW_TYPE)),
-    vscode.commands.registerCommand('leanEditor.reopenAsText', () => reopenWith('default')),
+    vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
+    vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
   )
   return { shown: (uri) => shown.get(uri.toString()), errors }
 }
@@ -41,7 +41,7 @@ async function reopenWith(viewType: string) {
   if (tab) await vscode.window.tabGroups.close(tab, true)
 }
 
-class LeanEditorProvider implements vscode.CustomTextEditorProvider {
+class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly extensionUri: vscode.Uri
   private readonly log: vscode.OutputChannel
   private readonly shown: Map<string, string>

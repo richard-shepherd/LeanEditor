@@ -26,7 +26,7 @@ let page: Page
 const errors: string[] = []
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'lean-editor-'))
+  dir = await mkdtemp(join(tmpdir(), 'lean-mn-'))
   path = join(dir, 'Test.lean')
   await writeFile(path, START)
   server = spawn(process.execPath, ['server/main.ts', path], { env: { ...process.env, PORT: '0' } })

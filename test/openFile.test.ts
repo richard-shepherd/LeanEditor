@@ -27,7 +27,7 @@ async function open(content: string | Buffer) {
 
 beforeEach(async () => {
   seen = []
-  dir = await mkdtemp(join(tmpdir(), 'lean-editor-'))
+  dir = await mkdtemp(join(tmpdir(), 'lean-mn-'))
   path = join(dir, 'A.lean')
 })
 afterEach(async () => {
