@@ -440,3 +440,4 @@ Resolved (kept for history):
 - 2026-12-18 (session 13): **The user tried E1, on a copy of a practice file: "Looks good".** He changed a calc step to `_ < 17`, and the standard infoview's "All Messages" showed Lean's error for our file, though it doesn't follow our cursor (expected: that's E3). Its "All Messages" section lists the diagnostics of the Lean file it last followed, which was this one, probably from before it was reopened with our editor. A small red dot in his screenshot was added by accident after it was taken, and isn't in the editor.
 
 - 2026-12-18 (session 13): Claude summarised E2. The user wants to push first, and hasn't said yes to E2 yet.
+- 2026-12-18 (session 13): **The user confirmed that Claude's edits to the file show up in our editor (E1).**
