@@ -15,5 +15,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "server", "test"]
+  "include": ["src", "server", "test", "vscode"],
+  "exclude": ["vscode/dist"]
 }

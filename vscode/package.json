@@ -1,0 +1,25 @@
+{
+  "name": "lean-editor",
+  "displayName": "LeanEditor",
+  "description": "Lean files with the maths drawn and typed as maths notation.",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "leanEditor.editor",
+        "displayName": "LeanEditor",
+        "selector": [{ "filenamePattern": "*.lean" }],
+        "priority": "option"
+      }
+    ]
+  }
+}

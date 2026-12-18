@@ -6,7 +6,8 @@ text around it can be edited, and changes are saved to the file. It also picks u
 another editor, such as VS Code.
 
 Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
-shown alongside the maths. An experiment showed this works (`spikes/option-b/`).
+shown alongside the maths. An experiment showed this works (`spikes/option-b/`). The plan is in
+`_notes/extension-plan.md`. So far (step E0), the extension shows a file read-only: see "The VS Code extension" below.
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -49,8 +50,25 @@ npm run typecheck
 Then open http://127.0.0.1:5173/. The page `/expressions.html` lists each expression as source next to
 its rendered form, with a reason for any left as text. Set the `PORT` environment variable to use another port.
 
+## The VS Code extension
+```
+npm run build:vscode                  # builds it into vscode/dist
+code --extensionDevelopmentPath="D:\code\LeanEditor\vscode" "D:\code\Lean\Scratchpad"
+npm run test:vscode                   # builds it, and runs its tests in a real VS Code
+```
+
+Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad project. Either way, a second window
+opens, titled "[Extension Development Host]". In it, right-click a `.lean` file and choose **Open With… → LeanEditor**.
+It shows the file with the maths drawn, read-only for now, and follows changes made in the normal editor. Problems in the page
+are logged in the Output panel, under "LeanEditor".
+
+`npm run test:vscode` downloads its own copy of VS Code into `.vscode-test/` the first time. It runs with no other
+extensions, so not Lean.
+
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)
-- `src/editor/`: the whole-file view
+- `src/editor/`: the whole-file view. `page.ts` is the editor, and `host.ts` its link to whatever hosts it: the playground
+  (`playgroundHost.ts`) or VS Code
+- `vscode/`: the VS Code extension (`src/`), its page (`webview/`) and its tests (`test/`)
 - `src/demo/`: the expression list
 - `src/ui/`: parts shared by both pages
 - `server/`: the local server

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LeanEditor</title>
+  </head>
+  <body class="whole-file in-vscode">
+    <header>
+      <!-- Temporary, until these become VS Code settings (step E4). -->
+      <div id="status-row">
+        <label>Maths size <input id="maths-size" type="range" min="80" max="140" step="1" /> <output id="maths-size-value"></output></label>
+        <label>Exponents <input id="maths-exponents" type="range" min="60" max="100" step="1" /> <output id="maths-exponents-value"></output></label>
+        <label>Thickness <input id="maths-thickness" type="range" min="0" max="6" step="0.5" /> <output id="maths-thickness-value"></output></label>
+        <label><input id="maths-bold" type="checkbox" /> Bold</label>
+        <label><input id="maths-italic" type="checkbox" /> Italic</label>
+        <button id="maths-reset">Reset</button>
+      </div>
+    </header>
+    <main id="editor"></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

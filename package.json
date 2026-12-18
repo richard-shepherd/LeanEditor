@@ -10,7 +10,9 @@
   "scripts": {
     "start": "node server/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:vscode": "node vscode/build.ts",
+    "test:vscode": "node vscode/build.ts && node vscode/test/run.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -21,6 +23,9 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/vscode": "~1.95.0",
+    "@vscode/test-electron": "^4.0.0",
+    "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.log
 /_notes/rss_notes/rss-temp-notes.txt
+.vscode-test/

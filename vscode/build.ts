@@ -1,0 +1,40 @@
+/**
+ * Builds the extension into `vscode/dist`: the page with Vite (`dist/webview`), and the extension and
+ * its tests with esbuild, as VS Code loads them as single CommonJS files.
+ */
+import { rm } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { build as esbuild } from 'esbuild'
+import { build as viteBuild } from 'vite'
+
+const here = import.meta.dirname
+const dist = resolve(here, 'dist')
+
+await rm(dist, { recursive: true, force: true })
+
+await viteBuild({
+  root: resolve(here, 'webview'),
+  // Links are relative, and the extension sets a <base> for them.
+  base: './',
+  logLevel: 'warn',
+  // The page is loaded from disk, so one large file is fine.
+  build: { outDir: resolve(dist, 'webview'), emptyOutDir: true, chunkSizeWarningLimit: 5000 },
+})
+
+const bundle = (entry: string, outfile: string) =>
+  esbuild({
+    entryPoints: [resolve(here, entry)],
+    outfile: resolve(dist, outfile),
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    target: 'node20',
+    external: ['vscode'],
+    sourcemap: true,
+    logLevel: 'warning',
+  })
+
+await bundle('src/extension.ts', 'extension.cjs')
+await bundle('test/suite.ts', 'test/suite.cjs')
+
+console.log(`Built the extension in ${dist}`)
