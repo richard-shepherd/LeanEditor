@@ -314,7 +314,8 @@ Deferred (come back to these):
 - Dimming tactic text: a config option, off by default (M5).
 
 Technical unknowns (for the Option B spike):
-- Does a CustomTextEditorProvider document still get elaborated by vscode-lean4? Are its diagnostics available via `vscode.languages.getDiagnostics`? Can goals be got for our cursor position?
+- ~~Does a CustomTextEditorProvider document still get elaborated by vscode-lean4? Are its diagnostics available via `vscode.languages.getDiagnostics`? Can goals be got for our cursor position?~~ **Yes to all, and hovers work too** (spike, 2026-12-18, `spikes/option-b/`).
+- Goals came back as plain text. The infoview's richer goals (hover for types, click to go to a definition) use Lean's RPC (`$/lean/rpc/connect`, then `Lean.Widget.getInteractiveGoals`). Could we use the `@leanprover/infoview` package inside our own webview, or do we draw goals ourselves?
 - Our own syntactic parser vs using Lean's parser/elaborator info. Ours has been enough for every expression in the fixtures so far.
 
 Resolved (kept for history):
@@ -391,3 +392,4 @@ Resolved (kept for history):
 - 2026-12-17: The user likes the indentation guides. He feels he's now using the editor, not just testing it, so the spike may come soon. The notes, plan and README were brought up to date, and session 10 ended.
 - **2026-12-18 (session 11):** Nothing unpushed. Claude summarised the Option B spike. The user asked whether most Lean users use VS Code, and so whether that's where people would want our editor. Claude's answer: yes for most, and especially for the people this editor is for. VS Code is the officially supported editor, and the setup guides and books (including Mechanics of Proof) assume it. Emacs and Neovim have plugins, used mostly by experienced users, who are less likely to want MN. Browsers (lean4web, the Lean games) are used for learning without installing anything. No firm usage figures known. Suggested: VS Code first, as the conversion core doesn't depend on the host, and a web version could follow later.
 - 2026-12-18: The user gave the OK for the Option B spike. From reading the Lean extension (v0.0.246): it opens every Lean document on the server, not only those in text editors. It puts errors in a normal diagnostics collection (`lean4`). Its exports (`allFeatures()` → `clientProvider`) give other extensions its Lean client, which can send requests such as `$/lean/plainGoal`. The infoview only follows text editors. Built a throwaway custom editor in `spikes/option-b/` (see its README) for the user to run.
+- 2026-12-18: **Spike result: yes to all four.** With the file open only in the custom editor (no normal text editor), Lean checks it, its errors can be read and update while typing, goals come back for our own cursor (`$/lean/plainGoal`), and hovers work. Option B looks workable. The host choice is still the user's to make.
