@@ -69,7 +69,8 @@ Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Problems in the page are logged in the Output
 panel, under "LeanMN".
 
-Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
+Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
+On drawn maths, it shows the maths' Lean source instead. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
 some maths underlines all of it. While a maths field is open, its line's underlines wait until it's closed. An orange bar left of
 the line numbers marks the lines Lean is still checking (red where it stopped).
 

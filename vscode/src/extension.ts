@@ -290,6 +290,12 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           selection = { start, end }
           this.infoview.cursorMoved(editor)
         } else if (message.type === 'toggleInfoview') void this.infoview.toggle()
+        else if (message.type === 'hover') {
+          void hoverAt(document.uri, message.position).then(
+            (hover) => send({ type: 'hover', id: message.id, hover }),
+            () => send({ type: 'hover', id: message.id, hover: null }),
+          )
+        }
         else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
@@ -320,6 +326,31 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       this.infoview.closed(editor)
     })
   }
+}
+
+/**
+ * The hover info at `position` from every hover provider for the file, as VS Code's text editor would
+ * show it: Lean's, through the Lean extension, which uses VS Code's documented API for it.
+ */
+async function hoverAt(uri: vscode.Uri, position: LinePosition) {
+  const hovers =
+    (await vscode.commands.executeCommand<vscode.Hover[]>(
+      'vscode.executeHoverProvider',
+      uri,
+      new vscode.Position(position.line, position.character),
+    )) ?? []
+  const contents = hovers.flatMap((hover) => hover.contents.map(markdownOf)).filter((part) => part.trim() !== '')
+  if (contents.length === 0) return null
+  const range = hovers.find((hover) => hover.range)?.range
+  const at = (p: vscode.Position) => ({ line: p.line, character: p.character })
+  return { contents, ...(range && { range: { start: at(range.start), end: at(range.end) } }) }
+}
+
+/** A hover's part as Markdown. The old `MarkedString`'s `{ language, value }` is a code block. */
+function markdownOf(part: vscode.MarkdownString | vscode.MarkedString): string {
+  if (typeof part === 'string') return part
+  if ('language' in part) return `\`\`\`${part.language}\n${part.value}\n\`\`\``
+  return part.value
 }
 
 const isBefore = (a: LinePosition, b: LinePosition) => a.line < b.line || (a.line === b.line && a.character < b.character)

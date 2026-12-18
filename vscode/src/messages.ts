@@ -19,6 +19,8 @@ export type FromPage =
   | { type: 'selection'; anchor: LinePosition; head: LinePosition }
   /** The infoview's key was pressed. */
   | { type: 'toggleInfoview' }
+  /** Asks for Lean's hover info at `position`, answered with a `hover` of the same `id`. */
+  | { type: 'hover'; id: number; position: LinePosition }
 
 /** From the extension. */
 export type ToPage =
@@ -32,5 +34,7 @@ export type ToPage =
   | { type: 'diagnostics'; version: number; diagnostics: Diagnostic[] }
   /** The lines Lean is still checking (none once it's done), with positions in the text at `version`. */
   | { type: 'progress'; version: number; progress: Progress[] }
+  /** Lean's hover info for the `hover` with this `id`: Markdown sections, and the range they're about. */
+  | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
   /** Move the cursor to `from`, selecting up to `to`, and take the focus. */
   | { type: 'select'; from: LinePosition; to: LinePosition }

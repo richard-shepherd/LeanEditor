@@ -510,6 +510,26 @@ export function textWithField(state: EditorState): string {
 }
 
 /**
+ * A position in the editor's text as a position in the text `textWithField` gives, and back. Positions
+ * after an open field move by how much longer its maths' Lean is than the text it replaces. Positions in
+ * the field itself go to its start.
+ */
+export function toTextWithField(state: EditorState, pos: number): number {
+  const { editing } = state.field(mathsState)
+  if (editing?.lean === undefined || pos <= editing.piece.from) return pos
+  if (pos < editing.piece.to) return editing.piece.from
+  return pos + editing.lean.length - (editing.piece.to - editing.piece.from)
+}
+
+export function fromTextWithField(state: EditorState, pos: number): number {
+  const { editing } = state.field(mathsState)
+  if (editing?.lean === undefined || pos <= editing.piece.from) return pos
+  const end = editing.piece.from + editing.lean.length
+  if (pos < end) return editing.piece.from
+  return pos - editing.lean.length + (editing.piece.to - editing.piece.from)
+}
+
+/**
  * The cursor or selection in the text `textWithField` gives. In an open field, it's the end of the
  * field's maths: what has been typed so far, as if typing it as text.
  */

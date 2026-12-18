@@ -8,6 +8,7 @@ import type { Diagnostic, EditorHost, Page, PageFile, Progress } from './host.ts
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setProgress } from './leanFeedback.ts'
+import { leanHover } from './leanHover.ts'
 import { normalise } from './lineEndings.ts'
 import {
   changesSavedText,
@@ -37,6 +38,8 @@ export function startPage(host: EditorHost) {
       extensions: [
         // Lean's own checks replace ours, such as the one for long lines.
         host.hasLean ? leanFeedback : longLines,
+        // After the messages, so it's below them in the same tooltip.
+        host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
         lineNumbers(),
         // The browser's own highlighting of selected text leaves out the maths.
         drawSelection(),

@@ -406,6 +406,52 @@ button[aria-pressed='true'] {
   --message-colour: var(--faint);
 }
 
+/* Lean's hover info: a signature in Lean, then documentation, in Markdown. */
+#editor .cm-tooltip:has(.lean-hover) {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.375rem;
+  background: light-dark(#fff, #1f2937);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+.lean-hover {
+  max-width: min(46rem, 80vw);
+  max-height: 50vh;
+  overflow: auto;
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: light-dark(#1f2937, #e5e7eb);
+}
+
+/* A line between sections, as in VS Code. CodeMirror draws one between messages and this. */
+.lean-hover-part + .lean-hover-part {
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--rule);
+}
+
+.lean-hover p {
+  margin: 0.3rem 0;
+}
+
+.lean-hover pre {
+  margin: 0.2rem 0;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+
+.lean-hover code {
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 0.85em;
+}
+
+.lean-hover a {
+  color: light-dark(#0b63c4, #4daafc);
+}
+
 /* Maths that has no Lean version, such as an empty fraction, so it isn't in the file. */
 #editor .maths.unsaved {
   border-bottom: 2px dotted light-dark(#b91c1c, #fca5a5);

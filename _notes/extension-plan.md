@@ -217,6 +217,15 @@ Each one ends with something the user can try.
       the user's Lean extension and a small project of its own (no Mathlib) in a temporary folder, with a
       toolchain elan already has. 6 tests: Lean starts by itself with only our editor open, the brief
       text editor goes, goals follow the cursor, errors show, toggling, and the key toggling ours.
+- **After E3: Lean's hover info** (session 16, the user's request, agreed). Resting the mouse on text
+  shows what VS Code's text editor would: the page asks its host (`EditorHost.hover`, after CodeMirror's
+  300 ms), the extension asks VS Code's hover providers (`vscode.executeHoverProvider`, so Lean's through
+  the Lean extension, a documented API), and the page draws the Markdown (`src/editor/hoverHtml.ts`,
+  markdown-it, raw HTML shown as text, Lean code in our colours), below any message at the same place,
+  in the same tooltip. Drawn maths keeps its Lean-source tooltip instead. It works while a maths field
+  is open elsewhere (positions are moved past the field's maths). Not done: Lean's info for one symbol
+  inside drawn maths. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
+  field open), and `subst` with real Lean in `test:lean`.
 - **E4 — Settings, polish, packaging.**
   - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
     theme's), maths in comments, and the live preview.

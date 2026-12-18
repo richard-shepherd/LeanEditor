@@ -92,6 +92,31 @@ test("Ctrl+Shift+Enter in our editor toggles our infoview, not the Lean extensio
   }
 })
 
+test("Lean's hover info for a tactic shows in our editor", async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor('our page', async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('.cm-content').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    // Not in a maths field, which the test before may have opened: no hover info is asked for while one is.
+    api.select(uri, at(2, 0))
+    await waitFor('no maths field', () => frame.locator('math-field').count(), (n) => n === 0)
+    // `subst h`, on the second line.
+    await frame.locator('.cm-line').nth(1).getByText('subst').hover()
+    const hover = frame.locator('.lean-hover')
+    await hover.waitFor({ timeout: 30_000 })
+    assert.match((await hover.textContent()) ?? '', /subst/)
+    await workbench.mouse.move(0, 0)
+  } finally {
+    await browser.close()
+  }
+})
+
 export async function run() {
   const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')
   assert.ok(extension, 'The extension is not loaded')

@@ -69,4 +69,13 @@ export interface EditorHost {
   edited(file: PageFile): void
   /** The cursor or selection has moved in the shown file, or the text around it has changed. */
   selectionChanged?(file: PageFile, selection: Selection): void
+  /** Lean's hover info at `pos` in `textOf` the file, or `null` if it has none. */
+  hover?(file: PageFile, pos: number): Promise<HoverInfo | null>
+}
+
+/** Lean's hover info: Markdown sections, about the text from `from` to `to` (positions in `textOf`). */
+export interface HoverInfo {
+  contents: string[]
+  from: number
+  to: number
 }

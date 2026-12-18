@@ -1,5 +1,5 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
-import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
+import type { EditorHost, HoverInfo, Page, PageFile } from '../../src/editor/host.ts'
 import { isToggleInfoview } from '../src/keys.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
@@ -79,6 +79,10 @@ export function vscodeHost(): EditorHost {
     }
   }
 
+  /** Hover requests waiting for the extension's answer, by id, with the position asked about. */
+  const hovers = new Map<number, { resolve(info: HoverInfo | null): void; pos: number }>()
+  let nextHover = 0
+
   function receive(message: ToPage) {
     if (message.type === 'text') {
       const { name, version, text } = message
@@ -99,7 +103,16 @@ export function vscodeHost(): EditorHost {
     else if (message.type === 'rejected') opened?.sync.rejected()
     else if (message.type === 'diagnostics') feedback.diagnostics = message
     else if (message.type === 'progress') feedback.progress = message
-    else if (message.type === 'select') {
+    else if (message.type === 'hover') {
+      const pending = hovers.get(message.id)
+      hovers.delete(message.id)
+      if (!pending) return
+      if (!message.hover || !opened) return pending.resolve(null)
+      const offsetOf = offsetsIn(page.textOf(opened.file))
+      const { contents, range } = message.hover
+      const { pos } = pending
+      return pending.resolve({ contents, from: range ? offsetOf(range.start) : pos, to: range ? offsetOf(range.end) : pos })
+    } else if (message.type === 'select') {
       if (!opened) return
       const offsetOf = offsetsIn(page.textOf(opened.file))
       return page.select(opened.file, offsetOf(message.from), offsetOf(message.to))
@@ -120,6 +133,12 @@ export function vscodeHost(): EditorHost {
       if (file !== opened?.file) return
       opened.sync.edited()
       void reportShown()
+    },
+    hover(file, pos) {
+      if (file !== opened?.file) return Promise.resolve(null)
+      const id = nextHover++
+      post({ type: 'hover', id, position: positionIn(page.textOf(file), pos) })
+      return new Promise((resolve) => hovers.set(id, { resolve, pos }))
     },
     selectionChanged(file, { anchor, head }) {
       if (file !== opened?.file) return

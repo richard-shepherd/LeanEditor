@@ -78,6 +78,8 @@ test('the editor opens a Lean file and shows its text', async () => {
   await vscode.commands.executeCommand('vscode.openWith', uri, VIEW_TYPE)
   const shown = await waitFor('the page to show the file', () => api.shown(uri))
   assert.equal(lf(shown), lf(original))
+  // It opens by itself, and the tests that type wait for it, so it doesn't open while they do.
+  await waitFor('the infoview to open', () => vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((t) => t.input instanceof vscode.TabInputWebview), (isOpen) => isOpen)
 })
 
 test('changes made elsewhere reach the page', async () => {
@@ -109,7 +111,9 @@ test('Ctrl+Z undoes once, in the page and the document, and Ctrl+Y redoes', asyn
 
 test("undo and redo from VS Code's menu change the document, and the page follows", async () => {
   // VS Code undoes the document itself, one edit from the page at a time, as an extension can't take
-  // over its Undo command. The keys are the page's own (above).
+  // over its Undo command. The keys are the page's own (above). The command acts on the active editor,
+  // and the infoview is in another group, so ours is made active first.
+  await vscode.commands.executeCommand('workbench.action.focusFirstEditorGroup')
   await vscode.commands.executeCommand('undo')
   await waitFor('the document to change', documentText, (text) => text !== START.replace('comment', 'comment here'))
   await waitFor('the page to follow', () => api.shown(uri), (shown) => shown === documentText())
@@ -242,6 +246,61 @@ test("long lines are left to Lean's linter", async () => {
   await setDocument(`${START}-- ${'x'.repeat(120)}\n`)
   const frame = await editor()
   assert.equal(await frame.locator('.too-long').count(), 0)
+})
+
+test("Lean's hover info shows when the mouse rests on a word, below any message there", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  // Made up, as the tests have no Lean: the word under the mouse, as Lean's hover would give it.
+  const provider = vscode.languages.registerHoverProvider({ pattern: '**/Test.lean' }, {
+    provideHover(document, position) {
+      const range = document.getWordRangeAtPosition(position)
+      if (!range || document.getText(range) !== 'simp') return undefined
+      return new vscode.Hover(
+        [new vscode.MarkdownString('```lean\nsimp\n```'), new vscode.MarkdownString('The **simplifier**. <b>not bold</b>')],
+        range,
+      )
+    },
+  })
+  try {
+    diagnostics.set(uri, [new vscode.Diagnostic(range(2, 2, 6), 'simp made no progress', vscode.DiagnosticSeverity.Error)])
+    await waitFor('the underline', () => frame.locator('.lean-error').count(), (n) => n === 1)
+    await frame.locator('.lean-error').hover()
+    const hover = frame.locator('.lean-hover')
+    await hover.waitFor()
+    assert.equal(await hover.locator('strong').textContent(), 'simplifier')
+    assert.equal(await hover.locator('b').count(), 0)
+    assert.match((await hover.textContent()) ?? '', /<b>not bold<\/b>/)
+    assert.equal(await hover.locator('.lean-tactic').textContent(), 'simp')
+    // The message comes first, in the same tooltip.
+    const sections = await frame
+      .locator('.cm-tooltip-hover')
+      .first()
+      .evaluate((el) => [...el.querySelectorAll('.lean-messages, .lean-hover')].map((e) => (e.classList.contains('lean-hover') ? 'hover' : 'messages')))
+    assert.deepEqual(sections, ['messages', 'hover'])
+    await workbench.mouse.move(0, 0)
+    // Drawn maths shows its Lean source, not Lean's hover info.
+    await frame.locator('.maths').nth(1).hover()
+    await frame.locator('.lean-source').waitFor()
+    assert.equal(await frame.locator('.lean-hover').count(), 0)
+    await workbench.mouse.move(0, 0)
+    // While maths is being typed on the line above, which makes its Lean longer.
+    diagnostics.set(uri, [])
+    await frame.locator('.maths').nth(1).click()
+    await frame.locator('math-field').waitFor()
+    await pause(100)
+    await press('End')
+    await type('+y')
+    await documentIs(START.replace('x = 1', 'x = 1 + y'))
+    await frame.locator('.cm-line').nth(2).getByText('simp').hover()
+    await frame.locator('.lean-hover').waitFor()
+    assert.equal(await frame.locator('math-field').count(), 1)
+    await workbench.mouse.move(0, 0)
+    await press('Escape')
+  } finally {
+    provider.dispose()
+    diagnostics.set(uri, [])
+  }
 })
 
 const allTabs = () => vscode.window.tabGroups.all.flatMap((group) => group.tabs)
