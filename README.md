@@ -9,7 +9,7 @@ another editor, such as VS Code.
 
 Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
 shown alongside the maths. An experiment showed this works (`spikes/option-b/`). The plan is in
-`_notes/extension-plan.md`. So far (step E1), the file can be edited in the extension, with Lean checking it as it's typed: see "The VS Code extension" below.
+`_notes/extension-plan.md`. So far (step E2), the file can be edited in the extension, with Lean checking it as it's typed and its errors shown in place: see "The VS Code extension" below. Next is the infoview (E3).
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -24,7 +24,8 @@ shown alongside the maths. An experiment showed this works (`spikes/option-b/`).
   line. Home does the same at the start. Ctrl+Z undoes, and Ctrl+Y redoes.
 - A dotted red underline marks maths that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
   see why. Other mistakes are left for Lean to report.
-- An orange wavy underline marks whatever is past 100 characters of Lean, which is Mathlib's limit.
+- An orange wavy underline marks whatever is past 100 characters of Lean, which is Mathlib's limit. (In VS Code, this
+  warning comes from Lean's own linter instead, if the project turns it on.)
 - Rest the mouse on any maths to see its Lean source.
 - The controls at the top change how the maths looks: its size, the size of exponents, the thickness of the strokes, bold and italic.
   The browser remembers them. They're temporary, and will become settings.
@@ -64,14 +65,21 @@ project. Either way, a second window
 opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button
 at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back.
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
-text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Lean's errors are in the
-Problems panel for now. Problems in the page are logged in the Output panel, under "LeanMN".
+text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Problems in the page are logged in the Output
+panel, under "LeanMN".
+
+Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
+some maths underlines all of it. While a maths field is open, its line's underlines wait until it's closed. An orange bar left of
+the line numbers marks the lines Lean is still checking (red where it stopped). The goals aren't shown yet (step E3).
+
+**Known problem, until E3:** if VS Code opens with only LeanMN tabs, Lean isn't started for them, as the Lean extension only
+starts once a Lean file is shown in a text editor. Click **Reopen as Text** and then **Reopen with LeanMN** once.
 
 Undo is the page's: use Ctrl+Z and Ctrl+Y. Undo in VS Code's Edit menu undoes the document directly, one edit at a time,
 and the page follows.
 
 `npm run test:vscode` downloads its own copy of VS Code into `.vscode-test/` the first time. It runs with no other
-extensions, so not Lean. The tests press keys in the page through Chromium's debugging port, with Playwright, so keys
+extensions, so not Lean: Lean's errors and progress are made up by the tests. The tests press keys in the page through Chromium's debugging port, with Playwright, so keys
 go through VS Code's own handling as they would for a person.
 
 - `src/core/`: the conversion core (lexer, parser, Lean printer, LaTeX output, LaTeX to Lean, range scanner)

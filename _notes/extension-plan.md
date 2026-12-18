@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 is built (session 12); E1 is next.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E2 are built (sessions 12, 13 and 15); E3 is next.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the maths drawn
@@ -148,7 +148,7 @@ Each one ends with something the user can try.
       long-line underline and the long-line note in the field's preview are left out.
     - Tests in VS Code: made-up diagnostics in a collection of the test's own, and made-up progress
       through the test API (`reportProgress`), as the tests have no Lean extension.
-- **E3 — The infoview.**
+- **E3 — The infoview.** *Next. Summarise it for the user and get his OK before starting.*
   - `@leanprover/infoview` in its own panel, separate from our editor, like the standard one: a tab in
     another editor group, which can be moved, put in its own window, closed and reopened (user's
     request). A side bar or bottom panel view could be an option later.
@@ -184,7 +184,10 @@ browser test, lining up comments) can fit between any of these steps, as it's in
 
 ## 6. Risks and open questions
 - **The Lean extension's internals** (`allFeatures`, `clientProvider`) may change in an update. Kept in
-  one module, with a clear message if they're missing.
+  one module (`vscode/src/lean.ts`, so far only `progressChanged`), with a message in the LeanMN output
+  channel if they're missing. Checked against Lean extension v0.0.246.
+- **The Lean extension only starts once a Lean file is in a text editor** (session 15): nothing of it,
+  internals included, exists before then. To be dealt with in E3 (see there).
 - ~~**Undo** with two histories (E1).~~ Done: the keys are the page's, and VS Code's Edit menu undoes
   the document directly (see E1, as built).
 - ~~**Keys VS Code takes first**.~~ The page sees keys first, and VS Code gets them afterwards; keys the
