@@ -267,7 +267,8 @@ Each one ends with something the user can try.
     listens again as if we'd only just started (fails without reading the stored messages), then 🛠
     and an error icon for an unfinished proof).
 - **E4 — Settings, polish, packaging.**
-  - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
+  - How the maths looks becomes VS Code settings (the temporary controls were removed in session 18,
+    leaving the user's choices fixed in `style.css`), and so do colours (or the
     theme's), maths in comments, and the live preview.
   - Our keys become remappable VS Code key bindings.
   - A `.vsix` for installing in the user's normal VS Code, not only the development window.

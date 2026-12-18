@@ -449,7 +449,7 @@ test('the end of the file can be scrolled up the screen, and typed at there', { 
   await fileIs(`${long}-- One two\n`)
 })
 
-test('the look of the maths can be changed, and is remembered', { timeout: 30_000 }, async () => {
+test('the maths looks as chosen: 110% of the text, exponents 70%, italic, not bold, and slightly thickened', async () => {
   const text = 'example {x : ℝ} (h : x ^ 2 = 4) : x = 2 := by\n  simp\n'
   await open(text)
   /** Sizes as percentages: the maths of the text, and the exponent of the maths. */
@@ -467,22 +467,9 @@ test('the look of the maths can be changed, and is remembered', { timeout: 30_00
         isThick: parseFloat(webkitTextStrokeWidth) > 0,
       }
     })
-  const start = { size: 110, exponent: 70, isBold: false, isItalic: true, isThick: true }
-  const chosen = { size: 105, exponent: 85, isBold: true, isItalic: false, isThick: false }
-  expect(await look('.maths')).toEqual(start)
-  await page.locator('#maths-size').fill('105')
-  await page.locator('#maths-exponents').fill('85')
-  await page.locator('#maths-thickness').fill('0')
-  await page.locator('#maths-bold').check()
-  await page.locator('#maths-italic').uncheck()
-  expect(await page.locator('#maths-exponents-value').innerText()).toBe('85%')
-  expect(await look('.maths')).toEqual(chosen)
-  await page.reload()
-  await page.waitForSelector('.maths')
+  const chosen = { size: 110, exponent: 70, isBold: false, isItalic: true, isThick: true }
   expect(await look('.maths')).toEqual(chosen)
   await openMaths(0)
   expect(await look('math-field')).toEqual(chosen)
-  await page.locator('#maths-reset').click()
-  expect(await look('.maths')).toEqual(start)
   expect(await file()).toBe(text)
 })

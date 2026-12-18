@@ -45,7 +45,7 @@ import { tokenize } from '../core/lexer.ts'
 import { highlight } from '../core/highlight.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import type { Names } from '../core/scope.ts'
-import { lookStyle, renderMaths } from '../ui/maths.ts'
+import { renderMaths } from '../ui/maths.ts'
 import { convertEdit, namesForPiece } from './convertEdit.ts'
 import { LIMIT, checksLongLines, findLongLines } from './longLines.ts'
 import { minimalChange } from './minimalChange.ts'
@@ -423,7 +423,6 @@ function createField(view: EditorView, latex: string): MathfieldElement {
   field.className = 'maths-field'
   field.classList.toggle('tall', isTall(latex))
   field.value = latex
-  field.addEventListener('mount', () => field.shadowRoot?.adoptedStyleSheets.push(lookStyle))
 
   const editing = () => {
     const current = view.state.field(mathsState).editing

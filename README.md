@@ -27,8 +27,6 @@ shown alongside the maths. An experiment showed this works (`spikes/option-b/`).
 - An orange wavy underline marks whatever is past 100 characters of Lean, which is Mathlib's limit. (In VS Code, this
   warning comes from Lean's own linter instead, if the project turns it on.)
 - Rest the mouse on any maths to see its Lean source.
-- The controls at the top change how the maths looks: its size, the size of exponents, the thickness of the strokes, bold and italic.
-  The browser remembers them. They're temporary, and will become settings.
 - Faint vertical lines show the indentation, as in VS Code.
 - You can scroll past the end of the file, to type at a comfortable height.
 

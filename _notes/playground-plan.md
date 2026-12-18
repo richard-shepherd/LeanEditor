@@ -146,7 +146,7 @@ Each one ends with something the user can try.
   - ~~First, make the text outside the maths (tactics, names) editable, as §4 says.~~ Done 2026-12-16.
   - Debounced writes, conflict banner, ignoring our own writes.
   - Test with the file open in VS Code: edit in the playground and watch the squiggles and goals update.
-- **M5 — Polish and review.** *(Started: how the maths looks was tuned with the user in session 10, using temporary controls.)*
+- **M5 — Polish and review.** *(Started: how the maths looks was tuned with the user in session 10, using temporary controls, removed in session 18.)*
   - Settings (dimming, · vs ×, when the live preview is shown).
   - Tune the editor feel against WA together.
   - Write up what we learned for the host decision.

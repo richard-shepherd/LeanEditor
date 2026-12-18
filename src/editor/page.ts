@@ -19,7 +19,6 @@ import {
   selectionInText,
   textWithField,
 } from './maths.ts'
-import { startMathsLook } from './mathsLook.ts'
 import { textEditing } from './textEditing.ts'
 
 /** Starts the editor in `#editor`, and hands it to `host`. */
@@ -126,6 +125,7 @@ export function startPage(host: EditorHost) {
     else states.set(file, state.update({ effects }).state)
   }
 
-  startMathsLook(() => view.requestMeasure())
+  // The maths fonts may load after the text is laid out, changing the heights of lines.
+  document.fonts.addEventListener('loadingdone', () => view.requestMeasure())
   host.start(page)
 }
