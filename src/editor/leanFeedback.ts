@@ -1,18 +1,24 @@
 /**
  * Lean's feedback, passed on by the host, as in VS Code: its messages (errors, warnings, infos)
- * underlined where they are, with the text on hover, and the lines it's still checking marked in the
- * gutter. Both move with the text while it's edited, until newer ones arrive.
+ * underlined where they are, with the text on hover, the lines it's still checking marked in the
+ * gutter, its icons in another gutter (errors, warnings and goals accomplished), and 🛠 after the
+ * lines where unsolved goals are. They move with the text while it's edited, until newer ones arrive.
  */
 import { RangeSet, StateEffect, StateField, type EditorState, type Extension, type Range, type Text } from '@codemirror/state'
 import { Decoration, EditorView, GutterMarker, gutter, hoverTooltip, type DecorationSet } from '@codemirror/view'
-import type { Diagnostic, Progress, Severity } from './host.ts'
+import type { Diagnostic, GutterLook, GutterMark, Progress, Severity } from './host.ts'
 import { mapRange, shownRange } from './feedbackRanges.ts'
+import { gutterIcons, hasLineAbove, hasLineBelow, ICON_NAMES } from './gutterIcons.ts'
 import { mathsState } from './maths.ts'
 
 /** Lean's messages, with positions in the page's text. */
 export const setDiagnostics = StateEffect.define<Diagnostic[]>()
 /** The lines Lean is still checking, with positions in the page's text. */
 export const setProgress = StateEffect.define<Progress[]>()
+/** Lean's gutter icons, with positions in the page's text. */
+export const setGutter = StateEffect.define<GutterMark[]>()
+/** Positions in the lines that end an unsolved-goals error, in the page's text. */
+export const setUnsolvedGoals = StateEffect.define<number[]>()
 
 const diagnosticsState = StateField.define<Diagnostic[]>({
   create: () => [],
@@ -127,11 +133,101 @@ const progressState = StateField.define<{ progress: Progress[]; markers: RangeSe
   },
 })
 
-/** Lean's feedback, for hosts that pass it on. The gutter goes before the line numbers, as in VS Code. */
+class IconMarker extends GutterMarker {
+  readonly name: string
+
+  constructor(name: string) {
+    super()
+    this.name = name
+  }
+
+  override eq(other: IconMarker) {
+    return other.name === this.name
+  }
+
+  override toDOM() {
+    const icon = document.createElement('div')
+    icon.className = 'lean-icon'
+    icon.dataset['icon'] = this.name
+    if (hasLineAbove(this.name)) icon.classList.add('line-above')
+    if (hasLineBelow(this.name)) icon.classList.add('line-below')
+    return icon
+  }
+}
+
+function iconsFor(doc: Text, marks: GutterMark[]): RangeSet<GutterMarker> {
+  const lineOf = (pos: number) => doc.lineAt(Math.min(pos, doc.length)).number
+  const icons = gutterIcons(marks.map(({ kind, from, to }) => ({ kind, first: lineOf(from), last: Math.max(lineOf(from), lineOf(to)) })))
+  return RangeSet.of(
+    [...icons].map(([line, name]) => new IconMarker(name).range(doc.line(line).from)),
+    true,
+  )
+}
+
+/** Lean's gutter icons, which move with the text while it's edited, until newer ones arrive. */
+const gutterState = StateField.define<{ marks: GutterMark[]; icons: RangeSet<GutterMarker> }>({
+  create: () => ({ marks: [], icons: RangeSet.empty }),
+  update(value, tr) {
+    let { marks } = value
+    for (const effect of tr.effects) if (effect.is(setGutter)) marks = effect.value
+    if (marks === value.marks && !tr.docChanged) return value
+    if (marks === value.marks) marks = marks.map((m) => mapRange(m, tr.changes))
+    return { marks, icons: iconsFor(tr.newDoc, marks) }
+  },
+})
+
+const unsolvedGoalsLine = Decoration.line({ class: 'lean-unsolved-goals' })
+
+/**
+ * The lines marked as ending an unsolved-goals error. A line decoration only changes the line's
+ * attributes, not its content, so it can change while a maths field is open on the line.
+ */
+const unsolvedGoalsState = StateField.define<{ lines: number[]; decorations: DecorationSet }>({
+  create: () => ({ lines: [], decorations: Decoration.none }),
+  update(value, tr) {
+    let { lines } = value
+    for (const effect of tr.effects) if (effect.is(setUnsolvedGoals)) lines = effect.value
+    if (lines === value.lines && !tr.docChanged) return value
+    if (lines === value.lines) lines = lines.map((pos) => tr.changes.mapPos(pos, 1))
+    const doc = tr.newDoc
+    const starts = [...new Set(lines.map((pos) => doc.lineAt(Math.min(pos, doc.length)).from))]
+    return { lines, decorations: Decoration.set(starts.map((from) => unsolvedGoalsLine.range(from)), true) }
+  },
+  provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
+})
+
+/** Lean's feedback, for hosts that pass it on. The gutters go before the line numbers, as in VS Code. */
 export const leanFeedback: Extension = [
   diagnosticsState,
   progressState,
+  gutterState,
+  unsolvedGoalsState,
   underlines,
   messageTooltip,
   gutter({ class: 'lean-progress', markers: (view) => view.state.field(progressState).markers }),
+  gutter({ class: 'lean-icons', markers: (view) => view.state.field(gutterState).icons }),
 ]
+
+/**
+ * Sets how the icons and unsolved-goals marks look, for the whole page: a style sheet giving each icon
+ * its image, which depends on where the Lean extension is, and the marks their colours.
+ */
+export function setGutterLook({ icons, checkmark, unsolvedGoals }: GutterLook) {
+  let sheet = document.getElementById('lean-gutter-look')
+  if (!sheet) {
+    sheet = document.createElement('style')
+    sheet.id = 'lean-gutter-look'
+    document.head.append(sheet)
+  }
+  const url = (name: string, theme: string) => `url(${JSON.stringify(`${icons}/${name}-${theme}.svg`)})`
+  const rules = icons
+    ? ICON_NAMES.map((name) => {
+        const file = name.replace('goals-accomplished', `goals-accomplished-${checkmark}`)
+        return `.lean-icon[data-icon="${name}"] { --icon-light: ${url(file, 'light')}; --icon-dark: ${url(file, 'dark')}; }`
+      })
+    : []
+  // Colours come from settings, so they're kept to what can't break out of the rule.
+  const colour = (value: string) => value.replace(/[;{}<>]/g, '')
+  rules.push(`:root { --unsolved-goals-light: ${colour(unsolvedGoals.light)}; --unsolved-goals-dark: ${colour(unsolvedGoals.dark)}; }`)
+  sheet.textContent = rules.join('\n')
+}

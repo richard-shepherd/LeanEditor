@@ -1,10 +1,21 @@
 /** Our VS Code extension: a custom editor for `.lean` files, showing the page from `src/` in a webview. */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
-import type { Severity } from '../../src/editor/host.ts'
+import type { GutterLook, Severity } from '../../src/editor/host.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
-import { clientFor, leanClients, leanExtension, startedLeanClients, watchLeanProgress, type LeanFileProgress } from './lean.ts'
+import {
+  clientFor,
+  leanClients,
+  leanExtension,
+  leanIconsFolder,
+  startedLeanClients,
+  watchLeanDiagnostics,
+  watchLeanProgress,
+  type LeanDiagnostic,
+  type LeanFileProgress,
+} from './lean.ts'
+import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { FromPage, ToPage } from './messages.ts'
 import { offsetsIn, type LinePosition } from './positions.ts'
 
@@ -18,6 +29,8 @@ export interface TestApi {
   errors: string[]
   /** Passes on a progress report as if it came from Lean, as the tests run without the Lean extension. */
   reportProgress(uri: vscode.Uri, progress: LeanFileProgress[]): void
+  /** Passes on Lean's messages, silent ones too, as if they came from Lean, for its gutter icons. */
+  reportLeanMessages(uri: vscode.Uri, messages: LeanDiagnostic[]): void
   infoview: InfoviewTestApi
   /** Moves the cursor in our editor for `uri`, as the infoview does. */
   select(uri: vscode.Uri, range: LspRange): void
@@ -25,18 +38,18 @@ export interface TestApi {
   selection(uri: vscode.Uri): LspRange | undefined
 }
 
-/** Lean's progress reports for each file (by path), and an event for each new one. */
-class LeanProgress {
-  private readonly latest = new Map<string, LeanFileProgress[]>()
+/** Lean's latest report of one kind for each file (by path), such as its progress, and an event for each new one. */
+class LeanReports<T> {
+  private readonly latest = new Map<string, readonly T[]>()
   private readonly emitter = new vscode.EventEmitter<vscode.Uri>()
   readonly onDidChange = this.emitter.event
 
-  report(uri: vscode.Uri, progress: LeanFileProgress[]) {
-    this.latest.set(uri.fsPath, progress)
+  report(uri: vscode.Uri, report: readonly T[]) {
+    this.latest.set(uri.fsPath, report)
     this.emitter.fire(uri)
   }
 
-  of(uri: vscode.Uri): LeanFileProgress[] {
+  of(uri: vscode.Uri): readonly T[] {
     return this.latest.get(uri.fsPath) ?? []
   }
 
@@ -49,18 +62,25 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const log = vscode.window.createOutputChannel('LeanMN')
   const shown = new Map<string, string>()
   const errors: string[] = []
-  const progress = new LeanProgress()
+  const progress = new LeanReports<LeanFileProgress>()
+  const messages = new LeanReports<LeanDiagnostic>()
   const infoview = new Infoview(context, log, errors)
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, progress, infoview, starter)
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter)
   // The Lean extension may only start later, when a Lean project is opened, so this doesn't wait for it.
-  void watchLeanProgress(log, (uri, report) => progress.report(uri, report)).then((watching) => {
-    if (watching) context.subscriptions.push(watching)
-  })
+  for (const watch of [
+    watchLeanProgress(log, (uri, report) => progress.report(uri, report)),
+    watchLeanDiagnostics(log, (uri, report) => messages.report(uri, report)),
+  ]) {
+    void watch.then((watching) => {
+      if (watching) context.subscriptions.push(watching)
+    })
+  }
   context.subscriptions.push(
     log,
     progress,
+    messages,
     infoview,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open maths fields, while its tab is in the background.
@@ -74,6 +94,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     shown: (uri) => shown.get(uri.toString()),
     errors,
     reportProgress: (uri, report) => progress.report(uri, report),
+    reportLeanMessages: (uri, report) => messages.report(uri, report),
     infoview: infoview.testApi(),
     select: (uri, range) => provider.editorFor(uri)?.select(range),
     selection: (uri) => provider.editorFor(uri)?.selection,
@@ -171,7 +192,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly log: vscode.OutputChannel
   private readonly shown: Map<string, string>
   private readonly errors: string[]
-  private readonly progress: LeanProgress
+  private readonly progress: LeanReports<LeanFileProgress>
+  private readonly messages: LeanReports<LeanDiagnostic>
   private readonly infoview: Infoview
   private readonly starter: LeanStarter
   private readonly editors = new Set<InfoviewEditor>()
@@ -183,7 +205,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     log: vscode.OutputChannel,
     shown: Map<string, string>,
     errors: string[],
-    progress: LeanProgress,
+    reports: { progress: LeanReports<LeanFileProgress>; messages: LeanReports<LeanDiagnostic> },
     infoview: Infoview,
     starter: LeanStarter,
   ) {
@@ -191,7 +213,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.log = log
     this.shown = shown
     this.errors = errors
-    this.progress = progress
+    this.progress = reports.progress
+    this.messages = reports.messages
     this.infoview = infoview
     this.starter = starter
   }
@@ -215,7 +238,9 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel) {
     const webview = panel.webview
     const pageRoot = vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview')
-    webview.options = { enableScripts: true, localResourceRoots: [pageRoot] }
+    const iconsFolder = leanIconsFolder()
+    const hasIcons = iconsFolder !== undefined && existsSync(iconsFolder.fsPath)
+    webview.options = { enableScripts: true, localResourceRoots: hasIcons ? [pageRoot, iconsFolder] : [pageRoot] }
     webview.html = pageHtml(webview, pageRoot)
 
     const key = document.uri.toString()
@@ -245,6 +270,32 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       }))
       send({ type: 'progress', version: document.version, progress })
     }
+
+    // Lean's gutter icons, and 🛠 where unsolved goals are, which waits until a while after the last edit,
+    // as in the Lean extension (`lean4.decorationEditDelay`), so it doesn't come and go while typing.
+    const marks = () => marksFrom(this.messages.of(document.uri), markSettings())
+    const sendGutter = () => {
+      const offsetOf = offsetsIn(textOf())
+      const at = (line: number) => offsetOf({ line, character: 0 })
+      const gutter = marks().icons.map(({ kind, first, last }) => ({ kind, from: at(first), to: at(last) }))
+      send({ type: 'gutter', version: document.version, marks: gutter })
+    }
+    const sendUnsolvedGoals = () => {
+      const offsetOf = offsetsIn(textOf())
+      const lines = marks().unsolvedGoals.map((line) => offsetOf({ line, character: 0 }))
+      send({ type: 'unsolvedGoals', version: document.version, lines })
+    }
+    let lastEdit = 0
+    let unsolvedGoalsTimer: ReturnType<typeof setTimeout> | undefined
+    const scheduleUnsolvedGoals = () => {
+      clearTimeout(unsolvedGoalsTimer)
+      const wait = (vscode.workspace.getConfiguration('lean4').get<number>('decorationEditDelay') ?? 750) - (Date.now() - lastEdit)
+      unsolvedGoalsTimer = setTimeout(() => {
+        unsolvedGoalsTimer = undefined
+        sendUnsolvedGoals()
+      }, Math.max(0, wait))
+    }
+    const sendLook = () => send({ type: 'gutterLook', look: gutterLook(hasIcons ? webview.asWebviewUri(iconsFolder!).toString() : undefined) })
 
     /** The page's edit being made: the text it gives, and the version it gave once it's in. */
     let applying: { text: string; version?: number } | undefined
@@ -283,6 +334,9 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           sendText()
           sendDiagnostics()
           sendProgress()
+          sendLook()
+          sendGutter()
+          sendUnsolvedGoals()
           if (panel.active) this.activated(editor)
         } else if (message.type === 'selection') {
           // LSP's range is in the document's order, and the selection's direction is lost, as in VS Code's infoview.
@@ -305,6 +359,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document !== document || event.contentChanges.length === 0) return
+        lastEdit = Date.now()
+        if (unsolvedGoalsTimer) scheduleUnsolvedGoals()
         // The page's own edit doesn't go back to it.
         if (applying && applying.version === undefined && textOf() === applying.text) applying.version = document.version
         else sendText()
@@ -315,11 +371,25 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       this.progress.onDidChange((uri) => {
         if (uri.fsPath === document.uri.fsPath) sendProgress()
       }),
+      this.messages.onDidChange((uri) => {
+        if (uri.fsPath !== document.uri.fsPath) return
+        sendGutter()
+        scheduleUnsolvedGoals()
+      }),
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (!event.affectsConfiguration('lean4') && !event.affectsConfiguration('errorLens')) return
+        sendLook()
+        sendGutter()
+        sendUnsolvedGoals()
+      }),
+      // Error Lens, if it's installed or removed, can take over the gutter icons.
+      vscode.extensions.onDidChange(() => sendGutter()),
       panel.onDidChangeViewState(() => {
         if (panel.active) this.activated(editor)
       }),
     ]
     panel.onDidDispose(() => {
+      clearTimeout(unsolvedGoalsTimer)
       for (const subscription of subscriptions) subscription.dispose()
       this.shown.delete(key)
       this.editors.delete(editor)
@@ -351,6 +421,32 @@ function markdownOf(part: vscode.MarkdownString | vscode.MarkedString): string {
   if (typeof part === 'string') return part
   if ('language' in part) return `\`\`\`${part.language}\n${part.value}\n\`\`\``
   return part.value
+}
+
+/** What the Lean extension's settings say to show of its gutter icons and unsolved-goals marks. */
+function markSettings(): MarkSettings {
+  const lean = vscode.workspace.getConfiguration('lean4')
+  // As in the Lean extension: Error Lens's own gutter icons replace these.
+  const errorLens = vscode.extensions.getExtension('usernamehw.errorlens')
+  const hasErrorLensIcons = errorLens?.isActive === true && vscode.workspace.getConfiguration('errorLens').get('gutterIconsEnabled', false)
+  return {
+    showIcons: !hasErrorLensIcons && lean.get('showDiagnosticGutterDecorations', true),
+    showGoalsAccomplished: lean.get<string>('goalsAccomplishedDecorationKind', 'Double Checkmark') !== 'Off',
+    showUnsolvedGoals: lean.get('showUnsolvedGoalsDecoration', true),
+  }
+}
+
+/** How the icons and unsolved-goals marks look, with the icons in `icons` (a webview URL), if there. */
+function gutterLook(icons: string | undefined): GutterLook {
+  const lean = vscode.workspace.getConfiguration('lean4')
+  return {
+    ...(icons !== undefined && { icons }),
+    checkmark: checkmarkFor(lean.get<string>('goalsAccomplishedDecorationKind')),
+    unsolvedGoals: {
+      light: cssColour(lean.get('unsolvedGoalsDecorationLightThemeColor', 'editorInfo.foreground')),
+      dark: cssColour(lean.get('unsolvedGoalsDecorationDarkThemeColor', 'editorInfo.foreground')),
+    },
+  }
 }
 
 const isBefore = (a: LinePosition, b: LinePosition) => a.line < b.line || (a.line === b.line && a.character < b.character)

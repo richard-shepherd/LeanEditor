@@ -117,6 +117,46 @@ test("Lean's hover info for a tactic shows in our editor", async () => {
   }
 })
 
+/** Replaces the whole file, as an edit made elsewhere. */
+async function setText(text: string) {
+  const document = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.toString())!
+  const edit = new vscode.WorkspaceEdit()
+  edit.replace(uri, new vscode.Range(new vscode.Position(0, 0), document.positionAt(document.getText().length)), text)
+  assert.ok(await vscode.workspace.applyEdit(edit))
+}
+
+test("Lean's ✓✓ for a finished proof shows in the gutter, with the Lean extension's icon, and 🛠 where goals are unsolved", async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
+  try {
+    const workbench = browser.contexts()[0]!.pages()[0]!
+    const frame = await waitFor('our page', async () => {
+      for (const f of workbench.frames()) {
+        if (!f.isDetached() && (await f.locator('.cm-content').count().catch(() => 0)) > 0) return f
+      }
+      return undefined
+    })
+    await setText('example (a b : Nat) (h : a = b) : b = a := by\n  subst h\n  rfl\n')
+    const checkmark = frame.locator('.lean-icons .cm-gutterElement').first().locator('[data-icon="goals-accomplished"]')
+    await checkmark.waitFor({ timeout: 60_000 })
+    // The image is the Lean extension's, and loads, which the security policy would otherwise stop.
+    const image = await checkmark.evaluate((icon) => getComputedStyle(icon).backgroundImage)
+    assert.match(image, /goals-accomplished-checkmark-(light|dark)\.svg/)
+    const url = /url\("(.*)"\)/.exec(image)![1]!
+    const isLoaded = await frame.evaluate(async (src) => {
+      const img = new Image()
+      img.src = src
+      return img.decode().then(() => img.naturalWidth > 0, () => false)
+    }, url)
+    assert.ok(isLoaded, `The icon didn't load: ${url}`)
+
+    await setText('example (a b : Nat) (h : a = b) : b = a := by\n  subst h\n')
+    await waitFor('the 🛠', () => frame.locator('.cm-line.lean-unsolved-goals').count(), (n) => n === 1, 60_000)
+    await waitFor('an error icon instead of the ✓✓', () => frame.locator('.lean-icon').first().getAttribute('data-icon'), (name) => name?.startsWith('error') ?? false)  } finally {
+    await browser.close()
+  }
+})
+
 export async function run() {
   const extension = vscode.extensions.getExtension<TestApi>('local.lean-mn')
   assert.ok(extension, 'The extension is not loaded')

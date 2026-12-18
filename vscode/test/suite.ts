@@ -242,6 +242,65 @@ test("Lean's progress shows in the gutter", async () => {
   await waitFor('no progress', () => frame.locator('.lean-stopped').count(), (n) => n === 0)
 })
 
+const lspRange = (line: number, character: number, endLine: number, endCharacter: number) => ({
+  start: { line, character },
+  end: { line: endLine, character: endCharacter },
+})
+/** Lean's silent message for a finished proof, as it sends it. */
+const goalsAccomplished = { range: lspRange(1, 0, 2, 0), fullRange: lspRange(1, 0, 2, 6), severity: 3, message: 'Goals accomplished!', leanTags: [2], isSilent: true }
+const unsolvedGoalsOn = (line: number) => ({ range: lspRange(line, 0, line, 3), fullRange: lspRange(line, 0, line, 9), severity: 1, message: 'unsolved goals', leanTags: [1] })
+const iconsShown = (frame: Frame) =>
+  frame.locator('.lean-icon').evaluateAll((icons) => icons.map((icon) => (icon as HTMLElement).dataset['icon']).join(' '))
+
+test("Lean's icons show in the gutter: goals accomplished, warnings, and errors with a line through the lines they span", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  api.reportLeanMessages(uri, [goalsAccomplished])
+  await waitFor('the checkmark', () => iconsShown(frame), (icons) => icons === 'goals-accomplished')
+  api.reportLeanMessages(uri, [goalsAccomplished, { range: lspRange(0, 0, 2, 4), severity: 1, message: 'error' }])
+  await waitFor('the error', () => iconsShown(frame), (icons) => icons === 'error-init goals-accomplished-i-passthrough error-l')
+  // The checkmark moves with its line while the text is edited.
+  const edit = new vscode.WorkspaceEdit()
+  edit.insert(uri, new vscode.Position(1, 0), '-- Added\n')
+  assert.ok(await vscode.workspace.applyEdit(edit))
+  api.reportLeanMessages(uri, [{ ...goalsAccomplished, range: lspRange(2, 0, 3, 0) }])
+  await waitFor('the checkmark on its new line', () => frame.locator('.lean-icons .cm-gutterElement').evaluateAll((cells) =>
+    cells.findIndex((cell) => cell.querySelector('[data-icon="goals-accomplished"]'))), (i) => i >= 0)
+  api.reportLeanMessages(uri, [])
+  await waitFor('no icons', () => frame.locator('.lean-icon').count(), (n) => n === 0)
+})
+
+test('unsolved goals are marked at the end of the line where their error ends, once typing has stopped', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  api.reportLeanMessages(uri, [unsolvedGoalsOn(1)])
+  await waitFor('the mark', () => frame.locator('.cm-line.lean-unsolved-goals').count(), (n) => n === 1)
+  assert.equal(await frame.locator('.cm-line').nth(1).evaluate((line) => line.classList.contains('lean-unsolved-goals')), true)
+  api.reportLeanMessages(uri, [])
+  await waitFor('no mark', () => frame.locator('.lean-unsolved-goals').count(), (n) => n === 0)
+})
+
+test('maths being typed keeps the keyboard when the unsolved-goals mark on its line comes and goes', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  await frame.locator('.maths').nth(1).click()
+  await frame.locator('math-field').waitFor()
+  await pause(100)
+  await press('End')
+  await type('+y')
+  await documentIs(START.replace('x = 1', 'x = 1 + y'))
+  api.reportLeanMessages(uri, [unsolvedGoalsOn(1)])
+  await waitFor('the mark', () => frame.locator('.lean-unsolved-goals').count(), (n) => n === 1)
+  await type('+2')
+  await documentIs(START.replace('x = 1', 'x = 1 + y + 2'))
+  api.reportLeanMessages(uri, [])
+  await waitFor('no mark', () => frame.locator('.lean-unsolved-goals').count(), (n) => n === 0)
+  await type('+3')
+  await documentIs(START.replace('x = 1', 'x = 1 + y + 2 + 3'))
+  await press('Enter')
+  await waitFor('the field to close', () => frame.locator('math-field').count(), (n) => n === 0)
+})
+
 test("long lines are left to Lean's linter", async () => {
   await setDocument(`${START}-- ${'x'.repeat(120)}\n`)
   const frame = await editor()

@@ -4,10 +4,10 @@ import { EditorState, type ChangeSet, type StateEffect } from '@codemirror/state
 import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
 import { highlighting, longLines } from './highlighting.ts'
-import type { Diagnostic, EditorHost, Page, PageFile, Progress } from './host.ts'
+import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
-import { leanFeedback, setDiagnostics, setProgress } from './leanFeedback.ts'
+import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, setUnsolvedGoals } from './leanFeedback.ts'
 import { leanHover } from './leanHover.ts'
 import { normalise } from './lineEndings.ts'
 import {
@@ -93,6 +93,14 @@ export function startPage(host: EditorHost) {
 
     setProgress: (file, base, progress: Progress[]) =>
       fromLean(file, base, (changes) => setProgress.of(progress.map((p) => mapRange(p, changes)))),
+
+    setGutter: (file, base, marks: GutterMark[]) =>
+      fromLean(file, base, (changes) => setGutter.of(marks.map((m) => mapRange(m, changes)))),
+
+    setUnsolvedGoals: (file, base, lines: number[]) =>
+      fromLean(file, base, (changes) => setUnsolvedGoals.of(lines.map((pos) => changes.mapPos(pos, 1)))),
+
+    setGutterLook,
 
     select(file, from, to) {
       if (file !== shown) return

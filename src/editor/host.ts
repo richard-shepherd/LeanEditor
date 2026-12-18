@@ -27,6 +27,25 @@ export interface Progress {
   isFatal: boolean
 }
 
+export type MarkKind = 'error' | 'warning' | 'goalsAccomplished'
+
+/** An icon in the gutter for one of Lean's messages, on the lines from the one with `from` to the one with `to`. */
+export interface GutterMark {
+  kind: MarkKind
+  from: number
+  to: number
+}
+
+/** How Lean's gutter icons and its unsolved-goals mark look, from the Lean extension's settings. */
+export interface GutterLook {
+  /** The URL of the folder holding the Lean extension's icons. No icons are drawn without it. */
+  icons?: string
+  /** Which goals-accomplished icon, as in the icons' names: `checkmark`, `circled-checkmark`, `octopus` or `tada`. */
+  checkmark: string
+  /** The unsolved-goals mark's colour (any CSS colour), in light and dark themes. */
+  unsolvedGoals: { light: string; dark: string }
+}
+
 /** What the page offers its host. */
 export interface Page {
   /** Shows `file`. Each file keeps its own edits and undo history while another one is shown. */
@@ -44,6 +63,12 @@ export interface Page {
   setDiagnostics(file: PageFile, base: string, diagnostics: Diagnostic[]): void
   /** The parts of the file Lean is still checking (none once it's done), with positions in `base`. */
   setProgress(file: PageFile, base: string, progress: Progress[]): void
+  /** Lean's icons in the gutter (errors, warnings, goals accomplished), replacing any earlier ones, with positions in `base`. */
+  setGutter(file: PageFile, base: string, marks: GutterMark[]): void
+  /** The lines (any position in them, in `base`) that end an unsolved-goals error, marked at their end. */
+  setUnsolvedGoals(file: PageFile, base: string, lines: number[]): void
+  /** How Lean's gutter icons and unsolved-goals marks look, in every file. */
+  setGutterLook(look: GutterLook): void
   /** Moves the cursor to `from`, selecting up to `to`, and gives the page the focus. Positions are in `textOf`. */
   select(file: PageFile, from: number, to: number): void
 }

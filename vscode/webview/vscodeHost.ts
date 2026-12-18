@@ -5,6 +5,9 @@ import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
 import { DocumentSync } from './documentSync.ts'
 
+/** Lean's feedback, which is for a version of the document. */
+type Feedback = ToPage & { type: 'diagnostics' | 'progress' | 'gutter' | 'unsolvedGoals' }
+
 /** Given to webview pages by VS Code. Can only be called once. */
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
 
@@ -62,20 +65,20 @@ export function vscodeHost(): EditorHost {
    * Lean's latest feedback of each kind that hasn't been passed on yet. It can be for a version the
    * page hasn't heard of yet, as when it comes just before the `applied` for the page's own edit.
    */
-  const feedback: { diagnostics?: ToPage & { type: 'diagnostics' }; progress?: ToPage & { type: 'progress' } } = {}
+  const feedback: { [K in Feedback['type']]?: Feedback & { type: K } } = {}
 
   function passOnFeedback() {
     if (!opened) return
     const { file, sync } = opened
-    const { diagnostics, progress } = feedback
-    for (const message of [diagnostics, progress]) {
-      if (!message) continue
+    for (const message of Object.values(feedback)) {
       const base = sync.textAt(message.version)
       // Feedback on an older version is out of date, and newer feedback will follow.
       if (base !== undefined || message.version < sync.version) delete feedback[message.type]
       if (base === undefined) continue
       if (message.type === 'diagnostics') page.setDiagnostics(file, base, message.diagnostics)
-      else page.setProgress(file, base, message.progress)
+      else if (message.type === 'progress') page.setProgress(file, base, message.progress)
+      else if (message.type === 'gutter') page.setGutter(file, base, message.marks)
+      else page.setUnsolvedGoals(file, base, message.lines)
     }
   }
 
@@ -103,6 +106,9 @@ export function vscodeHost(): EditorHost {
     else if (message.type === 'rejected') opened?.sync.rejected()
     else if (message.type === 'diagnostics') feedback.diagnostics = message
     else if (message.type === 'progress') feedback.progress = message
+    else if (message.type === 'gutter') feedback.gutter = message
+    else if (message.type === 'unsolvedGoals') feedback.unsolvedGoals = message
+    else if (message.type === 'gutterLook') page.setGutterLook(message.look)
     else if (message.type === 'hover') {
       const pending = hovers.get(message.id)
       hovers.delete(message.id)

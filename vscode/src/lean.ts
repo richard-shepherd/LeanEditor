@@ -1,8 +1,9 @@
 /**
  * What we use of the Lean extension (`leanprover.lean4`) that isn't in VS Code's own API: its clients
- * (one Lean server per project), for the infoview, and their progress reports, the orange bar in its
- * gutter. These are the extension's internals, not a documented API, so check them when it updates
- * (written for v0.0.246). Lean's errors don't need it: they're VS Code's diagnostics.
+ * (one Lean server per project), for the infoview, their progress reports, the orange bar in its
+ * gutter, Lean's messages with its tags, for its gutter icons, and those icons. These are the
+ * extension's internals, not a documented API, so check them when it updates (written for v0.0.246).
+ * Lean's errors don't need it: they're VS Code's diagnostics.
  */
 import * as vscode from 'vscode'
 
@@ -11,6 +12,28 @@ export interface LeanFileProgress {
   range: { start: { line: number; character: number }; end: { line: number; character: number } }
   /** 1 while it's being checked, 2 if Lean stopped there. Left out by older versions of Lean. */
   kind?: number
+}
+
+type LspRange = { start: { line: number; character: number }; end: { line: number; character: number } }
+
+/** One of Lean's messages, as Lean sends it: an LSP diagnostic with Lean's additions. */
+export interface LeanDiagnostic {
+  range: LspRange
+  /** All of what an error is about, where `range` may only be its start. */
+  fullRange?: LspRange
+  /** LSP's: 1 error, 2 warning, 3 information, 4 hint. */
+  severity?: number
+  message: string
+  /** What the message is: 1 unsolved goals, 2 goals accomplished. */
+  leanTags?: number[]
+  /** Left out of VS Code's diagnostics, as "Goals accomplished!" is. */
+  isSilent?: boolean
+}
+
+/** All of Lean's messages about a file (a URI as a string), silent ones too. */
+export interface LeanDiagnosticsParams {
+  uri: string
+  diagnostics: LeanDiagnostic[]
 }
 
 /** A file or folder as the Lean extension gives it (its `ExtUri`): `fsPath` for files, `path` for untitled ones. */
@@ -55,6 +78,8 @@ export interface LeanClients {
   clientStopped: vscode.Event<[LeanClient, boolean, { message: string; reason: string } | undefined]>
   /** The file (a URI as a string) and what's still being checked in it. */
   progressChanged: vscode.Event<[string, LeanFileProgress[]]>
+  /** All of Lean's messages about a file, each time they change, as they are after the change. */
+  diagnosticsChanged: vscode.Event<LeanDiagnosticsParams>
 }
 
 /** The Lean extension's exports, as far as we use them. */
@@ -85,7 +110,7 @@ export function leanClients(log: vscode.OutputChannel): Promise<LeanClients | un
     }
     try {
       const provider = (await (await extension.activate()).allFeatures()).clientProvider
-      for (const name of ['getClients', 'clientAdded', 'clientStopped', 'progressChanged'] as const) {
+      for (const name of ['getClients', 'clientAdded', 'clientStopped', 'progressChanged', 'diagnosticsChanged'] as const) {
         if (typeof provider[name] !== 'function') throw new Error(`it has no ${name}`)
       }
       started = provider
@@ -138,4 +163,24 @@ export async function watchLeanProgress(
 ): Promise<vscode.Disposable | undefined> {
   const provider = await leanClients(log)
   return provider?.progressChanged(([uri, progress]) => listener(vscode.Uri.parse(uri), progress))
+}
+
+/**
+ * Calls `listener` with all of Lean's messages about a file each time they change, silent ones too,
+ * once the Lean extension has started. VS Code's diagnostics leave out silent ones, such as "Goals
+ * accomplished!", and Lean's tags. The messages are the same objects the Lean extension keeps, so
+ * they must not be changed.
+ */
+export async function watchLeanDiagnostics(
+  log: vscode.OutputChannel,
+  listener: (file: vscode.Uri, diagnostics: readonly LeanDiagnostic[]) => void,
+): Promise<vscode.Disposable | undefined> {
+  const provider = await leanClients(log)
+  return provider?.diagnosticsChanged(({ uri, diagnostics }) => listener(vscode.Uri.parse(uri), diagnostics))
+}
+
+/** The folder of the Lean extension's gutter icons, if it's there. */
+export function leanIconsFolder(): vscode.Uri | undefined {
+  const extension = leanExtension()
+  return extension && vscode.Uri.joinPath(extension.extensionUri, 'media', 'diagnostic-gutter-icons')
 }

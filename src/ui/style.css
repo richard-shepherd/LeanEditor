@@ -249,7 +249,59 @@ button[aria-pressed='true'] {
   background: light-dark(#e51400, #f14c4c);
 }
 
-/* Later, part of this space can hold Lean's status marks, such as the proof checkmark. */
+/*
+ * Lean's icons: errors, warnings and goals accomplished. The images are the Lean extension's, given
+ * by `setGutterLook`. They're 16 px squares, centred, as lines are taller here than in VS Code, so the
+ * line of an error spanning several lines is carried on to the top and bottom of the line from them.
+ */
+#editor .cm-gutter.lean-icons {
+  width: 16px;
+  margin-left: 2px;
+}
+
+#editor .lean-icons .cm-gutterElement {
+  padding: 0;
+  align-items: stretch;
+}
+
+#editor .lean-icon {
+  --error-line: light-dark(#e51400, #f14c4c);
+  position: relative;
+  width: 16px;
+  background: var(--icon-light) center / 16px 16px no-repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  #editor .lean-icon {
+    background-image: var(--icon-dark);
+  }
+}
+
+#editor .lean-icon.line-above::before,
+#editor .lean-icon.line-below::after {
+  content: '';
+  position: absolute;
+  left: 7.5px;
+  width: 1px;
+  height: calc(50% - 8px);
+  background: var(--error-line);
+}
+
+#editor .lean-icon.line-above::before {
+  top: 0;
+}
+
+#editor .lean-icon.line-below::after {
+  bottom: 0;
+}
+
+/* Where an unsolved-goals error ends, as in VS Code. */
+#editor .lean-unsolved-goals::after {
+  content: '\1F6E0';
+  margin-left: 1ch;
+  color: light-dark(var(--unsolved-goals-light), var(--unsolved-goals-dark));
+}
+
 #editor .cm-line {
   --line-start: 1.75rem;
   padding-left: var(--line-start);
