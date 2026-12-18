@@ -159,7 +159,19 @@ Each one ends with something the user can try.
   - It follows our cursor. Its actions, such as "Try this", edit our document.
   - Version: the infoview package has to suit the Lean extension and Lean versions in use. lean4web is
     the example to follow.
+  - **Starting Lean for our file (agreed in session 15).** The Lean extension only starts its Lean
+    features (client provider, infoview, everything) once a Lean file is visible in a *text* editor, and
+    only starts a client for files in text editors at that point, or opened later. So when VS Code
+    starts with only a LeanMN tab, Lean never runs for it (found by the user; until E3 his workaround
+    is Reopen as Text and back). No internal API helps, as none of it exists until then. In E3:
+    - Automatic: when our editor opens and Lean isn't running for its file, briefly show the file in a
+      text editor (not taking the focus) in the group where the infoview is about to open, and close it
+      once Lean has started for the file. The infoview then takes its place, so the flicker is hidden.
+    - The infoview sees when Lean isn't running for the file (no client whose folder holds it), says so,
+      and has a **Start Lean** button doing the same by hand, in case the automatic way fails.
+    - Running Lean's server ourselves was ruled out: a big job, and it would clash with the extension.
   - *To try:* work on proofs with goals following the cursor, hovering over terms in the goals.
+    **Ask the user to confirm that Lean starts by itself** when VS Code opens with only a LeanMN tab.
 - **E4 — Settings, polish, packaging.**
   - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
     theme's), maths in comments, and the live preview.
