@@ -55,7 +55,7 @@ its rendered form, with a reason for any left as text. Set the `PORT` environmen
 ## The VS Code extension
 ```
 npm run build:vscode                  # builds it into vscode/dist
-code --extensionDevelopmentPath="D:\code\LeanEditor\vscode" "D:\code\Lean\Scratchpad"
+code --extensionDevelopmentPath="$PWD\vscode" "D:\code\Lean\Scratchpad"   # in PowerShell, from this folder
 npm run test:vscode                   # builds it, and runs its tests in a real VS Code
 ```
 

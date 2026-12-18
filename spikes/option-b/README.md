@@ -23,7 +23,7 @@ selection. The user chose Option B as the host. Details: `_notes/discussion-note
 ## Running it
 
 ```
-code --extensionDevelopmentPath="D:\code\LeanEditor\spikes\option-b" "D:\code\Lean\Scratchpad"
+code --extensionDevelopmentPath="$PWD\spikes\option-b" "D:\code\Lean\Scratchpad"   # in PowerShell, from the repo folder
 ```
 
 A second VS Code window opens, titled "[Extension Development Host]". In it:
