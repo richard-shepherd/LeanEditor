@@ -177,7 +177,7 @@ Built in the playground: M0 to M2, M3 steps 1 to 3 and most of step 5 (plain Lea
 
 **Next steps when resuming:**
 1. Check for unpushed commits (`git status -sb`), and remind the user if there are any.
-2. **Write the extension plan** (`_notes/extension-plan.md`) if it isn't written yet, or continue from it. Give the user a summary of each step and get his OK before building it. The rough outline so far: our editor (CodeMirror + MathLive) in the custom editor in place of the spike's textarea; Lean's errors shown in place; the infoview in our own panel; then what the playground's server did (saving, outside changes), settings, and tests.
+2. **The extension plan** (`_notes/extension-plan.md`) is drafted, waiting for the user's OK: steps E0 (setup and the host interface), E1 (our editor in VS Code), E2 (Lean's errors in place), E3 (the infoview), E4 (settings, polish, packaging). Get his OK for each step before building it.
 3. Feedback from the book still matters, and the playground stays usable while the extension is built.
 4. Playground candidates, if there's a choice to make (these would carry over to the extension):
    - M3 step 4, multi-line input (Shift+Enter to split a line).
@@ -415,3 +415,4 @@ Resolved (kept for history):
 - 2026-12-18: **Claude in VS Code, tested with the spike** (Claude panel in the Extension Development Host window, file open only in the spike editor). The open file: yes (sent at the start of the conversation; updating on switching files is untested). The selection: **no**, though it works from a normal text editor, as expected, since a webview's selection is invisible to VS Code. Lean's errors: yes, from VS Code's diagnostics, including unsaved edits. Claude's edits to the file: yes, the spike editor showed them at once. The user rarely uses the selection with Claude (he refers to proofs by their comments, e.g. "the 2.2.1 proof"), so that gap is noted but low priority. Possible fixes: a companion text editor whose selection follows ours, or a command that sends the selection to Claude.
 - 2026-12-18: The user asked whether the existing tests would still run with a custom editor. Yes, if the page gets one small interface to its host, with the playground kept as a test harness; a few new tests would run in a real VS Code.
 - 2026-12-18: **The user chose Option B**, and asked for the docs and notes to be brought up to date before the extension plan is written. Done.
+- 2026-12-18: Drafted `extension-plan.md` (steps E0 to E4) for the user's OK. Checked: the Lean extension turns on `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files.
