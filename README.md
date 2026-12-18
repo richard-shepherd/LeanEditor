@@ -9,7 +9,7 @@ another editor, such as VS Code.
 
 Next, it becomes a VS Code extension: another way to open a `.lean` file, with Lean's errors and goals
 shown alongside the maths. An experiment showed this works (`spikes/option-b/`). The plan is in
-`_notes/extension-plan.md`. So far (step E3), the file can be edited in the extension, with Lean checking it as it's typed, its errors shown in place, Lean's infoview following the cursor, and Lean's hover info: see "The VS Code extension" below. Next are Lean's ✓✓ marks and gutter icons, then settings, polish and packaging (E4).
+`_notes/extension-plan.md`. So far (step E3), the file can be edited in the extension, with Lean checking it as it's typed, its errors shown in place, Lean's infoview following the cursor, Lean's hover info, and its ✓✓ marks and icons in the gutter: see "The VS Code extension" below. Next are settings, polish and packaging (E4).
 
 - Click some maths to edit it. The Lean it gives is shown underneath as you type.
 - Type maths as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -72,7 +72,10 @@ panel, under "LeanMN".
 Resting the mouse on a tactic, lemma or name shows Lean's info about it, as in VS Code: its signature and documentation.
 On drawn maths, it shows the maths' Lean source instead. Lean's errors, warnings and infos are wavy underlines, as in VS Code: rest the mouse on one to read it. A message about part of
 some maths underlines all of it. While a maths field is open, its line's underlines wait until it's closed. An orange bar left of
-the line numbers marks the lines Lean is still checking (red where it stopped).
+the line numbers marks the lines Lean is still checking (red where it stopped). Beside it are Lean's icons, as in VS Code:
+✓✓ where a proof is finished, error and warning icons (with a line through the lines an error spans), and 🛠 at the end of
+the line where unsolved goals are. They follow the Lean extension's settings (`lean4.goalsAccomplishedDecorationKind`,
+`lean4.showDiagnosticGutterDecorations`, `lean4.showUnsolvedGoalsDecoration`), and the icons are the Lean extension's own.
 
 The **LeanMN Infoview** opens beside the editor, the first time a LeanMN tab is active (unless the Lean extension's
 `lean4.infoview.autoOpen` setting is off). It's Lean's own infoview, the Lean extension's copy, following the cursor in

@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and Lean's hover info after them. Next is Lean's ✓✓ marks and gutter icons (agreed, not started), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17). Next is E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the maths drawn
@@ -228,15 +228,33 @@ Each one ends with something the user can try.
   is open elsewhere (positions are moved past the field's maths). Not done: Lean's info for one symbol
   inside drawn maths. Tests: unit tests for the HTML, a made-up hover in `test:vscode` (also with a
   field open), and `subst` with real Lean in `test:lean`.
-- **Next, before E4: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please
-  implement the checkmarks"; not started). The Lean extension draws them only in text editors: ✓✓ where
-  goals are accomplished, error and warning icons in the gutter (with a line through the lines a
-  message spans), and 🛠 after an "unsolved goals" error, following its settings
-  (`lean4.goalsAccomplishedDecorationKind`, `lean4.showDiagnosticGutterDecorations`,
-  `lean4.showUnsolvedGoalsDecoration` and its colours). They come from Lean's tagged messages
-  (`leanTags`), which VS Code's diagnostics leave out, so they're read from the Lean extension's client
-  (`diagnosticsChanged`). What Claude found, and the plan: `discussion-notes.md`, open questions,
-  "Lean's ✓ marks and gutter icons".
+- **After E3: Lean's ✓✓ marks and gutter icons** (session 16, the user's question, agreed: "Please
+  implement the checkmarks"; built in session 17). The Lean extension draws them only in text editors:
+  ✓✓ where goals are accomplished, error and warning icons in the gutter (with a line through the lines
+  an error spans), and 🛠 after an "unsolved goals" error. **As built:**
+  - **Data:** Lean's messages with its tags come from the Lean extension's client provider
+    (`diagnosticsChanged`, in `vscode/src/lean.ts`), as VS Code's diagnostics leave out silent ones such
+    as "Goals accomplished!" (checked with real Lean: `isSilent: true`, `leanTags: [2]`, and
+    `getDiagnostics` empty). Each event has all of a file's messages, even when Lean appends.
+  - **Which lines:** `vscode/src/marks.ts` follows the Lean extension's `LeanTaskGutter`: errors span
+    their `fullRange` (ending on the line before if it ends at a line's start), warnings and ✓✓ only their
+    first line (✓✓ is on the declaration's first line), 🛠 at the end of an unsolved-goals error's last
+    line. **Which icon** each line shows, errors before warnings before ✓✓, with the error's line through
+    the others: `src/editor/gutterIcons.ts`, a port of its code.
+  - **Settings** (the Lean extension's): `lean4.showDiagnosticGutterDecorations` (also off when Error
+    Lens shows gutter icons), `lean4.goalsAccomplishedDecorationKind` (Double Checkmark, Circled
+    Checkmark, Octopus, Tada, Off), `lean4.showUnsolvedGoalsDecoration`, its light and dark colours (a
+    CSS colour, or a theme colour id as a `--vscode-…` variable), and `lean4.decorationEditDelay`: the
+    🛠 waits until that long (750 ms) after the last edit, done in the extension. Changes apply at once.
+  - **Look:** the icons are the Lean extension's own SVGs, loaded from its install folder (added to the
+    page's `localResourceRoots`), like the infoview, through a style sheet the page writes
+    (`setGutterLook`). They're 16 px in a gutter of their own between the progress bar and the line
+    numbers. Lines are taller than VS Code's, so an error's line is carried on to the top and bottom of
+    the line in CSS. The 🛠 is a line class with `::after`, which doesn't redraw the line's content, so
+    it can change while a maths field is open on the line. Without the Lean extension, no images.
+  - **Tests:** unit tests for both modules, 3 in `test:vscode` with made-up messages (icons, 🛠, and a
+    maths field keeping the keyboard while the 🛠 comes and goes), 1 in `test:lean` (the real ✓✓ with
+    its image loading, then 🛠 and an error icon for an unfinished proof).
 - **E4 — Settings, polish, packaging.**
   - The temporary controls for how the maths looks become VS Code settings, and so do colours (or the
     theme's), maths in comments, and the live preview.
@@ -249,7 +267,7 @@ browser test, lining up comments) can fit between any of these steps, as it's in
 
 ## 6. Risks and open questions
 - **The Lean extension's internals** (`allFeatures`, `clientProvider`) may change in an update. Kept in
-  one module (`vscode/src/lean.ts`: the client provider and its clients, for progress and the infoview),
+  one module (`vscode/src/lean.ts`: the client provider and its clients, for progress, tagged messages, the gutter icons' folder and the infoview),
   with a message in the LeanMN output channel if they're missing. Checked against Lean extension v0.0.246.
   The infoview's files are also taken from its install folder (`dist/lean4-infoview/`). `npm run test:lean`
   checks all of this against the installed Lean extension, so run it after the Lean extension updates.
