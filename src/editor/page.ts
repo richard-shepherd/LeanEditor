@@ -8,6 +8,7 @@ import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Sele
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, setUnsolvedGoals } from './leanFeedback.ts'
+import { find, openFind, openReplace } from './find.ts'
 import { goToDefinition } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
 import { normalise } from './lineEndings.ts'
@@ -17,7 +18,7 @@ import {
   incomingChange,
   keepFieldIfReplaced,
   math,
-  runCommand,
+  runMathCommand,
   selectInText,
   selectionInText,
   textWithField,
@@ -56,6 +57,7 @@ export function startPage(host: EditorHost) {
         drawSelection(),
         scrollPastEnd(),
         math,
+        find,
         hostBindsKeys.of(host.bindsKeys === true),
         textEditing,
         highlighting,
@@ -124,7 +126,10 @@ export function startPage(host: EditorHost) {
     focus: () => view.focus(),
 
     run(command) {
-      if (shown) runCommand(view, command)
+      if (!shown) return
+      if (command === 'find') openFind(view)
+      else if (command === 'replace') openReplace(view)
+      else runMathCommand(view, command)
     },
   }
 

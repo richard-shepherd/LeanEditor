@@ -50,9 +50,10 @@ export interface GutterLook {
 
 /**
  * The page's own commands, which a host that binds their keys runs with `Page.run`:
- * `editAsMath` (Ctrl+M) opens a math field, and `editAsLean` (Ctrl+L) switches math to plain Lean.
+ * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
+ * and `find` (Ctrl+F) and `replace` (Ctrl+H) open Find and Replace.
  */
-export type PageCommand = 'editAsMath' | 'editAsLean'
+export type PageCommand = 'editAsMath' | 'editAsLean' | 'find' | 'replace'
 
 /** What the page offers its host. */
 export interface Page {

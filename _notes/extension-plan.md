@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (removed in session 21; its findings are in the notes) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions", "Host". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, built in sessions 22 and 23; the cursor's position in the status bar and Go to Line, session 24; then Find and Replace, autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, built in sessions 22 and 23; the cursor's position in the status bar and Go to Line, session 24; Find and Replace, session 26; then autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn
@@ -299,10 +299,16 @@ Each one ends with something the user can try.
      typing and moves back on Esc: possible later, needs a select that doesn't take the focus). Found: a key
      binding with `activeCustomEditorId == leanMN.editor` gets keys the page doesn't handle, so Ctrl+G needed
      nothing in the page.
-  2. **Find and Replace: Ctrl+F, Ctrl+H.** None at present. `@codemirror/search`. Should search the Lean
-     inside drawn math too (matches in math: open it, or select the whole math), and be styled like the rest.
-     Works in the test page as well as VS Code. **Note:** `searchKeymap` binds Mod-g to Find Next, which would
-     take Ctrl+G from Go to Line: leave that key out (VS Code uses F3 / Shift+F3, and Enter in the box).
+  2. **Find and Replace: Ctrl+F, Ctrl+H.** *Built (session 26).* `src/editor/find.ts`: `@codemirror/search` for
+     the query, its highlighting of matches in the text and its Replace All, with our own box (`createPanel`, put at
+     the top right by CSS on `.cm-panels-top`, in VS Code's theme colours) and our own Find Next / Previous / Replace,
+     as a match in drawn math selects the whole math (agreed: not opening it as a field), and stepping goes past all
+     of its matches at once (`findMatches.ts`, unit-tested). Searches that aren't regular expressions are literal, as
+     in VS Code. Ctrl+F and Ctrl+H are VS Code bindings (`leanMN.find`, `leanMN.replace`; Cmd+Alt+F on a Mac); the
+     page's own keymap (`searchKeymap` isn't used, so Ctrl+G stays Go to Line) has them for the test page, plus F3,
+     Escape, Alt+C/W/R and Ctrl+Alt+Enter. Found: a mark wraps drawn math only if its plugin is below the math's
+     decorations (`Prec.lowest`) and inclusive. Typing in Find looks from where the selection was before the typing;
+     after a Replace that's where the Replace left off. A read-only file gets Find only.
   3. **Autocompletion** of lemma and tactic names: Ctrl+Space and as you type, in the text (maybe in math
      fields later). `@codemirror/autocomplete`, fed by `vscode.executeCompletionItemProvider`. Probably the
      biggest gap for someone learning Mathlib's names. Medium.

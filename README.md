@@ -5,8 +5,8 @@ on paper, and typed in the way Wolfram Alpha accepts it, while the file stays or
 
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
 it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, and its hover info and its ✓✓ marks and icons
-in the gutter work as in VS Code, as does Go to Definition. The plan is in `_notes/extension-plan.md`. Next are more editor features from VS Code
-(Find and Replace, autocompletion, quick fixes), then settings, polish and packaging (E4).
+in the gutter work as in VS Code, as do Go to Definition and Find and Replace. The plan is in `_notes/extension-plan.md`. Next are more editor features from VS Code
+(autocompletion, quick fixes), then settings, polish and packaging (E4).
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -29,6 +29,11 @@ in the gutter work as in VS Code, as does Go to Definition. The plan is in `_not
   forward, as in VS Code, including between those tabs.
 - The status bar shows the cursor's line and column in the Lean file, as for a text editor (in a math field, the columns its Lean
   covers). Ctrl+G, or clicking it, goes to a line, or a line and column such as `5:12`.
+- Ctrl+F finds, and Ctrl+H replaces, in a box at the top right as in VS Code. It looks in the Lean, including the Lean of drawn
+  math: a match there selects and highlights the whole of the math, and stepping goes past it at once. Enter and Shift+Enter (or
+  F3 and Shift+F3) go to the next and previous match; Alt+C, Alt+W and Alt+R match case, whole words, or a regular expression
+  (with `$1` in the replacement); Ctrl+Alt+Enter replaces all; Esc closes it. Ctrl+F and Ctrl+H are VS Code key bindings
+  (**LeanMN: Find** and **Replace**).
 - Faint vertical lines show the indentation, as in VS Code.
 - You can scroll past the end of the file, to type at a comfortable height.
 

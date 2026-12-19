@@ -165,6 +165,28 @@ test('VS Code key chords whose second key is one of ours, such as Ctrl+K Ctrl+M,
   await documentIs(START)
 })
 
+test("Ctrl+F and Ctrl+H open the page's Find and Replace, which finds the Lean in drawn math too", async () => {
+  await setDocument(START)
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  await press('Control+F')
+  await frame.locator('.find-widget').waitFor()
+  await type('x = 2')
+  await waitFor('the match in the math', () => frame.locator('.find-count').textContent(), (text) => text === '1 of 1')
+  assert.equal(await frame.locator('.find-math-match-current').count(), 1)
+  await press('Escape')
+  await frame.locator('.find-widget').waitFor({ state: 'detached' })
+  await press('Control+H')
+  await frame.locator('.find-replace-row').waitFor()
+  assert.equal(await frame.locator('.find-input').first().inputValue(), 'x = 2')
+  await type('x = 3')
+  await press('Enter')
+  await documentIs(START.replace('h : x = 2', 'h : x = 3'))
+  await press('Escape')
+  await frame.locator('.find-widget').waitFor({ state: 'detached' })
+  await setDocument(START)
+})
+
 test('Ctrl+S saves', async () => {
   const frame = await editor()
   await frame.locator('.cm-line').first().click()

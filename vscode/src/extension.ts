@@ -107,6 +107,8 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.goToLine', (input?: string) => provider.goToLine(input)),
     vscode.commands.registerCommand('leanMN.editAsMath', () => provider.runInPage('editAsMath')),
     vscode.commands.registerCommand('leanMN.editAsLean', () => provider.runInPage('editAsLean')),
+    vscode.commands.registerCommand('leanMN.find', () => provider.runInPage('find')),
+    vscode.commands.registerCommand('leanMN.replace', () => provider.runInPage('replace')),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),

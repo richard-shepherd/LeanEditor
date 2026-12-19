@@ -53,6 +53,16 @@
         "command": "leanMN.editAsLean",
         "title": "Edit as Lean",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.find",
+        "title": "Find",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.replace",
+        "title": "Replace",
+        "category": "LeanMN"
       }
     ],
     "keybindings": [
@@ -78,6 +88,18 @@
         "command": "leanMN.editAsLean",
         "key": "ctrl+l",
         "mac": "cmd+l",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.find",
+        "key": "ctrl+f",
+        "mac": "cmd+f",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.replace",
+        "key": "ctrl+h",
+        "mac": "cmd+alt+f",
         "when": "activeCustomEditorId == leanMN.editor"
       }
     ],
@@ -113,6 +135,14 @@
         },
         {
           "command": "leanMN.editAsLean",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.find",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.replace",
           "when": "activeCustomEditorId == leanMN.editor"
         },
         {

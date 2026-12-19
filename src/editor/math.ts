@@ -3,7 +3,7 @@
  *
  * Typing where math belongs opens a new field, so plain Lean is only used for math when the
  * user asks for it. Ctrl+M opens a field anywhere else. A host can bind Ctrl+M and Ctrl+L itself
- * (`hostBindsKeys`), and run their commands with `runCommand`.
+ * (`hostBindsKeys`), and run their commands with `runMathCommand`.
  *
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Until then it's only in the saved file, which gets `textWithField`.
@@ -54,7 +54,7 @@ import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
 import { endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
-import type { PageCommand, Selection } from './host.ts'
+import type { Selection } from './host.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
@@ -567,8 +567,11 @@ export function selectInText(view: EditorView, pos: number, to = pos, isCentred 
   view.focus()
 }
 
+/** Closes the open field, if there is one, keeping its changes, which puts its math's Lean in the text. */
+export const closeField = (view: EditorView) => void keepChanges(view)
+
 /** Whether the text from `from` to `to` is all in view, in the window. */
-function isInView(view: EditorView, from: number, to: number) {
+export function isInView(view: EditorView, from: number, to: number) {
   const [start, end] = [view.coordsAtPos(from, 1), view.coordsAtPos(to, -1)]
   const window = view.scrollDOM.getBoundingClientRect()
   return start !== null && end !== null && start.top >= window.top && end.bottom <= window.bottom
@@ -624,21 +627,26 @@ function namesInField(view: EditorView): Names {
   return namesForPiece(view.state.doc.toString(), piece, endOfExpression(pieces, piece))
 }
 
-const isLeanKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'l'
-const isMathKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'm'
+const isModKey = (letter: string) => (event: KeyboardEvent) =>
+  hasMod(event) && !event.shiftKey && event.key.toLowerCase() === letter
+const isLeanKey = isModKey('l')
+const isMathKey = isModKey('m')
+const isFindKey = isModKey('f')
+const isReplaceKey = isModKey('h')
 
-/** The keys of the page's own commands (`PageCommand`): Ctrl+M and Ctrl+L (Cmd on a Mac). */
-export const isCommandKey = (event: KeyboardEvent) => isMathKey(event) || isLeanKey(event)
+/** The keys of the page's own commands (`PageCommand`): Ctrl+M, Ctrl+L, Ctrl+F and Ctrl+H (Cmd on a Mac). */
+export const isCommandKey = (event: KeyboardEvent) =>
+  isMathKey(event) || isLeanKey(event) || isFindKey(event) || isReplaceKey(event)
 
 /**
- * The host binds the keys of the page's commands itself, and runs them with `runCommand`. Those keys are then
+ * The host binds the keys of the page's commands itself, and runs them with `Page.run`. Those keys are then
  * marked as dealt with (`preventDefault`), so that neither the text nor a math field (MathLive) uses them,
  * but they're still passed on to the host.
  */
 export const hostBindsKeys = Facet.define<boolean, boolean>({ combine: (values) => values.some((v) => v) })
 
-/** Runs one of the page's own commands, as for its key. */
-export const runCommand = (view: EditorView, command: PageCommand): boolean =>
+/** Runs one of the math's own commands, as for its key. */
+export const runMathCommand = (view: EditorView, command: 'editAsMath' | 'editAsLean'): boolean =>
   command === 'editAsMath' ? editAsMath(view) : editAsLean(view)
 
 /** Deals with keys that finish with a field and carry on in the text. Returns false for any others. */

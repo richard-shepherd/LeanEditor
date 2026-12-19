@@ -523,3 +523,141 @@ test('a read-only file takes no typing or math, but does take changes made elsew
   await pause(100)
   expect(await page.locator('.cm-content').textContent()).toContain('ring')
 })
+
+const count = () => page.locator('.find-count').textContent()
+const countIs = (text: string) => vi.waitFor(async () => expect(await count()).toBe(text), 3000)
+
+test('Ctrl+F finds text as it is typed, and Enter, Shift+Enter, F3 and Shift+F3 step through it', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  await press('Control+f')
+  await page.locator('.find-widget').waitFor()
+  await type('ring')
+  await countIs('1 of 2')
+  await press('Enter')
+  await countIs('2 of 2')
+  await press('Enter')
+  await countIs('1 of 2')
+  await press('Shift+Enter')
+  await countIs('2 of 2')
+  await press('F3')
+  await countIs('1 of 2')
+  await press('Shift+F3')
+  await countIs('2 of 2')
+  expect(await page.locator('.cm-searchMatch').count()).toBe(2)
+  expect(await page.locator('.cm-searchMatch-selected').count()).toBe(1)
+  await type('x')
+  await countIs('No results')
+})
+
+test('a match in drawn math selects and highlights the whole math, and Escape leaves it selected', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  await press('Control+f')
+  await type('2 * x')
+  await countIs('1 of 1')
+  // The whole of `_ = 2 * x` is drawn, so it's highlighted as one.
+  const current = page.locator('.find-math-match-current')
+  await current.waitFor()
+  expect(await current.locator('.math').count()).toBe(1)
+  await press('Escape')
+  await page.locator('.find-widget').waitFor({ state: 'detached' })
+  expect(await page.locator('.find-math-match').count()).toBe(0)
+  // The focus is back in the text, with the math selected: typing replaces it.
+  await type('z')
+  await fileIs(START.replace('_ = 2 * x', 'z'))
+})
+
+test('math with several matches in it is one step, and the count says which match it is', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  await press('Control+f')
+  // As a whole word: in `{x y : ℝ}`, then the math `x = 2`, `x = 1`, `x = y`, and `_ = 2 * x`.
+  await press('Alt+w')
+  await type('x')
+  await countIs('1 of 5')
+  expect(await page.locator('.find-math-match').count()).toBe(4)
+  for (const expected of ['2 of 5', '3 of 5', '4 of 5', '5 of 5', '1 of 5']) {
+    await press('Enter')
+    await countIs(expected)
+  }
+  // Both `x` and `y` in `x y`, and in the math `x = y`, which is one step.
+  await press('Alt+r')
+  await page.locator('.find-input').first().fill('[xy]')
+  await countIs('1 of 7')
+  for (const expected of ['2 of 7', '3 of 7', '4 of 7', '5 of 7', '7 of 7', '1 of 7']) {
+    await press('Enter')
+    await countIs(expected)
+  }
+})
+
+test('Alt+C matches case and Alt+W whole words, shown on their buttons', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  await press('Control+f')
+  await type('mathlib')
+  await countIs('1 of 1')
+  await press('Alt+c')
+  await countIs('No results')
+  expect(await page.locator('.find-option-caseSensitive').getAttribute('aria-pressed')).toBe('true')
+  await press('Alt+c')
+  await page.locator('.find-input').first().fill('rin')
+  await countIs('1 of 2')
+  await press('Alt+w')
+  await countIs('No results')
+  await page.locator('.find-option-wholeWord').click()
+  await countIs('1 of 2')
+})
+
+test('Ctrl+H replaces one match at a time with Enter, in math too, and Replace All the rest', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  // The selected text is what's looked for.
+  await page.locator('.cm-line').nth(4).click()
+  await press('End')
+  for (let i = 0; i < 4; i++) await press('Shift+ArrowLeft')
+  await press('Control+h')
+  expect(await page.locator('.find-input').first().inputValue()).toBe('ring')
+  await page.locator('.find-input').nth(1).waitFor()
+  // The focus is in Replace, as there's something to look for.
+  await type('linarith')
+  await page.locator('.find-input').first().fill('2 * x')
+  await countIs('1 of 1')
+  await page.locator('.find-input').nth(1).fill('x * 2')
+  await page.locator('.find-input').nth(1).press('Enter')
+  await fileIs(START.replace('2 * x', 'x * 2'))
+  await countIs('No results')
+  // Typing in Find looks from where Replace left the cursor, after the math.
+  await page.locator('.find-input').first().fill('ring')
+  await page.locator('.find-input').nth(1).fill('linarith')
+  await countIs('2 of 2')
+  await page.locator('.find-replace-all').click()
+  await fileIs(START.replace('2 * x', 'x * 2').replaceAll('ring', 'linarith'))
+  // One undo step for Replace All.
+  await page.locator('.cm-content').focus()
+  await press('Control+z')
+  await fileIs(START.replace('2 * x', 'x * 2'))
+})
+
+test('a regular expression replaces with its groups', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  await press('Control+h')
+  await press('Alt+r')
+  await page.locator('.find-input').first().fill('by (\\w+)')
+  await page.locator('.find-input').nth(1).fill('by $1 -- was $1')
+  await countIs('1 of 2')
+  await press('Control+Alt+Enter')
+  await fileIs(START.replaceAll('by ring', 'by ring -- was ring'))
+})
+
+test('Find opens in a read-only file, without Replace', { timeout: 30_000 }, async () => {
+  await open(START, true)
+  await page.locator('.cm-line').first().click()
+  await press('Control+h')
+  await page.locator('.find-widget').waitFor()
+  expect(await page.locator('.find-replace-row').isVisible()).toBe(false)
+  expect(await page.locator('.find-expand').isVisible()).toBe(false)
+  await type('ring')
+  await countIs('1 of 2')
+})

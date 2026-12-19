@@ -394,3 +394,157 @@ body {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/*
+ * Find and Replace: a box at the top right, over the text, as VS Code's is, in its theme's colours. The
+ * panel holder CodeMirror gives it would otherwise take a strip across the top.
+ */
+#editor .cm-panels.cm-panels-top {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  left: auto;
+  z-index: 10;
+  border: none;
+  background: none;
+}
+
+.find-widget {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 6px 4px 2px;
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: 13px;
+  color: var(--vscode-editorWidget-foreground, inherit);
+  background: var(--vscode-editorWidget-background, light-dark(#f3f3f3, #252526));
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 0 8px 2px var(--vscode-widget-shadow, rgb(0 0 0 / 0.25));
+}
+
+.find-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.find-row[hidden] {
+  display: none;
+}
+
+.find-input-box {
+  display: flex;
+  align-items: center;
+  width: 260px;
+  padding: 0 2px;
+  color: var(--vscode-input-foreground, inherit);
+  background: var(--vscode-input-background, light-dark(#fff, #3c3c3c));
+  border: 1px solid var(--vscode-input-border, light-dark(#cecece, #3c3c3c));
+  border-radius: 2px;
+}
+
+.find-input-box:focus-within {
+  border-color: var(--vscode-focusBorder, #0078d4);
+}
+
+.find-none .find-row:first-child .find-input-box {
+  border-color: var(--vscode-inputValidation-errorBorder, #be1100);
+}
+
+.find-input {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.find-input::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--faint));
+}
+
+.find-count {
+  min-width: 68px;
+  padding: 0 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.find-none .find-count {
+  color: var(--vscode-errorForeground, light-dark(#a1260d, #f48771));
+}
+
+.find-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.find-button:hover {
+  background: var(--vscode-toolbar-hoverBackground, light-dark(rgb(184 184 184 / 0.31), rgb(90 93 94 / 0.31)));
+}
+
+.find-button[hidden] {
+  display: none;
+}
+
+.find-expand {
+  align-self: stretch;
+  height: auto;
+  min-width: 16px;
+  padding: 0;
+}
+
+.find-option {
+  min-width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+
+.find-option-wholeWord {
+  text-decoration: underline;
+}
+
+.find-option-on {
+  color: var(--vscode-inputOption-activeForeground, inherit);
+  background: var(--vscode-inputOption-activeBackground, light-dark(rgb(0 144 241 / 0.2), rgb(36 137 219 / 0.51)));
+  border-color: var(--vscode-inputOption-activeBorder, #007acc);
+}
+
+.find-replace,
+.find-replace-all {
+  font-size: 12px;
+}
+
+/* Matches: the current one stronger. In drawn math, the whole of the math is highlighted. */
+#editor .cm-searchMatch,
+#editor .find-math-match {
+  background: var(--vscode-editor-findMatchHighlightBackground, rgb(234 92 0 / 0.33));
+  border-radius: 2px;
+}
+
+#editor .cm-searchMatch-selected,
+#editor .find-math-match-current {
+  background: var(--vscode-editor-findMatchBackground, light-dark(#a8ac94, #515c6a));
+  outline: 1px solid var(--vscode-editor-findMatchBorder, transparent);
+}

@@ -13,15 +13,19 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   them: VS Code runs the command, which comes back as a `run` message. Round trip ~10–25 ms (~115 ms the first time).
   **He confirmed it works** (Ctrl+M, Ctrl+L and Ctrl+K Ctrl+M, session 26), as do session 24's status-bar position
   and Go to Line (Ctrl+G).
-- **Session 26:** Find and Replace summarised to him (Ctrl+F/Ctrl+H as VS Code bindings, VS Code-style floating box,
-  F3/Shift+F3, Alt+C/W/R, Ctrl+G left to Go to Line; a match in drawn math outlines the drawing and the current one
-  selects it, rather than opening a math field). **Awaiting his OK.**
-- **New keys** (Find's Ctrl+F and Ctrl+H, and later ones) should go the same way, as VS Code bindings.
+- **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
+  box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
+  Lean, so it finds matches in drawn math: the math is highlighted as a whole, and a match there selects the whole math,
+  stepping past it in one go. **Awaiting his feedback** (try it with `_run-vs.cmd`).
+- **Agreed way of working for the rest:** the main features (autocompletion, quick fixes) one at a time, each summarised
+  and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
+  he picks.
+- **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below,
-  **Find and Replace**: summarise it (see `extension-plan.md`, "Before E4", item 2), get his OK, and build it.
+  **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
-  2. **Find and Replace** (`@codemirror/search`), which should look at the Lean inside drawn math too.
+  2. ~~Find and Replace~~ (built, session 26).
   3. **Autocompletion** (`@codemirror/autocomplete`, fed by Lean).
   4. **Quick fixes** (Ctrl+. / code actions, which include "Try this").
   - Then, if wanted: highlighting the name under the cursor, Shift+F12 references, F2 rename, Alt+F12 peek, Lean's
@@ -55,7 +59,10 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **The cursor's position in the status bar** (Lean's line and column, or the open math's columns), and **Go to Line**
   (Ctrl+G, or clicking it).
 - **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
-- **Tests:** 401 unit tests and browser tests on a minimal test page (`npm test`), 27 in a real VS Code
+- **Find and Replace** (Ctrl+F, Ctrl+H; `src/editor/find.ts`, with its choices about matches in `findMatches.ts`): our own
+  box over `@codemirror/search`'s query, highlighting and Replace All, with our own stepping, so a match in drawn math
+  selects the whole math.
+- **Tests:** 433 unit tests and browser tests on a minimal test page (`npm test`), 28 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions
