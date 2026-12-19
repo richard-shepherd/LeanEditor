@@ -17,7 +17,7 @@ shown alongside the math. An experiment showed this works (`spikes/option-b/`). 
 - Space, Tab or → leaves an exponent or fraction. `<=`, `\le`, `\and` and so on give symbols.
 - Typing where math belongs, such as a calc step or after `(h : `, opens a math field. `:` or `)` ends it and carries on in the text.
 - Ctrl+M opens a math field anywhere else, or turns the selected text into math. In comments, math is stored in backticks, as in
-  `` `a ^ 2 = 0` ``, and drawn. In other code it goes back to plain Lean afterwards.
+  `` `a ^ 2 = 0` ``, and drawn, even with a side missing, as in `` `≤ 1` ``. In other code it goes back to plain Lean afterwards.
 - Ctrl+L switches some math to plain Lean, until the cursor leaves it.
 - Lean's abbreviations work in the text, such as `\R` for ℝ.
 - Enter, clicking away or arrowing out keeps the change. Esc cancels it. End goes to the end of the math, and again to the end of the

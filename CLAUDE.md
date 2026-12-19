@@ -10,7 +10,8 @@ first build step is in `_notes/playground-plan.md`.
 - **The host is chosen: a VS Code extension with a custom editor (Option B)**, after the spike in
   `spikes/option-b/` (session 11). Its plan is `_notes/extension-plan.md`: E0 to E3 are built (sessions 12, 13,
   15 and 16), with Lean's hover info and its ✓✓ marks and gutter icons after them (sessions 16 to 18,
-  tried and approved by the user). Next: E4 (settings, polish, packaging), starting with a summary for his OK. The code is in `vscode/`. Keep the playground working: it's the test harness for the page.
+  tried and approved by the user). Session 19 drew math in comments with a side missing (`≤ 1`). Next: his
+  feedback, then E4 (settings, polish, packaging), starting with a summary for his OK. The code is in `vscode/`. Keep the playground working: it's the test harness for the page.
 - The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
   in an Extension Development Host window.
 - Before starting each milestone, step or other sizeable piece of work, give the user a summary of
