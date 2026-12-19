@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (removed in session 21; its findings are in the notes) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions", "Host". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, built in sessions 22 and 23; then Find and Replace, autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, built in sessions 22 and 23; the cursor's position in the status bar and Go to Line, session 24; then Find and Replace, autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn
@@ -290,9 +290,19 @@ Each one ends with something the user can try.
        when definitions opened in a text editor, are gone.
      - A key binding's `linux` key was used on Windows in the test VS Code: give `win` too.
      - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
+  1b. **The cursor's position in the status bar, and Go to Line (Ctrl+G).** *Built (session 24, the user's
+     request).* `Ln 5, Col 12 (7 selected)` in Lean's columns only (agreed: a column in drawn math has no clear
+     meaning); in an open math field, the columns of its Lean (`Col 9–21`), from the `math` the page adds to its
+     selection. A status bar item of ours (`CursorStatus` in `extension.ts`), shown while one of our tabs is
+     active (VS Code hides its own then). Go to Line (`leanMN.goToLine`, `goToLineTarget` in `positions.ts`) is an
+     input box like VS Code's, also run by clicking the status bar; it goes on Enter only (VS Code's moves while
+     typing and moves back on Esc: possible later, needs a select that doesn't take the focus). Found: a key
+     binding with `activeCustomEditorId == leanMN.editor` gets keys the page doesn't handle, so Ctrl+G needed
+     nothing in the page.
   2. **Find and Replace: Ctrl+F, Ctrl+H.** None at present. `@codemirror/search`. Should search the Lean
      inside drawn math too (matches in math: open it, or select the whole math), and be styled like the rest.
-     Works in the test page as well as VS Code.
+     Works in the test page as well as VS Code. **Note:** `searchKeymap` binds Mod-g to Find Next, which would
+     take Ctrl+G from Go to Line: leave that key out (VS Code uses F3 / Shift+F3, and Enter in the box).
   3. **Autocompletion** of lemma and tactic names: Ctrl+Space and as you type, in the text (maybe in math
      fields later). `@codemirror/autocomplete`, fed by `vscode.executeCompletionItemProvider`. Probably the
      biggest gap for someone learning Mathlib's names. Medium.

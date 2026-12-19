@@ -25,6 +25,8 @@ in the gutter work as in VS Code, as does Go to Definition. The plan is in `_not
 - F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
   Lean itself), read-only for a library's file. The name is selected, in the middle of the window. Holding Ctrl underlines the name under the mouse. Alt+← and Alt+→ go back and
   forward, as in VS Code, including between those tabs.
+- The status bar shows the cursor's line and column in the Lean file, as for a text editor (in a math field, the columns its Lean
+  covers). Ctrl+G, or clicking it, goes to a line, or a line and column such as `5:12`.
 - Faint vertical lines show the indentation, as in VS Code.
 - You can scroll past the end of the file, to type at a comfortable height.
 
