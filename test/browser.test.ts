@@ -639,6 +639,22 @@ test('Ctrl+H replaces one match at a time with Enter, in math too, and Replace A
   await fileIs(START.replace('2 * x', 'x * 2'))
 })
 
+test('Tab goes from Find to Replace, and Shift+Tab back, before the buttons', { timeout: 30_000 }, async () => {
+  await open(START)
+  await page.locator('.cm-line').first().click()
+  await press('Control+h')
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.className)
+  await vi.waitFor(async () => expect(await focused()).toBe('Find'))
+  await press('Tab')
+  expect(await focused()).toBe('Replace')
+  await press('Shift+Tab')
+  expect(await focused()).toBe('Find')
+  // From Replace, Tab goes on to its buttons.
+  await press('Tab')
+  await press('Tab')
+  expect(await focused()).toBe('Replace (Enter)')
+})
+
 test('a regular expression replaces with its groups', { timeout: 30_000 }, async () => {
   await open(START)
   await page.locator('.cm-line').first().click()

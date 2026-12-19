@@ -395,6 +395,15 @@ class FindPanel implements Panel {
       event.preventDefault()
       return
     }
+    // Tab goes between Find and Replace, before the buttons, as they're used together.
+    if (event.key === 'Tab' && this.isReplacing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const to = !event.shiftKey && event.target === this.findInput ? this.replaceInput : event.shiftKey && event.target === this.replaceInput ? this.findInput : undefined
+      if (!to) return
+      event.preventDefault()
+      to.focus()
+      to.select()
+      return
+    }
     if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
     if (event.target === this.findInput) (event.shiftKey ? findPrevious : findNext)(this.view)
     else if (event.target === this.replaceInput) replaceNext(this.view)
