@@ -15,8 +15,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   Ctrl+N, which flips `show` in the settings (back to what it was before off). VS Code itself has no toggle command
   or key, nor a size setting. The defaults stay our greys, not the theme's line-number colours (Light+'s are teal).
   Then, at his request: with line numbers off, the gutter's edge is hidden and the text starts half as far in
-  (0.875rem, not 1.75rem; `cm-noLineNumbers` on the editor). Offered, not built: a setting for that distance.
-  **Awaiting his feedback.**
+  (0.875rem, not 1.75rem; `cm-noLineNumbers` on the editor). He said both look "loads better"; no setting for the
+  distance wanted, for now. **Line numbers done.**
 - Session 26: he confirmed session 25's Ctrl+M / Ctrl+L bindings and session 24's status bar and Go to Line.
 - **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
   box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
@@ -34,7 +34,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for his feedback on MN search
-  and on the line numbers if he hasn't given it. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
+  if he hasn't given it. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
   "Before E4", item 3), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
