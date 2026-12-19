@@ -321,7 +321,7 @@ Each one ends with something the user can try.
      biggest gap for someone learning Mathlib's names. Medium.
   4. **Quick fixes: Ctrl+. and a lightbulb.** `vscode.executeCodeActionProvider`, then apply the action's
      edit (or run its command). Lean and Mathlib offer some, including "Try this" suggestions. Small to medium.
-  5. Then, if the user wants them (each small once 1 is done): **highlighting other uses of the name under
+  5. Then, if the user wants them (each small once 1 is done; agreed in session 26: summarised together, and the ones he picks built as one batch, with multiple cursors): **highlighting other uses of the name under
      the cursor** (`vscode.executeDocumentHighlights`), **Find All References** (Shift+F12,
      `vscode.executeReferenceProvider`, results in a list), **Rename** (F2, `vscode.executeDocumentRenameProvider`,
      a `WorkspaceEdit`), **Peek Definition** (Alt+F12), **Lean's own commands** that act on the active text

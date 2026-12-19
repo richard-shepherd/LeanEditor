@@ -6,13 +6,9 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 25 (2026-12-19).** The user found Ctrl+K Ctrl+M (maximize group) broken, as the page took Ctrl+M.
-  Agreed: rather than a special case for Ctrl+K, or a LeanMN chord prefix (two presses for our most-used key), **Ctrl+M
-  and Ctrl+L are now VS Code key bindings** (`leanMN.editAsMath`, `leanMN.editAsLean`), so VS Code settles chords and
-  they can be rebound. The page marks the keys as dealt with, so CodeMirror and MathLive leave them, but doesn't act on
-  them: VS Code runs the command, which comes back as a `run` message. Round trip ~10–25 ms (~115 ms the first time).
-  **He confirmed it works** (Ctrl+M, Ctrl+L and Ctrl+K Ctrl+M, session 26), as do session 24's status-bar position
-  and Go to Line (Ctrl+G).
+- **Last session: 26 (2026-12-19).** He confirmed session 25's Ctrl+M / Ctrl+L as VS Code key bindings (Ctrl+K Ctrl+M
+  works) and session 24's status-bar position and Go to Line (Ctrl+G). The page marks bound keys as dealt with, so
+  CodeMirror and MathLive leave them, and VS Code runs the command, which comes back as a `run` message.
 - **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
   box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
   Lean, so it finds matches in drawn math: the math is highlighted as a whole, and a match there selects the whole math,
@@ -28,8 +24,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below,
-  **autocompletion**: summarise it (see `extension-plan.md`, "Before E4", item 3), get his OK, and build it.
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for his feedback on MN search
+  if he hasn't given it. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
+  "Before E4", item 3), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
   2. ~~Find and Replace~~ (built, session 26).
