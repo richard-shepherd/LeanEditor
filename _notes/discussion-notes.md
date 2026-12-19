@@ -11,7 +11,11 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and Ctrl+L are now VS Code key bindings** (`leanMN.editAsMath`, `leanMN.editAsLean`), so VS Code settles chords and
   they can be rebound. The page marks the keys as dealt with, so CodeMirror and MathLive leave them, but doesn't act on
   them: VS Code runs the command, which comes back as a `run` message. Round trip ~10–25 ms (~115 ms the first time).
-  **Awaiting his feedback** on that, and still on session 24's status-bar position and Go to Line (Ctrl+G).
+  **He confirmed it works** (Ctrl+M, Ctrl+L and Ctrl+K Ctrl+M, session 26). Still awaiting feedback on session 24's
+  status-bar position and Go to Line (Ctrl+G).
+- **Session 26:** Find and Replace summarised to him (Ctrl+F/Ctrl+H as VS Code bindings, VS Code-style floating box,
+  F3/Shift+F3, Alt+C/W/R, Ctrl+G left to Go to Line; a match in drawn math outlines the drawing and the current one
+  selects it, rather than opening a math field). **Awaiting his OK.**
 - **New keys** (Find's Ctrl+F and Ctrl+H, and later ones) should go the same way, as VS Code bindings.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below,
   **Find and Replace**: summarise it (see `extension-plan.md`, "Before E4", item 2), get his OK, and build it.
