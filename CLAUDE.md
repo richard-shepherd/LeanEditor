@@ -9,8 +9,8 @@ playground that came first (now removed), is in `_notes/playground-plan.md`.
   (session 11, since removed). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info, its
   ✓✓ marks and gutter icons, and Go to Definition (sessions 22 and 23, opening other files in LeanMN) after them. **The playground was removed in session 20** (the user's request: he no longer uses
   it). Only a minimal test page is left (`test/page/`, used by `test/browser.test.ts`), with an in-memory document synced by
-  the extension's own `DocumentSync`. Next: the user's try-out of session 23's Go to Definition changes, then the rest
-  of "editor features from VS Code" (agreed order: Find and Replace, autocompletion, quick fixes), then E4 (settings, polish, packaging). The code is in `vscode/`
+  the extension's own `DocumentSync`. Next: the rest of "editor features from VS Code" (agreed order: Find and Replace,
+  then autocompletion, then quick fixes; Find and Replace is to be summarised to the user first), then E4 (settings, polish, packaging). The code is in `vscode/`
   and `src/`.
 - The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
   in an Extension Development Host window.
