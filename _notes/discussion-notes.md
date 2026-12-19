@@ -6,38 +6,27 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 27 (2026-12-19).** At his request, ahead of autocompletion: **line numbers**, brought forward from
-  E4 as he wants them less intrusive. Tried first: 85% of the text size, which he said "already looks loads better",
-  so it's the default. Then built (agreed as summarised, key only, no title-bar button): settings
-  `leanMN.lineNumbers.show` (`on`/`off`/`relative`/`interval`, as VS Code's `editor.lineNumbers`), `.size` (fraction of
-  the text, default 0.85), `.color` and `.cursorLineColor` (CSS or a VS Code theme colour id; empty is our faint
-  grey, and a darker grey for the cursor's line), applied at once; and **LeanMN: Toggle Line Numbers**, Ctrl+K
-  Ctrl+N, which flips `show` in the settings (back to what it was before off). VS Code itself has no toggle command
-  or key, nor a size setting. The defaults stay our greys, not the theme's line-number colours (Light+'s are teal).
-  Then, at his request: with line numbers off, the gutter's edge is hidden and the text starts half as far in
-  (0.875rem, not 1.75rem; `cm-noLineNumbers` on the editor). He said both look "loads better"; no setting for the
-  distance wanted, for now. **Line numbers done.** Then, also at his request: the editor starts at the tab's left edge
-  (VS Code's default webview `body` padding of 20px is reset) and CodeMirror's dotted focus outline is gone.
-  **Awaiting his feedback** on that.
-- Session 26: he confirmed session 25's Ctrl+M / Ctrl+L bindings and session 24's status bar and Go to Line.
-- **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
-  box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
-  Lean, so it finds matches in drawn math: the math is highlighted as a whole, and a match there selects the whole math,
-  stepping past it in one go. He said it looks good.
-- **Then MN search** (his idea, agreed in session 26: the fuller version, always on for searches that aren't regular
-  expressions, no button): what's typed is searched for ignoring spacing around operators (and any spelling of ≤ ≥ ≠),
-  and as the Lean its MN stands for too, converted as a math field would (MathLive's AsciiMath reader, then
-  `fromLatex`, with names declared anywhere in the file), so `n^2` finds `n ^ 2` and `2n` finds `2 * n`. Only text
-  that looks like math is converted (`by ring` would become `byring`). The replacement is put in as Lean too (`n^3`
-  → `n ^ 3`). A note under the box shows the Lean (`Lean: n ^ 2 → n ^ 3`). **He confirmed it works as
-  expected (session 27).** Skipped for now: typing the search as drawn math in a math field. Also session 27, at his
-  request: Tab in Find goes to Replace (when shown), and Shift+Tab back, before the option buttons.
+- **Last session: 27 (2026-12-19).** He's now using LeanMN for *The Mechanics of Proof*, noting anything he spots.
+  **Next session: start by asking for those notes**, and deal with them (or plan them) before going on.
+- **Session 27, all at his request and confirmed by him** ("looks great now"), ahead of autocompletion:
+  - **Line numbers**, brought forward from E4: 85% of the text size by default, the cursor line's a darker grey.
+    Settings `leanMN.lineNumbers.show` (`on`/`off`/`relative`/`interval`, as VS Code's `editor.lineNumbers`),
+    `.size` (fraction of the text), `.color` and `.cursorLineColor` (CSS or a VS Code theme colour id; empty is our
+    greys, not the theme's, as Light+'s are teal), applied at once. **LeanMN: Toggle Line Numbers**, Ctrl+K Ctrl+N,
+    flips `show` in the settings (back to the mode before off). VS Code itself has no toggle command, nor a size setting.
+  - Without line numbers, the gutter's edge is hidden and the text starts half as far in (0.875rem, not 1.75rem).
+    No setting wanted for that, for now.
+  - The editor starts at the tab's left edge, and has no dotted focus outline (see "Things to know").
+  - Find and Replace: Tab goes from Find to Replace (when shown), Shift+Tab back, before the option buttons.
+- **Find and Replace with MN search** (session 26): confirmed by him in session 27. Skipped for now: typing the search
+  as drawn math in a math field.
 - **Agreed way of working for the rest:** the main features (autocompletion, quick fixes) one at a time, each summarised
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
-  "Before E4", item 3), get his OK, and build it.
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for his notes from using it
+  with the book. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`, "Before E4",
+  item 3), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
   2. ~~Find and Replace~~ (built, session 26).
@@ -190,6 +179,12 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - The user tries the extension with `_run-vs.cmd`, never F5.
 
 ## Things to know when working on it
+- **VS Code's webview styles:** VS Code gives a webview page its own default styles, including 20px of `body` padding
+  at the sides (reset in `style.css`), and CodeMirror outlines the focused editor with a dotted line (removed). Its
+  theme colours reach the page as `--vscode-*` variables, which is how settings can take a theme colour's id.
+- **Settings** (from session 27): read in the extension (`vscode/src/lineNumbers.ts` is the pattern), sent to the
+  page as a message on `ready` and on `onDidChangeConfiguration`, and applied while it's open (a `Compartment` for
+  extensions, a `<style>` element of CSS variables for looks).
 - **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
   the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
   keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
