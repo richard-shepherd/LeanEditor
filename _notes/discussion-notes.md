@@ -6,10 +6,9 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 21 (2026-12-19).** Tidying only, at the user's request: the Option B spike, the F5 launch setup and
-  a stale playground build were removed, and these notes were rewritten as current state. The user ended the session
-  there, to continue in a new one. **When resuming:** check for unpushed commits (`git status -sb`) and remind him; ask
-  for the feedback below; then confirm the Go to Definition proposal with him and build it.
+- **Last session: 22 (2026-12-19).** Resumed; the awaited feedback came back fine. The Go to Definition proposal below
+  was put to the user again, awaiting his OK. **When resuming:** check for unpushed commits (`git status -sb`) and
+  remind him; confirm the Go to Definition proposal with him if he hasn't, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. **Go to Definition (F12 / Ctrl+click).** Claude's proposal, not yet confirmed by the user: ask VS Code's definition
      providers (`vscode.executeDefinitionProvider`, as for hovers). In the same file, move our cursor. In another file
@@ -25,9 +24,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   the math looks (now fixed in `style.css`: `--math-size`, `--math-thickness`), colours, math in comments, the live
   preview, the infoview's key as a setting (`vscode/src/keys.ts`), remappable keys, and checking the key binding again
   with the `.vsix`.
-- **Waiting for the user's feedback:** the spacing of one-sided comment math such as `` `≤ 1` `` and `+ 1` (session
-  19, checked only as LaTeX), and whether the LeanMN tab still fills the window with no margins (its layout CSS was
-  simplified when the playground went, session 20).
+- **No feedback outstanding.** The user checked the spacing of one-sided comment math and the LeanMN tab's layout
+  (session 22): both fine. He'll report anything else as it comes up.
 - **Other candidates, when choosing what's next:**
   - **Notation with no Lean version yet:** √, `|x|`, ∈, →, ∀, ∃, ∣, ¬, ↔, Σ, `!`, `\equiv`, coercions. These get "Not
     saved yet". ∈ may come first, as the user writes "n ∈ ℕ" in comments. Also check how MathLive gives `\sin`/`\log`
