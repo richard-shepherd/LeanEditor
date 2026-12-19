@@ -397,3 +397,70 @@ test('the math looks as chosen: 110% of the text, exponents 70%, italic, not bol
   expect(await look('math-field')).toEqual(chosen)
   expect(await file()).toBe(text)
 })
+
+/** The middle of `word` in the `line`th line on the screen. */
+async function middleOf(line: number, word: string) {
+  return page.locator('.cm-line').nth(line).evaluate((el, w) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = node.textContent!.indexOf(w)
+      if (at < 0) continue
+      const range = document.createRange()
+      range.setStart(node, at)
+      range.setEnd(node, at + w.length)
+      const { x, y, width, height } = range.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    }
+    throw new Error(`No ${w} in the line`)
+  }, word)
+}
+
+const DEFINED = `theorem t1 : True := trivial
+
+example : True := by
+  exact t1
+`
+const asked = () => page.evaluate(() => testHost.asked())
+/** Checks where the cursor is by typing there, then undoing it, after time for an answer from the host. */
+async function cursorIsAt(marked: string) {
+  await pause(100)
+  await type('!')
+  await fileIs(marked)
+  await press('Control+z')
+  await fileIs(DEFINED)
+}
+
+test('F12 goes to a definition in the same file, and Alt+← and Alt+→ go back and forward, then through the host', async () => {
+  await open(DEFINED)
+  await page.locator('.cm-line').nth(3).click()
+  await press('End')
+  await press('F12')
+  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
+  await press('Alt+ArrowLeft')
+  await cursorIsAt(DEFINED.replace('exact t1', 'exact t1!'))
+  await press('Alt+ArrowRight')
+  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
+  await press('Alt+ArrowLeft')
+  // The page's jumps are used up: VS Code's history is next.
+  await press('Alt+ArrowLeft')
+  await vi.waitFor(async () => expect(await asked()).toEqual(['back']), 3000)
+  await cursorIsAt(DEFINED.replace('exact t1', 'exact t1!'))
+  // A name defined elsewhere is for the host to show.
+  await page.locator('.cm-line').first().click()
+  await press('End')
+  await press('F12')
+  await vi.waitFor(async () => expect(await asked()).toEqual(['back', 'definition of trivial']), 3000)
+  await cursorIsAt(DEFINED.replace('trivial', 'trivial!'))
+})
+
+test('Ctrl+click goes to a definition, and Go Back returns to where the click was', async () => {
+  await open(DEFINED)
+  await page.locator('.cm-line').first().click()
+  const { x, y } = await middleOf(3, 't1')
+  await page.keyboard.down('Control')
+  await page.mouse.click(x, y)
+  await page.keyboard.up('Control')
+  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
+  await press('Alt+ArrowLeft')
+  await cursorIsAt(DEFINED.replace('exact t1', 'exact t!1'))
+})

@@ -8,6 +8,7 @@ import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress } fro
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, setUnsolvedGoals } from './leanFeedback.ts'
+import { goToDefinition } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
 import { normalise } from './lineEndings.ts'
 import {
@@ -38,6 +39,7 @@ export function startPage(host: EditorHost) {
         leanFeedback,
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
+        host.goToDefinition ? goToDefinition((pos) => host.goToDefinition!(file, pos), host.navigate?.bind(host)) : [],
         lineNumbers(),
         // The browser's own highlighting of selected text leaves out the math.
         drawSelection(),
@@ -104,6 +106,8 @@ export function startPage(host: EditorHost) {
       if (file !== shown) return
       selectInText(view, from, to)
     },
+
+    focus: () => view.focus(),
   }
 
   /** The selection last reported to the host, so it's only told about changes. */

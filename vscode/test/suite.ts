@@ -427,6 +427,56 @@ test('reopening as text and with our editor', async () => {
   await editor()
 })
 
+test('F12 goes to a definition in the same file in the page, and to one elsewhere in a text editor; Alt+← comes back', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  const other = vscode.Uri.joinPath(uri, '..', 'Other.lean')
+  await vscode.workspace.fs.writeFile(other, new TextEncoder().encode('-- Elsewhere\ndef simp := 1\n'))
+  // Made up, as the tests have no Lean: `comment` is defined at `simp`, and `simp` in another file.
+  const provider = vscode.languages.registerDefinitionProvider({ pattern: '**/Test.lean' }, {
+    provideDefinition(document, position) {
+      const range = document.getWordRangeAtPosition(position)
+      const word = range && document.getText(range)
+      if (word === 'comment') return new vscode.Location(document.uri, new vscode.Position(2, 2))
+      if (word !== 'simp') return undefined
+      const target = new vscode.Range(1, 4, 1, 8)
+      return [{ originSelectionRange: range, targetUri: other, targetRange: new vscode.Range(1, 0, 1, 13), targetSelectionRange: target }]
+    },
+  })
+  const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
+  try {
+    await frame.locator('.cm-line').first().click()
+    await press('End')
+    const end = { line: 0, character: '-- A comment'.length }
+    await waitFor('the cursor at the end of the comment', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
+    await press('F12')
+    const simp = { line: 2, character: 2 }
+    await waitFor('the cursor at simp', () => api.selection(uri), (s) => isSame(s, { start: simp, end: simp }))
+    await press('F12')
+    const editor = await waitFor('a text editor for the other file', () => vscode.window.activeTextEditor, (e) => e.document.uri.toString() === other.toString())
+    assert.deepEqual([editor.selection.active.line, editor.selection.active.character], [1, 4])
+    // Go Back, from the text editor, comes back to our editor, as it was, and Go Forward goes there again.
+    await press('Alt+ArrowLeft')
+    await waitFor('our editor', kind, (input) => input instanceof vscode.TabInputCustom)
+    assert.ok(isSame(api.selection(uri)!, { start: simp, end: simp }))
+    await pause(300)
+    await press('Alt+ArrowRight')
+    await waitFor('the other file again', () => vscode.window.activeTextEditor, (e) => e.document.uri.toString() === other.toString())
+    await pause(300)
+    await press('Alt+ArrowLeft')
+    await waitFor('our editor again', kind, (input) => input instanceof vscode.TabInputCustom)
+    // Then the page's own Go Back.
+    await pause(300)
+    await press('Alt+ArrowLeft')
+    await waitFor('the cursor back at the end of the comment', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
+    await documentIs(START)
+  } finally {
+    provider.dispose()
+    const tabs = allTabs().filter((tab) => tab.input instanceof vscode.TabInputText)
+    await vscode.window.tabGroups.close(tabs)
+  }
+})
+
 type Range = { start: { line: number; character: number }; end: { line: number; character: number } }
 const isSame = (a: Range, b: Range) => JSON.stringify(a) === JSON.stringify(b)
 

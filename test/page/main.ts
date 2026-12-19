@@ -16,6 +16,11 @@ export interface TestHost {
   edits(): number
   /** A change to the document made elsewhere. */
   change(text: string): void
+  /**
+   * What the page asked the host to do that VS Code would do: show a definition in another file (any name
+   * not defined in this file by `theorem`, `lemma` or `def`), and go back or forward in its history.
+   */
+  asked(): string[]
 }
 
 declare global {
@@ -27,6 +32,15 @@ declare global {
 let page: Page
 let opened: { file: PageFile; sync: DocumentSync; document: { version: number; text: string } } | undefined
 let edits = 0
+const asked: string[] = []
+
+/** The name at `pos` in `text`, if any. */
+function nameAt(text: string, pos: number): string | undefined {
+  for (const match of text.matchAll(/[\p{L}_][\p{L}\p{N}_.']*/gu)) {
+    if (match.index <= pos && pos <= match.index + match[0].length) return match[0]
+  }
+  return undefined
+}
 
 const host: EditorHost = {
   editable: true,
@@ -36,6 +50,18 @@ const host: EditorHost = {
   edited(file) {
     if (file === opened?.file) opened.sync.edited()
   },
+  // Stands in for Lean, a moment later.
+  async goToDefinition(file, pos) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    const text = page.textOf(file)
+    const name = nameAt(text, pos)
+    if (!name) return null
+    const definition = new RegExp(`\\b(?:theorem|lemma|def) (${name.replaceAll('.', '\\.')})\\b`).exec(text)
+    if (definition) return definition.index + definition[0].length - name.length
+    asked.push(`definition of ${name}`)
+    return null
+  },
+  navigate: (direction) => void asked.push(direction),
 }
 
 window.testHost = {
@@ -63,6 +89,7 @@ window.testHost = {
     page.show(file)
   },
   document: () => opened?.document.text ?? '',
+  asked: () => asked,
   edits: () => edits,
   change(text) {
     if (!opened) return

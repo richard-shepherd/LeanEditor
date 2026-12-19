@@ -85,6 +85,9 @@ export function vscodeHost(): EditorHost {
   /** Hover requests waiting for the extension's answer, by id, with the position asked about. */
   const hovers = new Map<number, { resolve(info: HoverInfo | null): void; pos: number }>()
   let nextHover = 0
+  /** Go to Definition requests waiting for the extension's answer, by id. */
+  const definitions = new Map<number, (pos: number | null) => void>()
+  let nextDefinition = 0
 
   function receive(message: ToPage) {
     if (message.type === 'text') {
@@ -118,7 +121,14 @@ export function vscodeHost(): EditorHost {
       const { contents, range } = message.hover
       const { pos } = pending
       return pending.resolve({ contents, from: range ? offsetOf(range.start) : pos, to: range ? offsetOf(range.end) : pos })
-    } else if (message.type === 'select') {
+    } else if (message.type === 'definition') {
+      const resolve = definitions.get(message.id)
+      definitions.delete(message.id)
+      if (!resolve) return
+      if (!message.position || !opened) return resolve(null)
+      return resolve(offsetsIn(page.textOf(opened.file))(message.position))
+    } else if (message.type === 'focus') return page.focus()
+    else if (message.type === 'select') {
       if (!opened) return
       const offsetOf = offsetsIn(page.textOf(opened.file))
       return page.select(opened.file, offsetOf(message.from), offsetOf(message.to))
@@ -145,6 +155,13 @@ export function vscodeHost(): EditorHost {
       post({ type: 'hover', id, position: positionIn(page.textOf(file), pos) })
       return new Promise((resolve) => hovers.set(id, { resolve, pos }))
     },
+    goToDefinition(file, pos) {
+      if (file !== opened?.file) return Promise.resolve(null)
+      const id = nextDefinition++
+      post({ type: 'definition', id, position: positionIn(page.textOf(file), pos) })
+      return new Promise((resolve) => definitions.set(id, resolve))
+    },
+    navigate: (direction) => post({ type: 'navigate', direction }),
     selectionChanged(file, { anchor, head }) {
       if (file !== opened?.file) return
       // Lines are the same in the document, which may only differ in spaces at the ends of lines.

@@ -21,6 +21,13 @@ export type FromPage =
   | { type: 'toggleInfoview' }
   /** Asks for Lean's hover info at `position`, answered with a `hover` of the same `id`. */
   | { type: 'hover'; id: number; position: LinePosition }
+  /**
+   * Go to Definition at `position`, answered with a `definition` of the same `id`. A definition in another
+   * file is shown in VS Code's text editor.
+   */
+  | { type: 'definition'; id: number; position: LinePosition }
+  /** Go Back or Go Forward in VS Code's history, as the page has none of its own left. */
+  | { type: 'navigate'; direction: 'back' | 'forward' }
 
 /** From the extension. */
 export type ToPage =
@@ -42,5 +49,9 @@ export type ToPage =
   | { type: 'gutterLook'; look: GutterLook }
   /** Lean's hover info for the `hover` with this `id`: Markdown sections, and the range they're about. */
   | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
+  /** The definition for the `definition` with this `id`, if it's in the same file (not otherwise). */
+  | { type: 'definition'; id: number; position: LinePosition | null }
+  /** Take the focus, keeping the cursor where it is. */
+  | { type: 'focus' }
   /** Move the cursor to `from`, selecting up to `to`, and take the focus. */
   | { type: 'select'; from: LinePosition; to: LinePosition }

@@ -492,6 +492,10 @@ function createField(view: EditorView, latex: string): MathfieldElement {
   return field
 }
 
+/** Whether `pos` is in drawn math, which has its own tooltip and its own clicks. */
+export const isInDrawnMath = (state: EditorState, pos: number): boolean =>
+  state.field(mathState).pieces.some((p) => p.from <= pos && pos <= p.to)
+
 /** Whether there's an open field with changes that haven't been put in the text. */
 const isFieldChanged = ({ editing }: MathState) =>
   editing !== null && readLatex(editing.field) !== originals.get(editing.field)

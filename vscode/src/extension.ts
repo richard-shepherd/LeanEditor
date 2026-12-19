@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
 import type { GutterLook, Severity } from '../../src/editor/host.ts'
+import { Definitions } from './definitions.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
   clientFor,
@@ -75,7 +76,8 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const infoview = new Infoview(context, log, errors)
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter)
+  const definitions = new Definitions()
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter, definitions)
   let listening: vscode.Disposable[] = []
   const listenToLean = async () => {
     for (const watching of listening.splice(0)) watching.dispose()
@@ -93,6 +95,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     progress,
     messages,
     infoview,
+    definitions,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open math fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
@@ -100,6 +103,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
     vscode.commands.registerCommand('leanMN.toggleInfoview', () => infoview.toggle()),
+    vscode.commands.registerCommand('leanMN.goBack', () => definitions.goBack()),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
@@ -212,6 +216,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly messages: LeanReports<LeanDiagnostic>
   private readonly infoview: Infoview
   private readonly starter: LeanStarter
+  private readonly definitions: Definitions
   private readonly editors = new Set<InfoviewEditor>()
   /** Whether the infoview has been opened by itself, which it only does once, as in the Lean extension. */
   private hasOpenedInfoview = false
@@ -224,6 +229,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     reports: { progress: LeanReports<LeanFileProgress>; messages: LeanReports<LeanDiagnostic> },
     infoview: Infoview,
     starter: LeanStarter,
+    definitions: Definitions,
   ) {
     this.extensionUri = extensionUri
     this.log = log
@@ -233,6 +239,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.messages = reports.messages
     this.infoview = infoview
     this.starter = starter
+    this.definitions = definitions
   }
 
   /** Our editor for `uri`: the active one if there are several. */
@@ -366,6 +373,17 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
             () => send({ type: 'hover', id: message.id, hover: null }),
           )
         }
+        else if (message.type === 'definition') {
+          void this.definitions.goTo({ panel, focus: () => send({ type: 'focus' }) }, document.uri, message.position).then(
+            (position) => send({ type: 'definition', id: message.id, position }),
+            (e: unknown) => {
+              this.log.appendLine(`Go to Definition: ${String(e)}`)
+              send({ type: 'definition', id: message.id, position: null })
+            },
+          )
+        } else if (message.type === 'navigate') {
+          this.definitions.navigate(panel, message.direction)
+        }
         else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
@@ -410,6 +428,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       this.shown.delete(key)
       this.editors.delete(editor)
       this.infoview.closed(editor)
+      this.definitions.closed(panel)
     })
   }
 }

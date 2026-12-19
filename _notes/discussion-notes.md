@@ -6,14 +6,12 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 22 (2026-12-19).** Resumed; the awaited feedback came back fine. The Go to Definition proposal below
-  was put to the user again, awaiting his OK. **When resuming:** check for unpushed commits (`git status -sb`) and
-  remind him; confirm the Go to Definition proposal with him if he hasn't, and build it.
+- **Last session: 22 (2026-12-19).** Go to Definition built (F12, Ctrl+click, Go Back/Forward). **Feedback
+  awaited** on it: try it on real proofs (a lemma from Mathlib, a hypothesis, a theorem in the same file).
+  Points to judge: the Lean extension opens its own infoview beside ours when a definition opens in a text
+  editor; no underline yet when holding Ctrl over a name, as VS Code has.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
-  1. **Go to Definition (F12 / Ctrl+click).** Claude's proposal, not yet confirmed by the user: ask VS Code's definition
-     providers (`vscode.executeDefinitionProvider`, as for hovers). In the same file, move our cursor. In another file
-     (Mathlib, core, the project), open VS Code's text editor at the definition. Nothing on drawn math for now. Take the
-     first place if there are several. Check Alt+← (Go Back), and remember our cursor ourselves if VS Code doesn't.
+  1. ~~Go to Definition~~ (built, session 22; see `extension-plan.md`).
   2. **Find and Replace** (`@codemirror/search`), which should look at the Lean inside drawn math too.
   3. **Autocompletion** (`@codemirror/autocomplete`, fed by Lean).
   4. **Quick fixes** (Ctrl+. / code actions, which include "Try this").
@@ -24,8 +22,6 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   the math looks (now fixed in `style.css`: `--math-size`, `--math-thickness`), colours, math in comments, the live
   preview, the infoview's key as a setting (`vscode/src/keys.ts`), remappable keys, and checking the key binding again
   with the `.vsix`.
-- **No feedback outstanding.** The user checked the spacing of one-sided comment math and the LeanMN tab's layout
-  (session 22): both fine. He'll report anything else as it comes up.
 - **Other candidates, when choosing what's next:**
   - **Notation with no Lean version yet:** √, `|x|`, ∈, →, ∀, ∃, ∣, ¬, ↔, Σ, `!`, `\equiv`, coercions. These get "Not
     saved yet". ∈ may come first, as the user writes "n ∈ ℕ" in comments. Also check how MathLive gives `\sin`/`\log`
@@ -44,8 +40,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Editing in VS Code (E1):** edits go to VS Code's document as small changes; saving and conflicts are VS Code's.
 - **Lean's errors in place (E2)**, its progress bar in the gutter, **the infoview following our cursor (E3)**, Lean
   started by itself, **Lean's hover info**, and **Lean's ✓✓ marks and gutter icons**.
-- **Tests:** 393 unit tests and browser tests on a minimal test page (`npm test`), 24 in a real VS Code
-  (`npm run test:vscode`), 8 with real Lean (`npm run test:lean`).
+- **Go to Definition** (F12, Ctrl+click), with Go Back/Forward through its jumps.
+- **Tests:** 395 unit tests and browser tests on a minimal test page (`npm test`), 24 in a real VS Code
+  (`npm run test:vscode`), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions
 

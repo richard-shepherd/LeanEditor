@@ -38,6 +38,11 @@
         "command": "leanMN.toggleInfoview",
         "title": "Toggle Infoview",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.goBack",
+        "title": "Go Back to LeanMN",
+        "category": "LeanMN"
       }
     ],
     "keybindings": [
@@ -46,6 +51,14 @@
         "key": "ctrl+shift+enter",
         "mac": "cmd+shift+enter",
         "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
+      },
+      {
+        "command": "leanMN.goBack",
+        "key": "alt+left",
+        "win": "alt+left",
+        "mac": "ctrl+-",
+        "linux": "ctrl+alt+-",
+        "when": "leanMN.canGoBackToEditor && !terminalFocus"
       }
     ],
     "menus": {
@@ -73,6 +86,10 @@
         {
           "command": "leanMN.toggleInfoview",
           "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
+        },
+        {
+          "command": "leanMN.goBack",
+          "when": "false"
         }
       ]
     }

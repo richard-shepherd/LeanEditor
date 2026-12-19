@@ -5,8 +5,8 @@ on paper, and typed in the way Wolfram Alpha accepts it, while the file stays or
 
 It's a VS Code extension: another way to open a `.lean` file, with the math drawn in place and Lean checking
 it as it's typed. Lean's errors are shown in place, its infoview follows the cursor, and its hover info and its ✓✓ marks and icons
-in the gutter work as in VS Code. The plan is in `_notes/extension-plan.md`. Next are editor features from VS Code (Go to Definition, Find and Replace,
-autocompletion, quick fixes), then settings, polish and packaging (E4).
+in the gutter work as in VS Code, as does Go to Definition. The plan is in `_notes/extension-plan.md`. Next are more editor features from VS Code
+(Find and Replace, autocompletion, quick fixes), then settings, polish and packaging (E4).
 
 - Click some math to edit it. The Lean it gives is shown underneath as you type.
 - Type math as you'd write it, such as `3ab` or `x^2/2`, or as plain Lean. Letters next to each other are multiplied if they're
@@ -22,6 +22,8 @@ autocompletion, quick fixes), then settings, polish and packaging (E4).
 - A dotted red underline marks math that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
   see why. Other mistakes are left for Lean to report.
 - Rest the mouse on any math to see its Lean source.
+- F12, or Ctrl+click, on a name goes to its definition: in the same file, or in VS Code's text editor for one elsewhere (Mathlib,
+  Lean itself). Alt+← and Alt+→ go back and forward, as in VS Code, including from that text editor back to LeanMN.
 - Faint vertical lines show the indentation, as in VS Code.
 - You can scroll past the end of the file, to type at a comfortable height.
 

@@ -71,6 +71,8 @@ export interface Page {
   setGutterLook(look: GutterLook): void
   /** Moves the cursor to `from`, selecting up to `to`, and gives the page the focus. Positions are in `textOf`. */
   select(file: PageFile, from: number, to: number): void
+  /** Gives the page the focus, keeping the cursor where it is. */
+  focus(): void
 }
 
 /** The cursor, or a selection from `anchor` to `head`, with positions in the page's `textOf` the file. */
@@ -91,6 +93,13 @@ export interface EditorHost {
   selectionChanged?(file: PageFile, selection: Selection): void
   /** Lean's hover info at `pos` in `textOf` the file, or `null` if it has none. */
   hover?(file: PageFile, pos: number): Promise<HoverInfo | null>
+  /**
+   * Goes to the definition of the name at `pos` in `textOf` the file. If it's in the same file, gives its
+   * position there, for the page to move to. Otherwise the host shows it, if there is one, and gives `null`.
+   */
+  goToDefinition?(file: PageFile, pos: number): Promise<number | null>
+  /** Goes back or forward in the host's own history of places (VS Code's Go Back), once the page's own is used up. */
+  navigate?(direction: 'back' | 'forward'): void
 }
 
 /** Lean's hover info: Markdown sections, about the text from `from` to `to` (positions in `textOf`). */
