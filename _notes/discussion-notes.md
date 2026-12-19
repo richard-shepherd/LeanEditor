@@ -7,11 +7,15 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 22 (2026-12-19).** Go to Definition built (F12, Ctrl+click, Go Back/Forward); the user tried it
-  and it works. **Under discussion:** opening a definition in another file in LeanMN rather than the text editor
-  (the user's idea: the Lean extension's own infoview, which opens for text editors, is confusing). Claude's
-  proposal: yes, as a preview tab, read-only for library files (`.lake`, the toolchain), after checking speed on a
-  large file (`Init/Prelude.lean`, a big Mathlib file); "Reopen as Text" stays. Awaiting his OK. Still to judge: no
-  underline yet when holding Ctrl over a name, as VS Code has.
+  and it works. **Proposed next, awaiting his OK to build:** open a definition in another file in LeanMN rather
+  than the text editor (the user's idea: the Lean extension's own infoview, which opens for text editors, is
+  confusing), as a preview tab, read-only for library files (`.lake`, the toolchain); "Reopen as Text" stays.
+  Timed on the test page (session 22): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms, the largest Mathlib
+  file (1,575 lines) ~70 ms, scrolling to the end ~25 ms. A keystroke costs ~80 ms in Prelude and ~35 ms in a
+  1,500-line file, against ~15 ms in a 187-line fixture: some work per edit is over the whole file. Moot for
+  read-only files; worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib (its notation
+  is mostly not parsed yet). Still unknown: whether Lean checks a core file open only in our editor. Still to judge:
+  no underline yet when holding Ctrl over a name, as VS Code has.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, session 22; see `extension-plan.md`).
   2. **Find and Replace** (`@codemirror/search`), which should look at the Lean inside drawn math too.
