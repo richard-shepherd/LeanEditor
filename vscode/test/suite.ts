@@ -376,11 +376,16 @@ test('the cursor in the page is passed on, for the infoview', async () => {
   await press('End')
   const end = { line: 2, character: '  simp'.length }
   await waitFor('the cursor at the end of line 3', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
-  // In a math field, the cursor is at the end of its math.
+  // The status bar shows it, as for VS Code's text editor.
+  await waitFor('the cursor in the status bar', () => api.cursorStatus(), (text) => text === 'Ln 3, Col 7')
+  await press('Shift+Home')
+  await waitFor('the selection in the status bar', () => api.cursorStatus(), (text) => text === 'Ln 3, Col 3 (4 selected)')
+  // In a math field, the cursor is at the end of its math, and the status bar shows the math's columns.
   await frame.locator('.math').nth(1).click()
   await frame.locator('math-field').waitFor()
   const goalEnd = { line: 1, character: GOAL + 'x = 1'.length }
   await waitFor('the cursor at the end of the math', () => api.selection(uri), (s) => isSame(s, { start: goalEnd, end: goalEnd }))
+  await waitFor('the math in the status bar', () => api.cursorStatus(), (text) => text === `Ln 2, Col ${GOAL + 1}–${GOAL + 5}`)
   await press('Escape')
 })
 

@@ -4,7 +4,7 @@ import { Annotation, EditorState, type ChangeSet, type StateEffect } from '@code
 import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
 import { highlighting } from './highlighting.ts'
-import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress } from './host.ts'
+import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Selection } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
 import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, setUnsolvedGoals } from './leanFeedback.ts'
@@ -122,12 +122,20 @@ export function startPage(host: EditorHost) {
   }
 
   /** The selection last reported to the host, so it's only told about changes. */
-  let reported: { file: PageFile; anchor: number; head: number } | undefined
+  let reported: { file: PageFile; selection: Selection } | undefined
   function reportSelection(file: PageFile, state: EditorState) {
     if (!host.selectionChanged) return
     const selection = selectionInText(state)
-    if (reported?.file === file && reported.anchor === selection.anchor && reported.head === selection.head) return
-    reported = { file, ...selection }
+    const last = reported?.file === file ? reported.selection : undefined
+    if (
+      last &&
+      last.anchor === selection.anchor &&
+      last.head === selection.head &&
+      last.math?.from === selection.math?.from &&
+      last.math?.to === selection.math?.to
+    )
+      return
+    reported = { file, selection }
     host.selectionChanged(file, selection)
   }
 

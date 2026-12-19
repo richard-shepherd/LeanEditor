@@ -18,7 +18,7 @@ import {
 } from './lean.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { FromPage, ToPage } from './messages.ts'
-import { offsetsIn, type LinePosition } from './positions.ts'
+import { cursorText, offsetsIn, type LinePosition } from './positions.ts'
 
 export const VIEW_TYPE = 'leanMN.editor'
 
@@ -39,6 +39,8 @@ export interface TestApi {
   selection(uri: vscode.Uri): LspRange | undefined
   /** Forgets what Lean has said and starts listening to it again, as if we'd only just started. */
   listenToLeanAgain(): Promise<void>
+  /** The cursor's position shown in the status bar, if it's shown. */
+  cursorStatus(): string | undefined
 }
 
 /** Lean's latest report of one kind for each file (by path), such as its progress, and an event for each new one. */
@@ -94,6 +96,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     progress,
     messages,
     infoview,
+    provider.cursorStatus,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open math fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
@@ -110,6 +113,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     infoview: infoview.testApi(),
     select: (uri, range) => provider.editorFor(uri)?.select(range),
     selection: (uri) => provider.editorFor(uri)?.selection,
+    cursorStatus: () => provider.cursorStatus.text,
     listenToLeanAgain: () => {
       progress.clear()
       messages.clear()
@@ -214,6 +218,10 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly infoview: Infoview
   private readonly starter: LeanStarter
   private readonly definitions = new Definitions(this)
+  /** The cursor's position in the status bar, for the active one of our editors. */
+  readonly cursorStatus = new CursorStatus()
+  /** Each editor's cursor, as the status bar shows it. */
+  private readonly cursors = new Map<InfoviewEditor, string>()
   private readonly editors = new Set<InfoviewEditor>()
   /** Gives each editor's page the focus, by its panel. */
   private readonly focusers = new Map<vscode.WebviewPanel, () => void>()
@@ -269,6 +277,12 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   editorFor(uri: vscode.Uri): InfoviewEditor | undefined {
     const all = [...this.editors].filter((e) => e.document.uri.toString() === uri.toString())
     return all.find((e) => e.panel.active) ?? all[0]
+  }
+
+  /** Shows the active editor's cursor in the status bar, or nothing if none of ours is active. */
+  private showCursor() {
+    const active = [...this.editors].find((e) => e.panel.active)
+    this.cursorStatus.show(active && this.cursors.get(active))
   }
 
   /** `editor` is the active editor: the infoview follows it, opening by itself the first time, and Lean is started for it. */
@@ -395,6 +409,9 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           const [start, end] = isBefore(message.head, message.anchor) ? [message.head, message.anchor] : [message.anchor, message.head]
           selection = { start, end }
           this.infoview.cursorMoved(editor)
+          const selected = Math.abs(document.offsetAt(toVscode(message.head)) - document.offsetAt(toVscode(message.anchor)))
+          this.cursors.set(editor, cursorText(message.head, selected, message.math))
+          this.showCursor()
         } else if (message.type === 'toggleInfoview') void this.infoview.toggle()
         else if (message.type === 'hover') {
           void hoverAt(document.uri, message.position).then(
@@ -447,6 +464,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       vscode.extensions.onDidChange(() => sendGutter()),
       panel.onDidChangeViewState(() => {
         if (panel.active) this.activated(editor)
+        this.showCursor()
       }),
     ]
     panel.onDidDispose(() => {
@@ -454,6 +472,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       for (const subscription of subscriptions) subscription.dispose()
       this.shown.delete(key)
       this.editors.delete(editor)
+      this.cursors.delete(editor)
+      this.showCursor()
       this.ready.delete(editor)
       this.focusers.delete(panel)
       this.definitions.closed(panel)
@@ -541,4 +561,32 @@ function pageHtml(webview: vscode.Webview, pageRoot: vscode.Uri): string {
     `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
     `<base href="${webview.asWebviewUri(pageRoot).toString()}/">`
   return html.replace('<head>', `<head>${head}`)
+}
+
+const toVscode = (position: LinePosition) => new vscode.Position(position.line, position.character)
+
+/**
+ * The cursor's position in the status bar, as VS Code shows it for its text editor (which it hides while ours is
+ * active): on the right, where VS Code puts its own.
+ */
+class CursorStatus {
+  private readonly item = vscode.window.createStatusBarItem('leanMN.cursor', vscode.StatusBarAlignment.Right, 100.5)
+  /** The text shown, if it's shown. */
+  text: string | undefined
+
+  constructor() {
+    this.item.name = 'LeanMN Cursor Position'
+    this.item.tooltip = 'The cursor in the Lean file'
+  }
+
+  show(text: string | undefined) {
+    this.text = text
+    if (text === undefined) return this.item.hide()
+    this.item.text = text
+    this.item.show()
+  }
+
+  dispose() {
+    this.item.dispose()
+  }
 }

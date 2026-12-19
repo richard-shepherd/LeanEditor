@@ -23,3 +23,17 @@ export function offsetsIn(text: string): (position: LinePosition) => number {
     return Math.min(start + Math.max(0, character), end)
   }
 }
+
+/**
+ * The cursor's position for the status bar, as VS Code's text editor shows it, from 1: `Ln 5, Col 12`, with
+ * `(7 selected)` after it if `selected` characters are. In an open math field, `math` is its math's Lean, shown
+ * as the columns it covers: `Ln 4, Col 9–21`.
+ */
+export function cursorText(head: LinePosition, selected: number, math?: { from: LinePosition; to: LinePosition }): string {
+  if (math) {
+    const from = math.from.character + 1
+    const to = math.to.character
+    return `Ln ${math.from.line + 1}, Col ${to > from ? `${from}–${to}` : from}`
+  }
+  return `Ln ${head.line + 1}, Col ${head.character + 1}` + (selected > 0 ? ` (${selected} selected)` : '')
+}

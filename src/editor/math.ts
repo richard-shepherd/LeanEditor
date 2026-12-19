@@ -52,6 +52,7 @@ import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
 import { endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
+import type { Selection } from './host.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
@@ -532,11 +533,11 @@ export function fromTextWithField(state: EditorState, pos: number): number {
  * The cursor or selection in the text `textWithField` gives. In an open field, it's the end of the
  * field's math: what has been typed so far, as if typing it as text.
  */
-export function selectionInText(state: EditorState): { anchor: number; head: number } {
+export function selectionInText(state: EditorState): Selection {
   const { editing } = state.field(mathState)
   if (editing) {
     const end = editing.lean === undefined ? editing.piece.to : editing.piece.from + editing.lean.length
-    return { anchor: end, head: end }
+    return { anchor: end, head: end, math: { from: editing.piece.from, to: end } }
   }
   const { anchor, head } = state.selection.main
   return { anchor, head }

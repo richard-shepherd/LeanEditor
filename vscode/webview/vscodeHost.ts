@@ -163,11 +163,12 @@ export function vscodeHost(): EditorHost {
       return new Promise((resolve) => definitions.set(id, resolve))
     },
     navigate: (direction) => post({ type: 'navigate', direction }),
-    selectionChanged(file, { anchor, head }) {
+    selectionChanged(file, { anchor, head, math }) {
       if (file !== opened?.file) return
       // Lines are the same in the document, which may only differ in spaces at the ends of lines.
       const text = page.textOf(file)
-      post({ type: 'selection', anchor: positionIn(text, anchor), head: positionIn(text, head) })
+      const at = (pos: number) => positionIn(text, pos)
+      post({ type: 'selection', anchor: at(anchor), head: at(head), ...(math && { math: { from: at(math.from), to: at(math.to) } }) })
     },
   }
 }

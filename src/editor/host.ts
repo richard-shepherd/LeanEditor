@@ -84,6 +84,8 @@ export interface Page {
 export interface Selection {
   anchor: number
   head: number
+  /** In an open math field, its math's Lean so far, which the cursor is in. */
+  math?: { from: number; to: number }
 }
 
 /** What the page needs from its host. */

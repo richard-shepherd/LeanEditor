@@ -15,8 +15,11 @@ export type FromPage =
   | { type: 'shown'; text: string }
   /** Something went wrong in the page. */
   | { type: 'error'; message: string }
-  /** The cursor, or a selection from `anchor` to `head`, in the page's text (which may be ahead of the document's). */
-  | { type: 'selection'; anchor: LinePosition; head: LinePosition }
+  /**
+   * The cursor, or a selection from `anchor` to `head`, in the page's text (which may be ahead of the document's).
+   * In an open math field, `math` is its math's Lean so far.
+   */
+  | { type: 'selection'; anchor: LinePosition; head: LinePosition; math?: { from: LinePosition; to: LinePosition } }
   /** The infoview's key was pressed. */
   | { type: 'toggleInfoview' }
   /** Asks for Lean's hover info at `position`, answered with a `hover` of the same `id`. */
