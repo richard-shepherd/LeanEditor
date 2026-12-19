@@ -38,14 +38,17 @@ export function commentAt(text: string, pos: number): { start: number; end: numb
 
 function tryParse(lean: string): Expr | null {
   try {
-    return parseExpr(lean)
+    return parseExpr(lean, { partial: true })
   } catch (e) {
     if (e instanceof UnsupportedError) return null
     throw e
   }
 }
 
-/** Whether it's more than the name of a tactic, lemma or hypothesis, such as `simp` or `sq_nonneg a`. */
+/**
+ * Whether it's more than the name of a tactic, lemma or hypothesis, such as `simp` or `sq_nonneg a`.
+ * An operator with a side missing, as in `≤ 1`, counts.
+ */
 function isMath(e: Expr): boolean {
   if (e.kind === 'name') return /^\p{L}[₀-₉]*'*$/u.test(e.text)
   if (e.kind === 'app') return isMath(e.fn)

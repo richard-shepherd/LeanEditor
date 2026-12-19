@@ -1,6 +1,6 @@
 import { fromLatex, matchSpelling } from '../core/fromLatex.ts'
 import { tokenize } from '../core/lexer.ts'
-import { UnsupportedError, parseExpr } from '../core/parser.ts'
+import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { namesFor, namesInComment, type Names } from '../core/scope.ts'
 import { toLatexLines } from '../core/toLatex.ts'
@@ -51,16 +51,16 @@ export function convertEdit(text: string, piece: Piece, end: number, latex: stri
   const own = lean
   if (place === 'comment' && lean) lean = `\`${lean}\``
   const newText = text.slice(0, piece.from) + lean + text.slice(piece.to)
-  if (place) return { lean, text: newText, problem: null, isFinished: !own || parse(own) !== null }
+  if (place) return { lean, text: newText, problem: null, isFinished: !own || parse(own, { partial: place === 'comment' }) !== null }
   const newEnd = end + lean.length - original.length
   // Leaving a box empty deletes it.
   const isDeleted = newText.slice(piece.expression, newEnd).trim() === ''
   return { lean, text: newText, problem: null, isFinished: isDeleted || isDrawable(newText, piece.expression, newEnd) }
 }
 
-function parse(lean: string): Expr | null {
+function parse(lean: string, options?: ParseOptions): Expr | null {
   try {
-    return parseExpr(lean)
+    return parseExpr(lean, options)
   } catch (e) {
     if (e instanceof UnsupportedError) return null
     throw e

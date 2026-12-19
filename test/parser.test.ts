@@ -12,6 +12,8 @@ function shape(e: Expr): string {
       return e.text
     case 'hole':
       return '_'
+    case 'gap':
+      return '·'
     case 'paren':
       return `(${shape(e.body)})`
     case 'neg':
@@ -46,6 +48,43 @@ test.each(['', 'a +', '(a', 'a)', '4n', '4 n', 'a ∧', 'a → b', '|x|', '↑n'
   'unsupported: %j',
   (text) => expect(() => parseExpr(text)).toThrow(),
 )
+
+describe('partial: an operator at the start or end may lack a side, for comments', () => {
+  const partial = (text: string) => parseExpr(text, { partial: true })
+  test.each([
+    ['≤ 1', '[· ≤ 1]'],
+    ['+ 1', '[· + 1]'],
+    ['* 2 + 1', '[[· * 2] + 1]'],
+    ['- 1', '[-1]'],
+    ['n ^ 2 +', '[[n ^ 2] + ·]'],
+    ['n ≤', '[n ≤ ·]'],
+    ['a -', '[a - ·]'],
+    ['∧ p', '[· ∧ p]'],
+    ['≤', '[· ≤ ·]'],
+    ['a + b', '[a + b]'],
+  ])('%s', (text, expected) => expect(shape(partial(text))).toBe(expected))
+
+  test.each(['', 'a + + b', '(≤ 1)', '(a +)', 'a ≤ ∧ b', '4n'])('still unsupported: %j', (text) => {
+    expect(() => partial(text)).toThrow()
+  })
+
+  test.each([
+    ['≤ 1', '\\le 1', '≤ 1'],
+    ['≠ 2', '\\ne 2', '≠ 2'],
+    ['+ 1', '+ \\: 1', '+ 1'],
+    ['n ^ 2 +', 'n^{2} +', 'n ^ 2 +'],
+    ['n ^ 2 ≤ 1 <', 'n^{2} \\le 1 <', 'n ^ 2 ≤ 1 <'],
+  ])('%s is drawn as %s', (text, latex, lean) => {
+    expect(toLatex(partial(text))).toBe(latex)
+    expect(toLean(partial(text))).toBe(lean)
+  })
+
+  test('nodes still know their positions', () => {
+    const e = partial(' ≤ 1')
+    if (e.kind !== 'relation') throw new Error('expected a relation')
+    expect([e.left.start, e.left.end, e.right.start]).toEqual([1, 1, 3])
+  })
+})
 
 test('nodes know their source positions', () => {
   const text = 'a  * (b+ 1)'

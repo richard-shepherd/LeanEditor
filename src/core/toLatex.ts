@@ -12,7 +12,7 @@ const RELATION_LATEX: Record<RelationOp, string> = {
 }
 
 /** Renders a tree as WA-style LaTeX, all on one line. */
-export const toLatex = (e: Expr): string => new Renderer('').latex(e)
+export const toLatex = (e: Expr): string => new Renderer('').latex(e).trim()
 
 /**
  * Renders a tree with the line breaks it has in `source`, the text its node positions refer to.
@@ -42,6 +42,8 @@ class Renderer {
         return nameLatex(e.text)
       case 'hole':
         return '\\_'
+      case 'gap':
+        return ''
       case 'paren':
         return brackets(this.breaks(e.start, e.body.start) + this.latex(e.body) + this.breaks(e.body.end, e.end))
       case 'neg':
@@ -91,7 +93,8 @@ class Renderer {
     const before = this.breaks(e.left.end, at)
     const after = this.breaks(at, e.right.start)
     // With nothing to its left, `+` or `-` would be drawn as a sign, tight against its operand.
-    const space = before && e.kind === 'binary' ? '\\: ' : ''
+    // MathLive ignores `{}` for this.
+    const space = e.kind === 'binary' && (before || e.left.kind === 'gap') ? '\\: ' : ''
     return `${left} ${before}${symbol} ${space}${after}${right}`
   }
 

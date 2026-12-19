@@ -1,5 +1,5 @@
 import { commentAt } from '../core/commentMath.ts'
-import { UnsupportedError, parseExpr } from '../core/parser.ts'
+import { UnsupportedError, parseExpr, type ParseOptions } from '../core/parser.ts'
 import { findMathRanges } from '../core/scanner.ts'
 import { toLatex } from '../core/toLatex.ts'
 import { withoutBackticks, type Piece } from './pieces.ts'
@@ -30,13 +30,13 @@ export function findNewMath(text: string, from: number, to: number): Piece | nul
   }
   const source = text.slice(from, to)
   if (source.includes('\n')) return null
-  return { from, to, latex: textToLatex(withoutBackticks(source)), expression: from, place: comment ? 'comment' : 'code', ...(from < to && { isConversion: true }) }
+  return { from, to, latex: textToLatex(withoutBackticks(source), { partial: comment !== undefined }), expression: from, place: comment ? 'comment' : 'code', ...(from < to && { isConversion: true }) }
 }
 
 /** Reads math typed as text. It may be Lean, or written more freely, as in `a^2+3ab<=0` or `a=b=c`. */
-export function textToLatex(text: string): string {
+export function textToLatex(text: string, options?: ParseOptions): string {
   try {
-    return toLatex(parseExpr(text))
+    return toLatex(parseExpr(text, options))
   } catch (e) {
     if (!(e instanceof UnsupportedError)) throw e
   }

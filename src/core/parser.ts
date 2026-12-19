@@ -13,15 +13,26 @@ export const KEYWORDS = new Set(
 
 const RELATIONS = new Set<string>(['=', '≠', '<', '>', '≤', '≥', '<=', '>='] satisfies RelationOp[])
 const BINARY = new Set<string>(['+', '-', '*', '/', '^'] satisfies BinaryOp[])
+const LOGIC = new Set<string>(['∧', '∨'] satisfies LogicOp[])
 
 export const isRelation = (t: Token | undefined) => t?.kind === 'sym' && RELATIONS.has(t.text)
 
-export function parseExpr(text: string): Expr {
-  return parseTokens(tokenize(text))
+export interface ParseOptions {
+  /**
+   * Allows an operator with nothing on one side, at the start or the end, as in `≤ 1` or `n ^ 2 +`.
+   * The missing side is a `gap`. For comments, where math is prose, not something Lean checks.
+   */
+  partial?: boolean
 }
 
+export function parseExpr(text: string, options: ParseOptions = {}): Expr {
+  return parseTokens(tokenize(text), options)
+}
+
+const isOperator = (t: Token | undefined) => t?.kind === 'sym' && (RELATIONS.has(t.text) || BINARY.has(t.text) || LOGIC.has(t.text))
+
 /** Parses tokens as one complete expression. Node positions are the tokens' own offsets. */
-export function parseTokens(tokens: Token[]): Expr {
+export function parseTokens(tokens: Token[], { partial = false }: ParseOptions = {}): Expr {
   // Comments aren't part of the tree, so an expression containing one couldn't round-trip.
   if (tokens.some((t, i) => i > 0 && t.afterComment)) throw new UnsupportedError('comment inside expression')
 
@@ -55,8 +66,17 @@ export function parseTokens(tokens: Token[]): Expr {
     return null
   }
 
+  /** The missing side of an operator at the start or the end, if that's allowed here. */
+  function gap(): Expr | null {
+    if (!partial) return null
+    if (pos === 0 && isOperator(tokens[0])) return { kind: 'gap', start: tokens[0]!.start, end: tokens[0]!.start }
+    const last = tokens[pos - 1]
+    if (pos === tokens.length && isOperator(last)) return { kind: 'gap', start: last!.end, end: last!.end }
+    return null
+  }
+
   function application(): Expr {
-    const fn = atom() ?? fail()
+    const fn = atom() ?? gap() ?? fail()
     const args: Expr[] = []
     for (let arg = atom(); arg; arg = atom()) args.push(arg)
     if (args.length === 0) return fn

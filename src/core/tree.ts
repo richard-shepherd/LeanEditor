@@ -21,6 +21,8 @@ export type Expr = Span &
     | { kind: 'name'; text: string }
     /** `_`, the carried-over left-hand side of a calc step. */
     | { kind: 'hole' }
+    /** Nothing, where an operator at the start or end of math in a comment lacks a side, as in `≤ 1`. */
+    | { kind: 'gap' }
     | { kind: 'paren'; body: Expr }
     | { kind: 'neg'; arg: Expr }
     | { kind: 'binary'; op: BinaryOp; left: Expr; right: Expr }
@@ -46,6 +48,7 @@ export function precOf(e: Expr): number {
     case 'num':
     case 'name':
     case 'hole':
+    case 'gap':
     case 'paren':
       return PREC.atom
     case 'app':
