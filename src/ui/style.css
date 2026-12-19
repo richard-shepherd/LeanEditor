@@ -26,8 +26,10 @@
 }
 
 /* The editor fills the window, as VS Code's own does its tab, and scrolls inside it. */
+/* VS Code gives webview pages padding at the sides, which would push the editor in from the tab's edge. */
 body {
   margin: 0;
+  padding: 0;
 }
 
 #editor {
@@ -36,6 +38,11 @@ body {
 
 #editor .cm-editor {
   height: 100%;
+}
+
+/* CodeMirror's dotted outline when it has the focus: VS Code's own editor has none. */
+#editor .cm-editor.cm-focused {
+  outline: none;
 }
 
 #editor .cm-scroller {

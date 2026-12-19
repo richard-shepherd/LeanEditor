@@ -16,7 +16,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   or key, nor a size setting. The defaults stay our greys, not the theme's line-number colours (Light+'s are teal).
   Then, at his request: with line numbers off, the gutter's edge is hidden and the text starts half as far in
   (0.875rem, not 1.75rem; `cm-noLineNumbers` on the editor). He said both look "loads better"; no setting for the
-  distance wanted, for now. **Line numbers done.**
+  distance wanted, for now. **Line numbers done.** Then, also at his request: the editor starts at the tab's left edge
+  (VS Code's default webview `body` padding of 20px is reset) and CodeMirror's dotted focus outline is gone.
+  **Awaiting his feedback** on that.
 - Session 26: he confirmed session 25's Ctrl+M / Ctrl+L bindings and session 24's status bar and Go to Line.
 - **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
   box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
@@ -78,7 +80,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
-- **Tests:** 465 unit tests and browser tests on a minimal test page (`npm test`), 29 in a real VS Code
+- **Tests:** 465 unit tests and browser tests on a minimal test page (`npm test`), 30 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions

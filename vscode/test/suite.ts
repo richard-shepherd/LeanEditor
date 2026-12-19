@@ -474,6 +474,16 @@ test('Go to Line puts the cursor on a line, or at a line and column', async () =
   await documentIs(START.replace('  simp', '  xsimp'))
 })
 
+test('the editor starts at the left edge of its tab, with no outline when it has the focus', async () => {
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  const edge = await frame.locator('.cm-editor').evaluate((e) => {
+    const style = getComputedStyle(e)
+    return { left: e.getBoundingClientRect().left, outline: style.outlineStyle }
+  })
+  assert.deepEqual(edge, { left: 0, outline: 'none' })
+})
+
 test('Toggle Line Numbers, and Ctrl+K Ctrl+N in the page, turn them off and back on; the settings reach the page', async () => {
   await setDocument(START)
   const frame = await editor()
