@@ -266,6 +266,40 @@ Each one ends with something the user can try.
     its image loading, the ✓✓ still there after `listenToLeanAgain`, which forgets what Lean said and
     listens again as if we'd only just started (fails without reading the stored messages), then 🛠
     and an error icon for an unfinished proof).
+- **Before E4: editor features from VS Code** (session 20, the user's request and question; order agreed).
+  VS Code's text editor offers many features LeanMN lacks. **What can be inherited:** Lean's data, through
+  VS Code's `vscode.execute*Provider` commands, as hovers already are (so other extensions' providers for
+  Lean files come too). **What can't:** VS Code's editor UI (popups, lightbulb, peek, Find, Outline), as its
+  commands act on the active *text* editor and ours is a webview. So each feature is: the page asks the
+  extension, the extension asks VS Code's providers, and the page draws it, usually with a CodeMirror
+  package. Rejected: running VS Code's command in a hidden text editor with its cursor matched to ours
+  (popups in the wrong place), and Monaco in place of CodeMirror (a rewrite, and still no language features
+  in a webview). Summarise each feature to the user before building it.
+  1. **Go to Definition: F12 and Ctrl+click** (proposed, next). The page sends the cursor's position, the
+     extension calls `vscode.executeDefinitionProvider` (`Location` or `LocationLink`). Same file: move our
+     cursor there and scroll it into view. Another file (Mathlib, core, the project): open it in VS Code's
+     text editor at the definition, as F12 does. Several places: the first (Lean nearly always gives one).
+     On drawn math: nothing for now (as with hovers). **Check Alt+← (Go Back):** VS Code should come back to
+     our tab, but may not restore our cursor, as it only remembers positions in text editors; if not, we
+     remember it. Tests: a made-up definition provider in `test:vscode` (F12 and Ctrl+click, same file and
+     another), and a real one in `test:lean` (e.g. a core lemma such as `Nat.add_comm`). F12 must be caught
+     by the page so VS Code's own binding doesn't also run (see `vscodeHost.ts`'s key handling).
+  2. **Find and Replace: Ctrl+F, Ctrl+H.** None at present. `@codemirror/search`. Should search the Lean
+     inside drawn math too (matches in math: open it, or select the whole math), and be styled like the rest.
+     Works in the test page as well as VS Code.
+  3. **Autocompletion** of lemma and tactic names: Ctrl+Space and as you type, in the text (maybe in math
+     fields later). `@codemirror/autocomplete`, fed by `vscode.executeCompletionItemProvider`. Probably the
+     biggest gap for someone learning Mathlib's names. Medium.
+  4. **Quick fixes: Ctrl+. and a lightbulb.** `vscode.executeCodeActionProvider`, then apply the action's
+     edit (or run its command). Lean and Mathlib offer some, including "Try this" suggestions. Small to medium.
+  5. Then, if the user wants them (each small once 1 is done): **highlighting other uses of the name under
+     the cursor** (`vscode.executeDocumentHighlights`), **Find All References** (Shift+F12,
+     `vscode.executeReferenceProvider`, results in a list), **Rename** (F2, `vscode.executeDocumentRenameProvider`,
+     a `WorkspaceEdit`), **Peek Definition** (Alt+F12), **Lean's own commands** that act on the active text
+     editor, such as Restart File (also not done in E3's infoview).
+  6. Lower: Outline view, breadcrumbs, Go to Symbol in File (Ctrl+Shift+O). Multiple cursors (Ctrl+D,
+     Alt+click) are a small CodeMirror add-on. Already there from CodeMirror's default keys: Alt+↑/↓ (move
+     lines), select line, bracket matching and others.
 - **E4 — Settings, polish, packaging.**
   - How the math looks becomes VS Code settings (the temporary controls were removed in session 18,
     leaving the user's choices fixed in `style.css`), and so do colours (or the
