@@ -6,11 +6,12 @@ playground that came first (now removed), is in `_notes/playground-plan.md`.
 
 ## Current phase
 - **The host is a VS Code extension with a custom editor (Option B)**, chosen after a spike
-  (session 11, since removed). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info and its
-  ✓✓ marks and gutter icons after them. **The playground was removed in session 20** (the user's request: he no longer uses
+  (session 11, since removed). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info, its
+  ✓✓ marks and gutter icons, and Go to Definition (session 22) after them. **The playground was removed in session 20** (the user's request: he no longer uses
   it). Only a minimal test page is left (`test/page/`, used by `test/browser.test.ts`), with an in-memory document synced by
-  the extension's own `DocumentSync`. Next: "editor features from VS Code" (session 20, agreed order: Go to Definition with
-  F12 / Ctrl+click, Find and Replace, autocompletion, quick fixes), then E4 (settings, polish, packaging). The code is in `vscode/`
+  the extension's own `DocumentSync`. Next: definitions in other files opening in LeanMN rather than the text editor
+  (proposed in session 22, awaiting the user's OK; see the notes' "Where we are"), then the rest of "editor features from
+  VS Code" (agreed order: Find and Replace, autocompletion, quick fixes), then E4 (settings, polish, packaging). The code is in `vscode/`
   and `src/`.
 - The user tries the extension with `_run-vs.cmd`, which builds it and opens his Scratchpad project
   in an Extension Development Host window.

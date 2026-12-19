@@ -6,24 +6,24 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 22 (2026-12-19).** Go to Definition built (F12, Ctrl+click, Go Back/Forward); the user tried it
-  and it works. **Proposed next, awaiting his OK to build:** open a definition in another file in LeanMN rather
-  than the text editor (the user's idea: the Lean extension's own infoview, which opens for text editors, is
-  confusing), as a preview tab, read-only for library files (`.lake`, the toolchain); "Reopen as Text" stays.
-  Timed on the test page (session 22): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms, the largest Mathlib
-  file (1,575 lines) ~70 ms, scrolling to the end ~25 ms. A keystroke costs ~80 ms in Prelude and ~35 ms in a
-  1,500-line file, against ~15 ms in a 187-line fixture: some work per edit is over the whole file. Moot for
-  read-only files; worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib (its notation
-  is mostly not parsed yet). Still unknown: whether Lean checks a core file open only in our editor. Still to judge:
-  no underline yet when holding Ctrl over a name, as VS Code has.
-  **When resuming:** remind him to push if needed; summarise this step and get his OK, then build it. Sketch: in
-  `vscode/src/definitions.ts`, open the target with `vscode.openWith(uri, 'leanMN.editor', { preview: true })` and
-  send the page a `select` once it's ready (it opens without a cursor otherwise); read-only from the provider (the
-  page's `host.editable` is per page, set from the file's path); Go Back between two LeanMN tabs replaces the
-  `leanMN.goBack` text-editor workaround, which may go (check VS Code's own history with two custom editors first).
-  Tests: update the `test:vscode` and `test:lean` F12 tests, which expect a text editor.
+- **Last session: 22 (2026-12-19).** Go to Definition was built (F12, Ctrl+click, Go Back/Forward); the user tried
+  it and it works. The session ended there, to continue in a new one.
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the step below: summarise it,
+  get his OK, and build it.
+- **Next step, proposed and awaiting his OK: definitions in other files open in LeanMN**, not VS Code's text editor
+  (the user's idea: the Lean extension opens its own infoview for a Lean file in a text editor, which is confusing
+  beside ours). Claude's proposal, discussed with him: open the definition as a LeanMN **preview tab**; **read-only**
+  for library files (under `.lake` or the toolchain), editable for the project's own; "Reopen as Text" stays.
+  Speed was checked first and is fine (see "Things to know"). Sketch: in `vscode/src/definitions.ts`, open the target
+  with `vscode.openWith(uri, 'leanMN.editor', { preview: true })` and send the page a `select` once it's ready;
+  read-only set per page from the file's path (the page's `host.editable`). Go Back between two LeanMN tabs replaces
+  the `leanMN.goBack` text-editor workaround, which may go: check VS Code's own history with two custom editors first.
+  To check while building: whether Lean checks a core file such as `Init/Prelude.lean` open only in our editor (if
+  not, it still shows, without goals). Tests: update the F12 tests in `test:vscode` and `test:lean`, which expect a
+  text editor. Details in `extension-plan.md`, "Before E4", item 1.
+- **Waiting for the user's judgement:** no underline yet when holding Ctrl over a name, as VS Code has (add it?).
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
-  1. ~~Go to Definition~~ (built, session 22; see `extension-plan.md`).
+  1. ~~Go to Definition~~ (built, session 22), and next its definitions elsewhere opening in LeanMN (above).
   2. **Find and Replace** (`@codemirror/search`), which should look at the Lean inside drawn math too.
   3. **Autocompletion** (`@codemirror/autocomplete`, fed by Lean).
   4. **Quick fixes** (Ctrl+. / code actions, which include "Try this").
@@ -163,6 +163,13 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - The user tries the extension with `_run-vs.cmd`, never F5.
 
 ## Things to know when working on it
+- **Speed on big files** (session 22, the test page in Edge): opening `Init/Prelude.lean` (6,189 lines) takes ~100 ms,
+  the largest Mathlib file (`Analysis/RCLike/Basic.lean`, 1,575 lines) ~70 ms, scrolling to the end ~25 ms. A
+  keystroke costs ~80 ms in Prelude and ~35 ms in a 1,500-line file, against ~15 ms in a 187-line fixture: some work
+  per edit is over the whole file. Worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib,
+  as most of its notation isn't parsed yet.
+- **Key bindings in `package.json`:** give a `win` key as well as `linux` and `mac`. The test VS Code used the `linux`
+  key on Windows otherwise.
 - **The Lean extension's internals** (not a documented API, kept in `vscode/src/lean.ts`; check when it updates):
   `(await ext.activate()).allFeatures()` → `clientProvider.getClients()`, each with `sendRequest`. Its
   `diagnosticsChanged` gives all of a file's messages each time, with `leanTags` (1 unsolved goals, 2 goals
