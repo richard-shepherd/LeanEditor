@@ -3,7 +3,7 @@ import { isolateHistory } from '@codemirror/commands'
 import { EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
-import { highlighting, longLines } from './highlighting.ts'
+import { highlighting } from './highlighting.ts'
 import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress } from './host.ts'
 import { indentGuides } from './indentGuides.ts'
 import { changesFrom, mapRange } from './feedbackRanges.ts'
@@ -35,8 +35,7 @@ export function startPage(host: EditorHost) {
     EditorState.create({
       doc: normalise(file.text),
       extensions: [
-        // Lean's own checks replace ours, such as the one for long lines.
-        host.hasLean ? leanFeedback : longLines,
+        leanFeedback,
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
         lineNumbers(),

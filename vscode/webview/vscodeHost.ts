@@ -129,7 +129,6 @@ export function vscodeHost(): EditorHost {
 
   return {
     editable: true,
-    hasLean: true,
     start(started) {
       page = started
       window.addEventListener('message', (event: MessageEvent<ToPage>) => receive(event.data))

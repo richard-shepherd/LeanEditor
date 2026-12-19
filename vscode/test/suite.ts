@@ -306,12 +306,6 @@ test('math being typed keeps the keyboard when the unsolved-goals mark on its li
   await waitFor('the field to close', () => frame.locator('math-field').count(), (n) => n === 0)
 })
 
-test("long lines are left to Lean's linter", async () => {
-  await setDocument(`${START}-- ${'x'.repeat(120)}\n`)
-  const frame = await editor()
-  assert.equal(await frame.locator('.too-long').count(), 0)
-})
-
 test("Lean's hover info shows when the mouse rests on a word, below any message there", async () => {
   await setDocument(START)
   const frame = await editor()

@@ -1,1 +1,0 @@
-npm start -- D:\code\Lean\Scratchpad\Scratchpad\lean-editor-test.lean

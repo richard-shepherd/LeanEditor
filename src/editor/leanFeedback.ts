@@ -51,11 +51,11 @@ const underlinesFor = (state: EditorState): DecorationSet =>
   )
 
 /**
- * Outer decorations, like the long lines', so that they go round the math, not into it.
+ * Outer decorations, so that they go round the math, not into it.
  *
- * While a math field is open, the underlines on its line stay as they are, as in the playground the
- * long lines do. Changing them makes the editor draw the line again, which moves the field to a new
- * element and takes away its keyboard focus, closing it. The line catches up when the field closes.
+ * While a math field is open, the underlines on its line stay as they are. Changing them makes the
+ * editor draw the line again, which moves the field to a new element and takes away its keyboard
+ * focus, closing it. The line catches up when the field closes.
  */
 const underlines = StateField.define<DecorationSet>({
   create: underlinesFor,

@@ -1,8 +1,6 @@
 import { StateField, type Text } from '@codemirror/state'
 import { Decoration, EditorView, type DecorationSet } from '@codemirror/view'
 import { highlight } from '../core/highlight.ts'
-import { LIMIT, checksLongLines, findLongLines } from './longLines.ts'
-import { mathState } from './math.ts'
 
 const colour = (doc: Text): DecorationSet =>
   Decoration.set(
@@ -17,17 +15,3 @@ export const highlighting = StateField.define<DecorationSet>({
   update: (decorations, tr) => (tr.docChanged ? colour(tr.newDoc) : decorations),
   provide: (field) => EditorView.decorations.from(field),
 })
-
-/** Underlines the part of each line that's past the limit. */
-export const longLines = [checksLongLines.of(true), EditorView.outerDecorations.compute(['doc', mathState], (state) =>
-  Decoration.set(
-    findLongLines(state.doc.toString(), state.field(mathState).pieces).map(({ from, to, length }) =>
-      Decoration.mark({
-        class: 'too-long',
-        // Without this, math that starts at the same place wouldn't be underlined.
-        inclusive: true,
-        attributes: { title: `This line is ${length} characters long in Lean. Mathlib's limit is ${LIMIT}.` },
-      }).range(from, to),
-    ),
-  ),
-)]

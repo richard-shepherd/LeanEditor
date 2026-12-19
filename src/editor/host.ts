@@ -1,5 +1,5 @@
 /**
- * The link between the page (our editor) and whatever hosts it: the playground's server, or VS Code.
+ * The link between the page (our editor) and whatever hosts it: VS Code, or the browser tests' page.
  * The host decides which file is shown and where its text comes from, and the page tells it about edits.
  */
 
@@ -83,11 +83,6 @@ export interface Selection {
 export interface EditorHost {
   /** Whether the text can be edited. */
   readonly editable: boolean
-  /**
-   * Whether the host passes on Lean's feedback (`setDiagnostics`, `setProgress`). If so, the page
-   * leaves its own checks to Lean, such as the one for long lines, which Lean's linter does.
-   */
-  readonly hasLean: boolean
   /** Called once the page is ready. The host then shows a file when it has one. */
   start(page: Page): void
   /** The text to save of `file` has changed in the page. */

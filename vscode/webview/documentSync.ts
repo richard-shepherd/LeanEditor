@@ -6,7 +6,7 @@
  * refuses it if the document has changed since: the page then gets the new version, and sends its edit
  * again on top of that.
  *
- * As in the playground, the document gets the text tidied: no spaces at the ends of lines, and one
+ * The document gets the text tidied: no spaces at the ends of lines, and one
  * newline at the end. These are the Lean extension's rules for saving, so with auto-save on, the save
  * never removes a space that's just been typed. The page keeps what was typed.
  */

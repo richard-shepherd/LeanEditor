@@ -1,10 +1,12 @@
-/** Types into the real page, in Edge, and checks what ends up in the file. Uses temporary files only. */
-import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+/**
+ * Types into the real page, in Edge, and checks what ends up in the document. The page is
+ * `test/page`, the editor with a stand-in host that keeps the document in memory.
+ */
+import { resolve } from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright-core'
+import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import type { TestHost } from './page/main.ts'
 
 const START = `import Mathlib
 
@@ -17,46 +19,38 @@ example {a b : ℝ} : a = b := by
   simp
 `
 
-let dir: string
-let path: string
-let server: ChildProcess
+let server: ViteDevServer
 let url: string
 let browser: Browser
 let page: Page
 const errors: string[] = []
 
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'lean-mn-'))
-  path = join(dir, 'Test.lean')
-  await writeFile(path, START)
-  server = spawn(process.execPath, ['server/main.ts', path], { env: { ...process.env, PORT: '0' } })
-  url = await new Promise((resolve, reject) => {
-    let output = ''
-    const read = (data: Buffer) => {
-      output += data.toString()
-      const found = /http:\S+/.exec(output)
-      if (found) resolve(found[0])
-    }
-    server.stdout!.on('data', read)
-    server.stderr!.on('data', read)
-    server.on('exit', () => reject(new Error(`The server stopped: ${output}`)))
+  server = await createServer({
+    root: resolve(import.meta.dirname, '..'),
+    server: { host: '127.0.0.1', port: 0 },
+    logLevel: 'warn',
   })
+  await server.listen()
+  url = new URL('test/page/index.html', server.resolvedUrls!.local[0]).href
   browser = await chromium.launch({ channel: 'msedge' })
 }, 60_000)
 
 afterAll(async () => {
   await browser?.close()
-  server?.kill()
-  await rm(dir, { recursive: true, force: true })
+  await server?.close()
 })
 
+declare const testHost: TestHost
+
+/** Opens a new page showing `text`. */
 async function open(text: string) {
-  await writeFile(path, text)
   page = await (await browser.newContext()).newPage()
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url)
-  await page.waitForSelector('.math')
-  await status('Saved')
+  await page.waitForFunction(() => 'testHost' in window)
+  await page.evaluate((t) => testHost.open(t), text)
+  await page.waitForSelector('.cm-line')
 }
 beforeEach(() => void (errors.length = 0))
 afterEach(async () => {
@@ -64,9 +58,10 @@ afterEach(async () => {
   expect(errors).toEqual([])
 })
 
-const file = () => readFile(path, 'utf8')
+/** A change to the document made elsewhere, as by VS Code's text editor. */
+const change = (text: string) => page.evaluate((t) => testHost.change(t), text)
+const file = () => page.evaluate(() => testHost.document())
 const fileIs = (text: string) => vi.waitFor(async () => expect(await file()).toBe(text), 3000)
-const status = (text: string) => vi.waitFor(async () => expect(await page.locator('#status').innerText()).toBe(text), 5000)
 const pause = (ms: number) => page.waitForTimeout(ms)
 const press = (key: string) => page.keyboard.press(key)
 async function type(text: string) {
@@ -96,7 +91,6 @@ example {x : ℝ} (h : 3 * x = 6) : x ^ 2 / 4 ≥ 1 := by
     x ^ 2 / 4 = (3 * x) ^ 2 / 36 := by ring
     _ = 1 := by rw [h]
 `)
-  await status('Saved')
 })
 
 test('a block comment is closed as it is typed', { timeout: 30_000 }, async () => {
@@ -156,8 +150,8 @@ test('a chain such as a = b = c is drawn in a comment', { timeout: 30_000 }, asy
   await type('3m=3*4=12')
   await press('Enter')
   await fileIs(`${START}\n-- a) \`3 * m = 3 * 4 = 12\`\n`)
-  // After a reload, it can only come from the file
-  await page.reload()
+  // Opened again, it can only come from the document
+  await page.evaluate((t) => testHost.open(t), await file())
   await vi.waitFor(async () => expect(await page.locator('.math').count()).toBe(count + 1), 5000)
 })
 
@@ -179,22 +173,23 @@ test('math can be entered anywhere', { timeout: 30_000 }, async () => {
   await fileIs('example {a b : ℝ} : a = b := by\n  nlinarith [sq_nonneg (3 * a - b ^ 2 + 1)]\n')
 })
 
-test('looking without changing anything never writes, and line endings are kept', { timeout: 30_000 }, async () => {
-  const mixed = START.replace(/\n/g, '\r\n').replace('\r\n  calc', '\n  calc')
-  await open(mixed)
-  const { mtimeMs } = await stat(path)
+test('looking without changing anything never edits', { timeout: 30_000 }, async () => {
+  // Untidy, with a space at the end of a line, which an edit would remove.
+  const untidy = START.replace('by\n  calc', 'by \n  calc')
+  await open(untidy)
   for (const key of ['Enter', 'Escape', 'ArrowDown']) {
     await openMath(1)
     await press(key)
   }
   await press('Escape')
   await pause(600)
-  expect((await stat(path)).mtimeMs).toBe(mtimeMs)
+  expect(await page.evaluate(() => testHost.edits())).toBe(0)
+  expect(await file()).toBe(untidy)
   await openMath(1)
   await press('End')
   await type('+y')
   await press('Enter')
-  await fileIs(mixed.replace(': x = 1 :=', ': x = 1 + y :='))
+  await fileIs(START.replace(': x = 1 :=', ': x = 1 + y :='))
 })
 
 test('unfinished math is saved if it has some Lean, and kept in the page if not', { timeout: 30_000 }, async () => {
@@ -225,7 +220,7 @@ test('unfinished math is saved if it has some Lean, and kept in the page if not'
 test('changes from elsewhere come in, and undoing one is saved', { timeout: 30_000 }, async () => {
   await open(START)
   const changed = START.replace('simp', 'norm_num')
-  await writeFile(path, changed)
+  await change(changed)
   await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('norm_num'), 3000)
   await pause(500)
   expect(await file()).toBe(changed)
@@ -234,57 +229,6 @@ test('changes from elsewhere come in, and undoing one is saved', { timeout: 30_0
   await fileIs(START)
   await press('Control+y')
   await fileIs(changed)
-})
-
-test.each(['#take-file', '#keep-mine'])('a change on both sides at once: %s', { timeout: 30_000 }, async (choice) => {
-  await open(START)
-  // The field holds an edit that hasn't been put in the text yet, and the same math changes in the file.
-  await openMath(1)
-  await press('End')
-  await type('+y')
-  const theirs = START.replace(': x = 1 :=', ': x = 5 :=')
-  await writeFile(path, theirs)
-  await page.waitForSelector('#conflict:not([hidden])')
-  await pause(600)
-  expect(await file()).toBe(theirs)
-  await page.locator(choice).click()
-  await status('Saved')
-  const expected = choice === '#take-file' ? theirs : START.replace(': x = 1 :=', ': x = 1 + y :=')
-  await fileIs(expected)
-  expect(await page.locator('#conflict').isVisible()).toBe(false)
-})
-
-test("the examples aren't saved, and switching files loses nothing", { timeout: 30_000 }, async () => {
-  await open(START)
-  await openMath(1)
-  await press('End')
-  await type('+y')
-  await page.locator('#files button').nth(1).click()
-  const edited = START.replace(': x = 1 :=', ': x = 1 + y :=')
-  await fileIs(edited)
-  await status("Example: changes aren't saved")
-  await goToEnd()
-  await type('-- test')
-  await pause(600)
-  expect(await file()).toBe(edited)
-  // A change that comes in while the file isn't being shown.
-  await writeFile(path, edited.replace('simp', 'norm_num'))
-  await pause(300)
-  await page.locator('#files button').nth(0).click()
-  await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('norm_num'), 3000)
-  await pause(500)
-  expect(await file()).toBe(edited.replace('simp', 'norm_num'))
-})
-
-test('math still being typed is saved when the page is closed', { timeout: 30_000 }, async () => {
-  await open(START)
-  await openMath(1)
-  await press('End')
-  await type('+y')
-  // Closing the only tab of a Playwright context also cancels its requests, which a real browser doesn't do.
-  await page.context().newPage()
-  await page.close({ runBeforeUnload: true })
-  await fileIs(START.replace(': x = 1 :=', ': x = 1 + y :='))
 })
 
 test('turning text into math tidies its spacing', { timeout: 30_000 }, async () => {
@@ -325,32 +269,16 @@ test('End and Home go to the end of the math, then of the line', { timeout: 30_0
   await fileIs(edited.replace('    x = y', '     x = y').replace(' := by ring!', ''))
 })
 
-test('selected math is highlighted, and so is what is past 100 characters', { timeout: 30_000 }, async () => {
-  const long = `    _ = 2 * x := by ring -- ${'long '.repeat(15)}\`x ^ 2\``
-  await open(START.replace('    _ = 2 * x := by ring', long))
-  await vi.waitFor(async () => expect(await page.locator('.too-long .math').count()).toBe(1))
+test('selected math is highlighted', { timeout: 30_000 }, async () => {
+  await open(START.replace('    _ = 2 * x := by ring', '    _ = 2 * x := by ring -- so `x ^ 2`'))
+  const math = page.locator('.cm-line').nth(5).locator('.math').last()
+  await math.waitFor()
   await page.locator('.cm-line').nth(5).click()
   await press('End')
   await press('Shift+Home')
-  const math = (await page.locator('.too-long .math').boundingBox())!
+  const box = (await math.boundingBox())!
   const selected = (await page.locator('.cm-selectionBackground').first().boundingBox())!
-  expect(selected.x + selected.width).toBeGreaterThanOrEqual(math.x + math.width - 1)
-  // While math is being edited, its tooltip says so instead.
-  await page.locator('.too-long .math').click()
-  await vi.waitFor(async () => expect(await page.locator('.long-note').innerText()).toContain('110 characters'))
-})
-
-test("Ctrl+S doesn't save the web page", { timeout: 30_000 }, async () => {
-  await open(START)
-  await page.evaluate(() => {
-    window.addEventListener('keydown', (e) => (document.title = `${e.key} ${e.defaultPrevented}`), { capture: true })
-  })
-  await page.locator('.cm-line').first().click()
-  await press('Control+s')
-  expect(await page.title()).toBe('s true')
-  await openMath(1)
-  await press('Control+s')
-  expect(await page.title()).toBe('s true')
+  expect(selected.x + selected.width).toBeGreaterThanOrEqual(box.x + box.width - 1)
 })
 
 test('math is saved while it is being typed, finished or not, and Esc puts the file back', { timeout: 40_000 }, async () => {
@@ -379,7 +307,7 @@ test('math is saved while it is being typed, finished or not, and Esc puts the f
   await type('+y')
   await fileIs(goal('x = 1 + y'))
   await press('Enter')
-  await status('Saved')
+  await pause(600)
   expect(await file()).toBe(goal('x = 1 + y'))
   await press('Control+z')
   await fileIs(START)
@@ -392,26 +320,23 @@ test('changes from elsewhere while math is being typed', { timeout: 40_000 }, as
   await press('End')
   await type('+y')
   await fileIs(goal)
-  await status('Saved')
   // Before and after the math, which stays open
   const around = goal.replace('import Mathlib', 'import Mathlib.Tactic').replace('simp', 'norm_num')
-  await writeFile(path, goal.replace('import Mathlib', 'import Mathlib.Tactic'))
+  await change(goal.replace('import Mathlib', 'import Mathlib.Tactic'))
   await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('Mathlib.Tactic'), 3000)
-  await writeFile(path, around)
+  await change(around)
   await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('norm_num'), 3000)
   await type('+2')
   await fileIs(around.replace('1 + y', '1 + y + 2'))
-  await status('Saved')
   // The math itself, which replaces what's in the field
   const replaced = around.replace('1 + y', '7')
-  await writeFile(path, replaced)
+  await change(replaced)
   await vi.waitFor(async () => expect(await page.locator('math-field').count()).toBe(0), 3000)
   await pause(600)
   expect(await file()).toBe(replaced)
-  await status('Saved')
 })
 
-test('the file is saved tidily, but the page stays as typed', { timeout: 30_000 }, async () => {
+test('the document gets the text tidied, but the page stays as typed', { timeout: 30_000 }, async () => {
   const before = START.replace('by\n  calc', 'by  \n  calc') + '\n'
   await open(before)
   await goToEnd()
@@ -419,10 +344,9 @@ test('the file is saved tidily, but the page stays as typed', { timeout: 30_000 
   expect(await file()).toBe(before)
   await type('-- One\n  -- Two\n')
   await fileIs(`${START}\n-- One\n  -- Two\n`)
-  await status('Saved')
   // A change from elsewhere leaves the new line, with its indentation and the cursor
   const changed = `${START.replace('simp', 'norm_num')}\n-- One\n  -- Two\n`
-  await writeFile(path, changed)
+  await change(changed)
   await vi.waitFor(async () => expect(await page.locator('.cm-content').innerText()).toContain('norm_num'), 3000)
   await pause(500)
   expect(await file()).toBe(changed)
