@@ -38,6 +38,10 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
   `n^2` finds `n ^ 2`, `2n` finds `2 * n` (if `n` is a variable), and `<=` finds `≤`. A replacement such as `n^3` is put in
   as `n ^ 3`. A note under the box shows the Lean. Regular expressions are searched for as typed.
 - Faint vertical lines show the indentation, as in VS Code.
+- Line numbers are a little smaller than the text, with the cursor line's a little darker. Ctrl+K Ctrl+N (**LeanMN: Toggle
+  Line Numbers**) turns them off and back on. The settings under **LeanMN** set which are shown (`on`, `off`, `relative` to the
+  cursor's line, or every 10th line, `interval`, as VS Code's `editor.lineNumbers`), their size as a fraction of the text's, and
+  their colours, as CSS colours or VS Code theme colours such as `editorLineNumber.foreground`.
 - You can scroll past the end of the file, to type at a comfortable height.
 
 ## Running it

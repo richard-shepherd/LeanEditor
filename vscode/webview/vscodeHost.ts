@@ -115,6 +115,7 @@ export function vscodeHost(): EditorHost {
     else if (message.type === 'gutter') feedback.gutter = message
     else if (message.type === 'unsolvedGoals') feedback.unsolvedGoals = message
     else if (message.type === 'gutterLook') page.setGutterLook(message.look)
+    else if (message.type === 'lineNumbers') page.setLineNumbers(message.look)
     else if (message.type === 'hover') {
       const pending = hovers.get(message.id)
       hovers.delete(message.id)

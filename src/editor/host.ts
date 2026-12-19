@@ -48,6 +48,17 @@ export interface GutterLook {
   unsolvedGoals: { light: string; dark: string }
 }
 
+/** How the line numbers look, from the LeanMN settings. */
+export interface LineNumbersLook {
+  /** As VS Code's `editor.lineNumbers`: every line, none, distances from the cursor's line, or every 10th line. */
+  show: 'on' | 'off' | 'relative' | 'interval'
+  /** Their size, as a fraction of the text's. */
+  size: number
+  /** Their colour, and the cursor line's (any CSS colour). Left out, they're the page's own. */
+  colour?: string
+  cursorColour?: string
+}
+
 /**
  * The page's own commands, which a host that binds their keys runs with `Page.run`:
  * `editAsMath` (Ctrl+M) opens a math field, `editAsLean` (Ctrl+L) switches math to plain Lean,
@@ -78,6 +89,8 @@ export interface Page {
   setUnsolvedGoals(file: PageFile, base: string, lines: number[]): void
   /** How Lean's gutter icons and unsolved-goals marks look, in every file. */
   setGutterLook(look: GutterLook): void
+  /** How the line numbers look, in every file. */
+  setLineNumbers(look: LineNumbersLook): void
   /**
    * Moves the cursor to `from`, selecting up to `to`, and gives the page the focus. Positions are in `textOf`.
    * `isCentred` puts the selection in the middle of the window if it isn't in view, as for a definition.

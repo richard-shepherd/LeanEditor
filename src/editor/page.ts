@@ -1,7 +1,7 @@
 /** The editor itself: Lean source with the math drawn in place. Its host decides what file it shows. */
 import { isolateHistory } from '@codemirror/commands'
-import { Annotation, EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
-import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
+import { Annotation, Compartment, EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
+import { EditorView, drawSelection, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
 import { highlighting } from './highlighting.ts'
 import type { Diagnostic, EditorHost, GutterMark, Page, PageFile, Progress, Selection } from './host.ts'
@@ -11,6 +11,7 @@ import { leanFeedback, setDiagnostics, setGutter, setGutterLook, setProgress, se
 import { find, openFind, openReplace } from './find.ts'
 import { goToDefinition } from './goToDefinition.ts'
 import { leanHover } from './leanHover.ts'
+import { lineNumbers, setLineNumbersStyle, type LineNumbersShown } from './lineNumbers.ts'
 import { normalise } from './lineEndings.ts'
 import {
   changesSavedText,
@@ -34,12 +35,16 @@ const fromHost = Annotation.define<boolean>()
  */
 const onlyHostChanges = EditorState.transactionFilter.of((tr) => (tr.docChanged && !tr.annotation(fromHost) ? [] : tr))
 
+/** Holds the line numbers, which the host's settings can change while the page is open. */
+const lineNumbersSlot = new Compartment()
+
 /** Starts the editor in `#editor`, and hands it to `host`. */
 export function startPage(host: EditorHost) {
   const view = new EditorView({ parent: document.querySelector('#editor')! })
   let shown: PageFile | undefined
   /** The files that aren't being shown, as they were left. */
   const states = new Map<PageFile, EditorState>()
+  let lineNumbersShown: LineNumbersShown = 'on'
 
   const stateOf = (file: PageFile): EditorState =>
     file === shown ? view.state : (states.get(file) ?? createState(file))
@@ -52,7 +57,7 @@ export function startPage(host: EditorHost) {
         // After the messages, so it's below them in the same tooltip.
         host.hover ? leanHover((pos) => host.hover!(file, pos)) : [],
         host.goToDefinition ? goToDefinition((pos) => host.goToDefinition!(file, pos), host.navigate?.bind(host)) : [],
-        lineNumbers(),
+        lineNumbersSlot.of(lineNumbers(lineNumbersShown)),
         // The browser's own highlighting of selected text leaves out the math.
         drawSelection(),
         scrollPastEnd(),
@@ -117,6 +122,15 @@ export function startPage(host: EditorHost) {
       fromLean(file, base, (changes) => setUnsolvedGoals.of(lines.map((pos) => changes.mapPos(pos, 1)))),
 
     setGutterLook,
+
+    setLineNumbers(look) {
+      setLineNumbersStyle(look)
+      if (look.show === lineNumbersShown) return
+      lineNumbersShown = look.show
+      const effects = lineNumbersSlot.reconfigure(lineNumbers(look.show))
+      for (const [file, state] of states) states.set(file, state.update({ effects }).state)
+      view.dispatch({ effects })
+    },
 
     select(file, from, to, isCentred) {
       if (file !== shown) return

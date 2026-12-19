@@ -18,6 +18,7 @@ import {
 } from './lean.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { FromPage, ToPage } from './messages.ts'
+import { lineNumbersLook, toggleLineNumbers } from './lineNumbers.ts'
 import { cursorText, goToLineTarget, offsetsIn, type LinePosition } from './positions.ts'
 
 export const VIEW_TYPE = 'leanMN.editor'
@@ -109,6 +110,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.editAsLean', () => provider.runInPage('editAsLean')),
     vscode.commands.registerCommand('leanMN.find', () => provider.runInPage('find')),
     vscode.commands.registerCommand('leanMN.replace', () => provider.runInPage('replace')),
+    vscode.commands.registerCommand('leanMN.toggleLineNumbers', () => toggleLineNumbers(context.globalState)),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
@@ -407,6 +409,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
         sendUnsolvedGoals()
       }, Math.max(0, wait))
     }
+    const sendLineNumbers = () => send({ type: 'lineNumbers', look: lineNumbersLook() })
     const sendLook = () => send({ type: 'gutterLook', look: gutterLook(hasIcons ? webview.asWebviewUri(iconsFolder!).toString() : undefined) })
 
     /** The page's edit being made: the text it gives, and the version it gave once it's in. */
@@ -448,6 +451,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           sendDiagnostics()
           sendProgress()
           sendLook()
+          sendLineNumbers()
           sendGutter()
           sendUnsolvedGoals()
           this.ready.add(editor)
@@ -506,6 +510,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
         scheduleUnsolvedGoals()
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration('leanMN.lineNumbers')) sendLineNumbers()
         if (!event.affectsConfiguration('lean4') && !event.affectsConfiguration('errorLens')) return
         sendLook()
         sendGutter()

@@ -3,7 +3,7 @@
  * document is kept in memory. It's synced as in VS Code, with `DocumentSync`, so it gets the text
  * tidied, and only when there are edits. The tests reach it through `window.testHost`.
  */
-import type { EditorHost, Page, PageFile } from '../../src/editor/host.ts'
+import type { EditorHost, LineNumbersLook, Page, PageFile } from '../../src/editor/host.ts'
 import { startPage } from '../../src/editor/page.ts'
 import { DocumentSync } from '../../vscode/webview/documentSync.ts'
 
@@ -21,6 +21,8 @@ export interface TestHost {
    * not defined in this file by `theorem`, `lemma` or `def`), and go back or forward in its history.
    */
   asked(): string[]
+  /** How the line numbers look, as from the settings. */
+  setLineNumbers(look: LineNumbersLook): void
 }
 
 declare global {
@@ -100,6 +102,7 @@ window.testHost = {
     opened.document.version++
     opened.sync.received(opened.document.version, text)
   },
+  setLineNumbers: (look) => page.setLineNumbers(look),
 }
 
 startPage(host)

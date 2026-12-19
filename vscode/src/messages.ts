@@ -1,5 +1,5 @@
 /** What our extension and its editor page send each other. Texts have `\n` line endings. */
-import type { Diagnostic, GutterLook, GutterMark, PageCommand, Progress } from '../../src/editor/host.ts'
+import type { Diagnostic, GutterLook, GutterMark, LineNumbersLook, PageCommand, Progress } from '../../src/editor/host.ts'
 import type { LinePosition } from './positions.ts'
 
 /** From the page. */
@@ -53,6 +53,8 @@ export type ToPage =
   | { type: 'unsolvedGoals'; version: number; lines: number[] }
   /** How Lean's icons and unsolved-goals marks look, from the Lean extension's settings. */
   | { type: 'gutterLook'; look: GutterLook }
+  /** How the line numbers look, from LeanMN's settings. */
+  | { type: 'lineNumbers'; look: LineNumbersLook }
   /** Lean's hover info for the `hover` with this `id`: Markdown sections, and the range they're about. */
   | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
   /** Where the name is defined, for the `definition` with this `id`, if it's in the same file (not otherwise). */

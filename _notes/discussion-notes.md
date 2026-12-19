@@ -6,9 +6,16 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 26 (2026-12-19).** He confirmed session 25's Ctrl+M / Ctrl+L as VS Code key bindings (Ctrl+K Ctrl+M
-  works) and session 24's status-bar position and Go to Line (Ctrl+G). The page marks bound keys as dealt with, so
-  CodeMirror and MathLive leave them, and VS Code runs the command, which comes back as a `run` message.
+- **Last session: 27 (2026-12-19).** At his request, ahead of autocompletion: **line numbers**, brought forward from
+  E4 as he wants them less intrusive. Tried first: 85% of the text size, which he said "already looks loads better",
+  so it's the default. Then built (agreed as summarised, key only, no title-bar button): settings
+  `leanMN.lineNumbers.show` (`on`/`off`/`relative`/`interval`, as VS Code's `editor.lineNumbers`), `.size` (fraction of
+  the text, default 0.85), `.color` and `.cursorLineColor` (CSS or a VS Code theme colour id; empty is our faint
+  grey, and a darker grey for the cursor's line), applied at once; and **LeanMN: Toggle Line Numbers**, Ctrl+K
+  Ctrl+N, which flips `show` in the settings (back to what it was before off). VS Code itself has no toggle command
+  or key, nor a size setting. The defaults stay our greys, not the theme's line-number colours (Light+'s are teal).
+  **Awaiting his feedback.**
+- Session 26: he confirmed session 25's Ctrl+M / Ctrl+L bindings and session 24's status bar and Go to Line.
 - **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
   box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
   Lean, so it finds matches in drawn math: the math is highlighted as a whole, and a match there selects the whole math,
@@ -25,7 +32,7 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for his feedback on MN search
-  if he hasn't given it. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
+  and on the line numbers if he hasn't given it. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
   "Before E4", item 3), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
@@ -67,7 +74,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   box over `@codemirror/search`'s query, highlighting and Replace All, with our own stepping, so a match in drawn math
   selects the whole math. **MN in a search** (`searchAsLean.ts`, and `flexiblePattern`/`searchFor` in `findMatches.ts`):
   the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
-- **Tests:** 460 unit tests and browser tests on a minimal test page (`npm test`), 28 in a real VS Code
+- **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
+  marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
+- **Tests:** 464 unit tests and browser tests on a minimal test page (`npm test`), 29 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions

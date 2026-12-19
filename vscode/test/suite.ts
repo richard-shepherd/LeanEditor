@@ -474,6 +474,31 @@ test('Go to Line puts the cursor on a line, or at a line and column', async () =
   await documentIs(START.replace('  simp', '  xsimp'))
 })
 
+test('Toggle Line Numbers, and Ctrl+K Ctrl+N in the page, turn them off and back on; the settings reach the page', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  const gutters = () => frame.locator('.cm-lineNumbers').count()
+  const settings = () => vscode.workspace.getConfiguration('leanMN.lineNumbers')
+  try {
+    await waitFor('line numbers', gutters, (n) => n === 1)
+    await vscode.commands.executeCommand('leanMN.toggleLineNumbers')
+    await waitFor('no line numbers', gutters, (n) => n === 0)
+    assert.equal(settings().get('show'), 'off')
+    await frame.locator('.cm-line').first().click()
+    await press('Control+k')
+    await press('Control+n')
+    await waitFor('line numbers again', gutters, (n) => n === 1)
+    // The keys went no further: the text is as it was.
+    await documentIs(START)
+    await settings().update('size', 1.2, vscode.ConfigurationTarget.Global)
+    const size = (selector: string) => frame.locator(selector).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    const lineSize = await size('.cm-line')
+    await waitFor('bigger line numbers', () => size('.cm-lineNumbers .cm-gutterElement'), (s) => Math.abs(s - 1.2 * lineSize) < 0.5)
+  } finally {
+    for (const key of ['show', 'size']) await settings().update(key, undefined, vscode.ConfigurationTarget.Global)
+  }
+})
+
 test('toggling the infoview', async () => {
   await vscode.commands.executeCommand('leanMN.toggleInfoview')
   await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)

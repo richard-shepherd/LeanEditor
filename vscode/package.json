@@ -63,8 +63,51 @@
         "command": "leanMN.replace",
         "title": "Replace",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.toggleLineNumbers",
+        "title": "Toggle Line Numbers",
+        "category": "LeanMN"
       }
     ],
+    "configuration": {
+      "title": "LeanMN",
+      "properties": {
+        "leanMN.lineNumbers.show": {
+          "type": "string",
+          "enum": ["on", "off", "relative", "interval"],
+          "enumDescriptions": [
+            "Every line's number.",
+            "No line numbers.",
+            "The distance from the cursor's line, which shows its own number.",
+            "Every 10th line's number, and the cursor line's."
+          ],
+          "default": "on",
+          "markdownDescription": "Which line numbers the LeanMN editor shows, as `#editor.lineNumbers#` does for text editors. **LeanMN: Toggle Line Numbers** (Ctrl+K Ctrl+N) turns them off and back on.",
+          "order": 0
+        },
+        "leanMN.lineNumbers.size": {
+          "type": "number",
+          "default": 0.85,
+          "minimum": 0.3,
+          "maximum": 2,
+          "markdownDescription": "The size of the line numbers, as a fraction of the text's: `1` is the same size.",
+          "order": 1
+        },
+        "leanMN.lineNumbers.color": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of the line numbers: a CSS colour, such as `#888` or `gray`, or a VS Code theme colour, such as `editorLineNumber.foreground`. Empty for LeanMN's own faint grey.",
+          "order": 2
+        },
+        "leanMN.lineNumbers.cursorLineColor": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The colour of the cursor line's number, as for `#leanMN.lineNumbers.color#`, such as `editorLineNumber.activeForeground`. Empty for LeanMN's own, a little darker than the others.",
+          "order": 3
+        }
+      }
+    },
     "keybindings": [
       {
         "command": "leanMN.toggleInfoview",
@@ -100,6 +143,12 @@
         "command": "leanMN.replace",
         "key": "ctrl+h",
         "mac": "cmd+alt+f",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.toggleLineNumbers",
+        "key": "ctrl+k ctrl+n",
+        "mac": "cmd+k cmd+n",
         "when": "activeCustomEditorId == leanMN.editor"
       }
     ],

@@ -686,3 +686,25 @@ test('MN in Find and Replace: n^2 finds n ^ 2, 2n<=4 finds 2 * n ≤ 4, and n^3 
   await page.locator('.find-input').nth(1).press('Enter')
   await fileIs(text.replace('n ^ 2', 'n ^ 3'))
 })
+
+test('line numbers can be turned off, made relative to the cursor, and sized and coloured', { timeout: 30_000 }, async () => {
+  await open(START)
+  const numbers = () => page.locator('.cm-lineNumbers .cm-gutterElement').allTextContents()
+  const look = (l: Parameters<TestHost['setLineNumbers']>[0]) => page.evaluate((x) => testHost.setLineNumbers(x), l)
+  // Smaller than the text by default, with the cursor line's number marked.
+  await page.locator('.cm-line').nth(2).click()
+  const cursorLine = page.locator('.cm-lineNumbers .cm-cursorLineNumber')
+  expect(await cursorLine.textContent()).toBe('3')
+  const size = (selector: string) => page.locator(selector).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+  expect(await size('.cm-lineNumbers .cm-gutterElement')).toBeCloseTo(0.85 * (await size('.cm-line')), 0)
+  await look({ show: 'off', size: 0.85 })
+  expect(await page.locator('.cm-lineNumbers').count()).toBe(0)
+  await look({ show: 'relative', size: 1, colour: 'rgb(255, 0, 0)' })
+  expect((await numbers()).slice(1, 5)).toEqual(['2', '1', '3', '1'])
+  expect(await size('.cm-lineNumbers .cm-gutterElement')).toBeCloseTo(await size('.cm-line'), 0)
+  const colour = await page.locator('.cm-lineNumbers .cm-gutterElement').nth(1).evaluate((e) => getComputedStyle(e).color)
+  expect(colour).toBe('rgb(255, 0, 0)')
+  // They follow the cursor.
+  await press('ArrowDown')
+  await vi.waitFor(async () => expect((await numbers()).slice(1, 5)).toEqual(['3', '2', '1', '4']))
+})
