@@ -6,10 +6,12 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 22 (2026-12-19).** Go to Definition built (F12, Ctrl+click, Go Back/Forward). **Feedback
-  awaited** on it: try it on real proofs (a lemma from Mathlib, a hypothesis, a theorem in the same file).
-  Points to judge: the Lean extension opens its own infoview beside ours when a definition opens in a text
-  editor; no underline yet when holding Ctrl over a name, as VS Code has.
+- **Last session: 22 (2026-12-19).** Go to Definition built (F12, Ctrl+click, Go Back/Forward); the user tried it
+  and it works. **Under discussion:** opening a definition in another file in LeanMN rather than the text editor
+  (the user's idea: the Lean extension's own infoview, which opens for text editors, is confusing). Claude's
+  proposal: yes, as a preview tab, read-only for library files (`.lake`, the toolchain), after checking speed on a
+  large file (`Init/Prelude.lean`, a big Mathlib file); "Reopen as Text" stays. Awaiting his OK. Still to judge: no
+  underline yet when holding Ctrl over a name, as VS Code has.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, session 22; see `extension-plan.md`).
   2. **Find and Replace** (`@codemirror/search`), which should look at the Lean inside drawn math too.
