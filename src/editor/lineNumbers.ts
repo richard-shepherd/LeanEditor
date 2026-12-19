@@ -3,7 +3,7 @@
  * cursor's line, or every 10th line. The cursor's line is marked, so it can have its own colour.
  */
 import type { EditorState } from '@codemirror/state'
-import { GutterMarker, gutter, type ViewUpdate } from '@codemirror/view'
+import { EditorView, GutterMarker, gutter, type ViewUpdate } from '@codemirror/view'
 import type { LineNumbersLook } from './host.ts'
 
 export type LineNumbersShown = LineNumbersLook['show']
@@ -47,9 +47,12 @@ function spacerFor(lines: number) {
   return new NumberMarker(String(widest), false)
 }
 
-/** The gutter for `shown`, with CodeMirror's `cm-lineNumbers` class, so it's styled as its own would be. */
+/**
+ * The gutter for `shown`, with CodeMirror's `cm-lineNumbers` class, so it's styled as its own would be. With
+ * none, the editor gets the `cm-noLineNumbers` class instead, which drops the gutter's edge and brings the text in.
+ */
 export function lineNumbers(shown: LineNumbersShown) {
-  if (shown === 'off') return []
+  if (shown === 'off') return EditorView.editorAttributes.of({ class: 'cm-noLineNumbers' })
   return gutter({
     class: 'cm-lineNumbers',
     lineMarker(view, line) {

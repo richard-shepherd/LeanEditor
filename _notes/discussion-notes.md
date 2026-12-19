@@ -14,6 +14,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   grey, and a darker grey for the cursor's line), applied at once; and **LeanMN: Toggle Line Numbers**, Ctrl+K
   Ctrl+N, which flips `show` in the settings (back to what it was before off). VS Code itself has no toggle command
   or key, nor a size setting. The defaults stay our greys, not the theme's line-number colours (Light+'s are teal).
+  Then, at his request: with line numbers off, the gutter's edge is hidden and the text starts half as far in
+  (0.875rem, not 1.75rem; `cm-noLineNumbers` on the editor). Offered, not built: a setting for that distance.
   **Awaiting his feedback.**
 - Session 26: he confirmed session 25's Ctrl+M / Ctrl+L bindings and session 24's status bar and Go to Line.
 - **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style

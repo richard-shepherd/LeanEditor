@@ -182,6 +182,15 @@ body {
   padding-left: var(--line-start);
 }
 
+/* Without line numbers, the gutter's edge only gets in the way, and the text can start nearer the icons. */
+#editor .cm-noLineNumbers .cm-gutters {
+  border-right-color: transparent;
+}
+
+#editor .cm-noLineNumbers .cm-line {
+  --line-start: 0.875rem;
+}
+
 /* The line numbers' size and colours can be set in LeanMN's settings (see `setLineNumbersStyle`). */
 #editor .cm-lineNumbers .cm-gutterElement {
   padding: 0 0.6rem 0 0.75rem;
