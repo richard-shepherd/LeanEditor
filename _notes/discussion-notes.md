@@ -7,7 +7,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 21 (2026-12-19).** Tidying only, at the user's request: the Option B spike, the F5 launch setup and
-  a stale playground build were removed, and these notes were rewritten as current state.
+  a stale playground build were removed, and these notes were rewritten as current state. The user ended the session
+  there, to continue in a new one. **When resuming:** check for unpushed commits (`git status -sb`) and remind him; ask
+  for the feedback below; then confirm the Go to Definition proposal with him and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. **Go to Definition (F12 / Ctrl+click).** Claude's proposal, not yet confirmed by the user: ask VS Code's definition
      providers (`vscode.executeDefinitionProvider`, as for hovers). In the same file, move our cursor. In another file
