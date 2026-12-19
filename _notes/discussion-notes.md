@@ -7,10 +7,10 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 
 ## Where we are
 - **Last session: 23 (2026-12-19).** Definitions in other files now open in LeanMN (a preview tab), read-only for
-  library files, and holding Ctrl underlines the name under the mouse, as a link (both the user's OK, this session).
-  All tests pass (`test:vscode` and `test:lean` too).
-- **Awaiting the user's try-out** (with `_run-vs.cmd`): F12/Ctrl+click into Mathlib or `Init/Prelude.lean`, Go Back
-  and Forward between the tabs, the underline's look (VS Code's link colour), and that a library file won't take typing.
+  library files, and holding Ctrl underlines the name under the mouse, as a link. The user tried them: they work. Then,
+  at his request, as in VS Code: the definition's name is selected, and put in the middle of the window if it's out of
+  view. All tests pass (`test:vscode` and `test:lean` too).
+- **Awaiting the user's try-out** of the selected, centred name.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below:
   summarise it, get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
@@ -44,7 +44,8 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Lean's errors in place (E2)**, its progress bar in the gutter, **the infoview following our cursor (E3)**, Lean
   started by itself, **Lean's hover info**, and **Lean's ✓✓ marks and gutter icons**.
 - **Go to Definition** (F12, Ctrl+click, with the name underlined while Ctrl is held), with Go Back/Forward through its
-  jumps. A definition in another file opens in LeanMN, as a preview tab, read-only for library files.
+  jumps. The name is selected, in the middle of the window if it was out of view. A definition in another file opens in
+  LeanMN, as a preview tab, read-only for library files.
 - **Tests:** 395 unit tests and browser tests on a minimal test page (`npm test`), 24 in a real VS Code
   (`npm run test:vscode`), 9 with real Lean (`npm run test:lean`).
 

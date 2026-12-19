@@ -27,8 +27,11 @@ export interface InfoviewEditor {
   readonly panel: vscode.WebviewPanel
   /** The cursor or selection in the document. */
   readonly selection: LspRange
-  /** Moves the cursor in the editor, and gives it the focus. */
-  select(range: LspRange): void
+  /**
+   * Moves the cursor in the editor, and gives it the focus. `isCentred` puts it in the middle of the window
+   * if it isn't in view, as for a definition.
+   */
+  select(range: LspRange, isCentred?: boolean): void
 }
 
 /** The infoview's page, as our tests use it. */

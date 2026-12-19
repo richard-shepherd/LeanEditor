@@ -6,15 +6,16 @@
  * while Lean starts.
  */
 import * as vscode from 'vscode'
+import type { LspRange } from './infoview.ts'
 import type { LinePosition } from './positions.ts'
 
 /** What this needs of our editors. */
 export interface Editors {
   /**
-   * Shows `uri` in our editor, with the cursor at `at`. If it's open already, the cursor only moves if
-   * `isMoved`, and otherwise stays where it was left.
+   * Shows `uri` in our editor, with `range` selected. If it's open already, it's only selected if `isMoved`,
+   * and otherwise the cursor stays where it was left.
    */
-  showAt(uri: vscode.Uri, at: LinePosition, isMoved: boolean): Promise<void>
+  showAt(uri: vscode.Uri, range: LspRange, isMoved: boolean): Promise<void>
   /** Brings `panel` to the front, with its page focused. */
   reveal(panel: vscode.WebviewPanel): void
 }
@@ -23,7 +24,8 @@ export interface Editors {
 interface Jump {
   from: vscode.WebviewPanel
   to: vscode.Uri
-  at: LinePosition
+  /** The definition's name. */
+  range: LspRange
 }
 
 /** At most this many jumps are kept, as in VS Code's history. */
@@ -41,9 +43,10 @@ export class Definitions {
   /**
    * Goes to the definition at `position` in `uri`, shown in `from`, as VS Code's text editor would, from
    * every definition provider (Lean's, through the Lean extension), taking the first if there are several.
-   * One in the same file is given back, for the page to move to. One elsewhere is shown, giving `null`.
+   * One in the same file is given back (where its name is), for the page to select. One elsewhere is shown,
+   * giving `null`.
    */
-  async goTo(from: vscode.WebviewPanel, uri: vscode.Uri, position: LinePosition): Promise<LinePosition | null> {
+  async goTo(from: vscode.WebviewPanel, uri: vscode.Uri, position: LinePosition): Promise<LspRange | null> {
     const found =
       (await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
         'vscode.executeDefinitionProvider',
@@ -53,15 +56,16 @@ export class Definitions {
     const first = found[0]
     if (!first) return null
     const [to, range] = 'targetUri' in first ? [first.targetUri, first.targetSelectionRange ?? first.targetRange] : [first.uri, first.range]
-    const at = { line: range.start.line, character: range.start.character }
-    if (to.toString() === uri.toString()) return at
+    const at = (p: vscode.Position) => ({ line: p.line, character: p.character })
+    const name = { start: at(range.start), end: at(range.end) }
+    if (to.toString() === uri.toString()) return name
     if (!to.path.endsWith('.lean')) {
-      await vscode.window.showTextDocument(to, { selection: new vscode.Selection(range.start, range.start), preview: true })
+      await vscode.window.showTextDocument(to, { selection: new vscode.Selection(range.start, range.end), preview: true })
       return null
     }
-    this.back = [...this.back, { from, to, at }].slice(-MAX_JUMPS)
+    this.back = [...this.back, { from, to, range: name }].slice(-MAX_JUMPS)
     this.forward = []
-    await this.editors.showAt(to, at, true)
+    await this.editors.showAt(to, name, true)
     return null
   }
 
@@ -82,7 +86,7 @@ export class Definitions {
       if (jump && jump.from === panel) {
         this.forward.pop()
         this.back.push(jump)
-        return void this.editors.showAt(jump.to, jump.at, false)
+        return void this.editors.showAt(jump.to, jump.range, false)
       }
     }
     void vscode.commands.executeCommand(direction === 'back' ? 'workbench.action.navigateBack' : 'workbench.action.navigateForward')

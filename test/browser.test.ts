@@ -435,11 +435,12 @@ test('F12 goes to a definition in the same file, and Alt+← and Alt+→ go back
   await page.locator('.cm-line').nth(3).click()
   await press('End')
   await press('F12')
-  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
+  // The name is selected, so typing replaces it.
+  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !'))
   await press('Alt+ArrowLeft')
   await cursorIsAt(DEFINED.replace('exact t1', 'exact t1!'))
   await press('Alt+ArrowRight')
-  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
+  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem t1!'))
   await press('Alt+ArrowLeft')
   // The page's jumps are used up: VS Code's history is next.
   await press('Alt+ArrowLeft')
@@ -453,6 +454,23 @@ test('F12 goes to a definition in the same file, and Alt+← and Alt+→ go back
   await cursorIsAt(DEFINED.replace('trivial', 'trivial!'))
 })
 
+test('a definition out of view is put in the middle of the window, with its name selected', async () => {
+  await open(`example : True := by\n  exact far\n${'\n'.repeat(200)}theorem far : True := trivial\n`)
+  await page.locator('.cm-line').nth(1).click()
+  await press('End')
+  await press('F12')
+  await vi.waitFor(async () => expect(await page.evaluate(() => getSelection()?.toString())).toBe('far'), 3000)
+  const offCentre = () =>
+    page.evaluate(() => {
+      const line = [...document.querySelectorAll('.cm-line')].find((el) => el.textContent?.startsWith('theorem far'))
+      if (!line) return Infinity
+      const [box, window] = [line.getBoundingClientRect(), document.querySelector('.cm-scroller')!.getBoundingClientRect()]
+      return Math.abs((box.top + box.bottom) / 2 - (window.top + window.bottom) / 2) / box.height
+    })
+  // Within a line or so of the middle.
+  await vi.waitFor(async () => expect(await offCentre()).toBeLessThan(1.5), 3000)
+})
+
 test('Ctrl+click goes to a definition, and Go Back returns to where the click was', async () => {
   await open(DEFINED)
   await page.locator('.cm-line').first().click()
@@ -460,7 +478,7 @@ test('Ctrl+click goes to a definition, and Go Back returns to where the click wa
   await page.keyboard.down('Control')
   await page.mouse.click(x, y)
   await page.keyboard.up('Control')
-  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
+  await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !'))
   await press('Alt+ArrowLeft')
   await cursorIsAt(DEFINED.replace('exact t1', 'exact t!1'))
 })

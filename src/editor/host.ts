@@ -71,8 +71,11 @@ export interface Page {
   setUnsolvedGoals(file: PageFile, base: string, lines: number[]): void
   /** How Lean's gutter icons and unsolved-goals marks look, in every file. */
   setGutterLook(look: GutterLook): void
-  /** Moves the cursor to `from`, selecting up to `to`, and gives the page the focus. Positions are in `textOf`. */
-  select(file: PageFile, from: number, to: number): void
+  /**
+   * Moves the cursor to `from`, selecting up to `to`, and gives the page the focus. Positions are in `textOf`.
+   * `isCentred` puts the selection in the middle of the window if it isn't in view, as for a definition.
+   */
+  select(file: PageFile, from: number, to: number, isCentred?: boolean): void
   /** Gives the page the focus, keeping the cursor where it is. */
   focus(): void
 }
@@ -96,10 +99,10 @@ export interface EditorHost {
   /** Lean's hover info at `pos` in `textOf` the file, or `null` if it has none. */
   hover?(file: PageFile, pos: number): Promise<HoverInfo | null>
   /**
-   * Goes to the definition of the name at `pos` in `textOf` the file. If it's in the same file, gives its
-   * position there, for the page to move to. Otherwise the host shows it, if there is one, and gives `null`.
+   * Goes to the definition of the name at `pos` in `textOf` the file. If it's in the same file, gives where
+   * its name is there, for the page to select. Otherwise the host shows it, if there is one, and gives `null`.
    */
-  goToDefinition?(file: PageFile, pos: number): Promise<number | null>
+  goToDefinition?(file: PageFile, pos: number): Promise<{ from: number; to: number } | null>
   /** Goes back or forward in the host's own history of places (VS Code's Go Back), once the page's own is used up. */
   navigate?(direction: 'back' | 'forward'): void
 }

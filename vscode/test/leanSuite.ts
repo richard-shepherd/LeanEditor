@@ -190,9 +190,9 @@ test("F12 on a name defined in Lean itself opens its file in our editor, read-on
       () => true,
       30_000,
     )
-    const selection = await waitFor('the cursor at the definition', () => api.selection(prelude), (s) => s.start.line > 0, 10_000)
+    const selection = await waitFor('the definition selected', () => api.selection(prelude), (s) => s.start.line > 0, 10_000)
     const document = vscode.workspace.textDocuments.find((d) => d.uri.toString() === prelude.toString())!
-    assert.match(document.lineAt(selection.start.line).text, /Nat/)
+    assert.equal(document.getText(new vscode.Range(selection.start.line, selection.start.character, selection.end.line, selection.end.character)), 'Nat')
     // No text editor for it, so no infoview of the Lean extension's.
     assert.ok(!tabs().some((tab) => tab.input instanceof vscode.TabInputText && /Prelude\.lean$/.test(tab.input.uri.path)))
     // Read-only: typing doesn't change it.

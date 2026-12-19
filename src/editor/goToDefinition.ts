@@ -11,8 +11,8 @@ import { nameAt } from '../core/lexer.ts'
 import { highlighting } from './highlighting.ts'
 import { fromTextWithField, isInDrawnMath, mathState, selectInText, toTextWithField } from './math.ts'
 
-/** Lean's definition of the name at a position in the text to save: where it is in the same file, or `null`. */
-export type AskDefinition = (pos: number) => Promise<number | null>
+/** Lean's definition of the name at a position in the text to save: where its name is in the same file, or `null`. */
+export type AskDefinition = (pos: number) => Promise<{ from: number; to: number } | null>
 export type Navigate = (direction: 'back' | 'forward') => void
 
 /** Where the cursor was before each jump, and where it was before each Go Back, in the editor's text. */
@@ -43,6 +43,10 @@ const cursor = (view: EditorView) => view.state.selection.main.head
 /** Moves the cursor to `pos` in the editor's text, leaving any open field first. */
 const moveTo = (view: EditorView, pos: number) => selectInText(view, toTextWithField(view.state, pos))
 
+/** Selects a definition's name, from `from` to `to` in the editor's text, in the middle of the window if it's out of view. */
+const selectName = (view: EditorView, from: number, to: number) =>
+  selectInText(view, toTextWithField(view.state, from), toTextWithField(view.state, to), true)
+
 /**
  * Goes to the definition of the name at `pos`, in the editor's text. Go Back returns to `pos` (where the
  * cursor is, or where Ctrl+click was).
@@ -54,12 +58,11 @@ async function goToDefinitionAt(view: EditorView, pos: number, ask: AskDefinitio
   // The text, or an open field's math, may have changed while Lean was answering.
   const editing = (s: typeof state) => s.field(mathState).editing?.lean
   if (found === null || view.state.doc !== state.doc || editing(view.state) !== editing(state)) return
-  const from = pos
-  const to = fromTextWithField(state, found)
-  if (to === from) return
+  const name = { from: fromTextWithField(state, found.from), to: fromTextWithField(state, found.to) }
+  if (name.from <= pos && pos <= name.to) return
   const { back } = view.state.field(jumps)
-  view.dispatch({ effects: setJumps.of({ back: [...back, from].slice(-MAX_JUMPS), forward: [] }) })
-  moveTo(view, to)
+  view.dispatch({ effects: setJumps.of({ back: [...back, pos].slice(-MAX_JUMPS), forward: [] }) })
+  selectName(view, name.from, name.to)
 }
 
 /** Goes back (or forward) through the page's jumps, or the host's history once they're used up. */

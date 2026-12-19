@@ -52,9 +52,12 @@ export type ToPage =
   | { type: 'gutterLook'; look: GutterLook }
   /** Lean's hover info for the `hover` with this `id`: Markdown sections, and the range they're about. */
   | { type: 'hover'; id: number; hover: { contents: string[]; range?: { start: LinePosition; end: LinePosition } } | null }
-  /** The definition for the `definition` with this `id`, if it's in the same file (not otherwise). */
-  | { type: 'definition'; id: number; position: LinePosition | null }
+  /** Where the name is defined, for the `definition` with this `id`, if it's in the same file (not otherwise). */
+  | { type: 'definition'; id: number; range: { start: LinePosition; end: LinePosition } | null }
   /** Take the focus, keeping the cursor where it is. */
   | { type: 'focus' }
-  /** Move the cursor to `from`, selecting up to `to`, and take the focus. */
-  | { type: 'select'; from: LinePosition; to: LinePosition }
+  /**
+   * Move the cursor to `from`, selecting up to `to`, and take the focus. `isCentred` puts it in the middle of
+   * the window if it isn't in view, as for a definition.
+   */
+  | { type: 'select'; from: LinePosition; to: LinePosition; isCentred?: boolean }

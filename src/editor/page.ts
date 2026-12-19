@@ -113,9 +113,9 @@ export function startPage(host: EditorHost) {
 
     setGutterLook,
 
-    select(file, from, to) {
+    select(file, from, to, isCentred) {
       if (file !== shown) return
-      selectInText(view, from, to)
+      selectInText(view, from, to, isCentred)
     },
 
     focus: () => view.focus(),

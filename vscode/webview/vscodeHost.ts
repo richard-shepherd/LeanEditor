@@ -86,7 +86,7 @@ export function vscodeHost(): EditorHost {
   const hovers = new Map<number, { resolve(info: HoverInfo | null): void; pos: number }>()
   let nextHover = 0
   /** Go to Definition requests waiting for the extension's answer, by id. */
-  const definitions = new Map<number, (pos: number | null) => void>()
+  const definitions = new Map<number, (name: { from: number; to: number } | null) => void>()
   let nextDefinition = 0
 
   function receive(message: ToPage) {
@@ -125,13 +125,14 @@ export function vscodeHost(): EditorHost {
       const resolve = definitions.get(message.id)
       definitions.delete(message.id)
       if (!resolve) return
-      if (!message.position || !opened) return resolve(null)
-      return resolve(offsetsIn(page.textOf(opened.file))(message.position))
+      if (!message.range || !opened) return resolve(null)
+      const offsetOf = offsetsIn(page.textOf(opened.file))
+      return resolve({ from: offsetOf(message.range.start), to: offsetOf(message.range.end) })
     } else if (message.type === 'focus') return page.focus()
     else if (message.type === 'select') {
       if (!opened) return
       const offsetOf = offsetsIn(page.textOf(opened.file))
-      return page.select(opened.file, offsetOf(message.from), offsetOf(message.to))
+      return page.select(opened.file, offsetOf(message.from), offsetOf(message.to), message.isCentred)
     }
     passOnFeedback()
     void reportShown()

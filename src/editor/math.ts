@@ -546,14 +546,25 @@ export function selectionInText(state: EditorState): { anchor: number; head: num
  * Puts the cursor at `pos`, or selects `pos` to `to`, with positions in the text `textWithField` gives.
  * An open field is left first, keeping its changes, which puts that text in the editor.
  */
-export function selectInText(view: EditorView, pos: number, to = pos) {
+export function selectInText(view: EditorView, pos: number, to = pos, isCentred = false) {
   keepChanges(view)
+  const length = view.state.doc.length
+  const selection = EditorSelection.range(Math.min(pos, length), Math.min(to, length))
+  // As VS Code does for a definition: in the middle of the window, unless it's in view already.
+  const scroll = isCentred && !isInView(view, selection.from, selection.to) ? EditorView.scrollIntoView(selection, { y: 'center' }) : null
   view.dispatch({
-    effects: setEditing.of(null),
-    selection: EditorSelection.range(Math.min(pos, view.state.doc.length), Math.min(to, view.state.doc.length)),
-    scrollIntoView: true,
+    effects: [setEditing.of(null), ...(scroll ? [scroll] : [])],
+    selection,
+    scrollIntoView: !scroll,
   })
   view.focus()
+}
+
+/** Whether the text from `from` to `to` is all in view, in the window. */
+function isInView(view: EditorView, from: number, to: number) {
+  const [start, end] = [view.coordsAtPos(from, 1), view.coordsAtPos(to, -1)]
+  const window = view.scrollDOM.getBoundingClientRect()
+  return start !== null && end !== null && start.top >= window.top && end.bottom <= window.bottom
 }
 
 /** Whether an update changes what `textWithField` gives. */

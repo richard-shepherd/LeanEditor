@@ -441,7 +441,7 @@ test('F12 goes to a definition in the same file in the page, and to one elsewher
     provideDefinition(document, position) {
       const range = document.getWordRangeAtPosition(position)
       const word = range && document.getText(range)
-      if (word === 'comment') return new vscode.Location(document.uri, new vscode.Position(2, 2))
+      if (word === 'comment') return new vscode.Location(document.uri, new vscode.Range(2, 2, 2, 6))
       if (word === 'example') return new vscode.Location(library, new vscode.Position(1, 4))
       if (word !== 'simp') return undefined
       const target = new vscode.Range(1, 4, 1, 8)
@@ -457,20 +457,20 @@ test('F12 goes to a definition in the same file in the page, and to one elsewher
     const end = { line: 0, character: '-- A comment'.length }
     await waitFor('the cursor at the end of the comment', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
     await press('F12')
-    await waitFor('the cursor at simp', () => api.selection(uri), (s) => isSame(s, at(2, 2)))
+    await waitFor('simp selected', () => api.selection(uri), (s) => isSame(s, { start: { line: 2, character: 2 }, end: { line: 2, character: 6 } }))
     await press('F12')
     await waitFor('our editor for the other file', active, isOurs(other))
-    await waitFor('the cursor at its definition', () => api.selection(other), (s) => isSame(s, at(1, 4)))
+    await waitFor('its name selected', () => api.selection(other), (s) => isSame(s, { start: { line: 1, character: 4 }, end: { line: 1, character: 8 } }))
     assert.ok(vscode.window.tabGroups.activeTabGroup.activeTab?.isPreview, 'Shown as a preview tab')
-    // It's in the project, so it can be edited.
+    // It's in the project, so it can be edited: typing replaces the name.
     await type('x')
-    await waitFor('the other file edited', () => vscode.workspace.textDocuments.find((d) => d.uri.toString() === other.toString()), (d) => d.getText().includes('def xsimp'))
+    await waitFor('the other file edited', () => vscode.workspace.textDocuments.find((d) => d.uri.toString() === other.toString()), (d) => d.getText().includes('def x :='))
     await press('Control+z')
     // Go Back comes back to the first file, as it was, and Go Forward goes to the other again: VS Code's history.
     await pause(300)
     await press('Alt+ArrowLeft')
     await waitFor('our editor for the first file', active, isOurs(uri))
-    assert.ok(isSame(api.selection(uri)!, at(2, 2)))
+    assert.ok(isSame(api.selection(uri)!, { start: { line: 2, character: 2 }, end: { line: 2, character: 6 } }))
     await pause(300)
     await press('Alt+ArrowRight')
     await waitFor('the other file again', active, isOurs(other))

@@ -278,7 +278,8 @@ Each one ends with something the user can try.
   1. **Go to Definition: F12 and Ctrl+click.** *Built (sessions 22 and 23).* The page (`src/editor/goToDefinition.ts`)
      sends the position; the extension (`vscode/src/definitions.ts`) calls `vscode.executeDefinitionProvider`
      and takes the first place. Same file: the page moves its cursor. Another file: it opens in LeanMN, as a
-     preview tab, with the cursor put there once its page is ready (`showAt` in `extension.ts`). Library files
+     preview tab, with the cursor put there once its page is ready (`showAt` in `extension.ts`). As in VS Code, the
+     name is selected, and put in the middle of the window if it's out of view (`selectInText`'s `isCentred`). Library files
      (under `.lake` or `.elan`) are read-only in the page. Holding Ctrl underlines the name under the mouse (not
      in comments, strings or drawn math), in VS Code's link colour. Nothing on drawn math. Found while building it:
      - **Go Back:** VS Code doesn't know about jumps inside our editor, so the page keeps its own (Alt+←/→,

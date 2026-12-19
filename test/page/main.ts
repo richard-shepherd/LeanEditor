@@ -57,7 +57,10 @@ const host: EditorHost = {
     const name = nameAt(text, pos)
     if (!name) return null
     const definition = new RegExp(`\\b(?:theorem|lemma|def) (${name.replaceAll('.', '\\.')})\\b`).exec(text)
-    if (definition) return definition.index + definition[0].length - name.length
+    if (definition) {
+      const to = definition.index + definition[0].length
+      return { from: to - name.length, to }
+    }
     asked.push(`definition of ${name}`)
     return null
   },
