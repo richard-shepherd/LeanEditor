@@ -91,9 +91,9 @@ export function vscodeHost(): EditorHost {
 
   function receive(message: ToPage) {
     if (message.type === 'text') {
-      const { name, version, text } = message
+      const { name, version, text, readOnly } = message
       if (!opened) {
-        const file = { name, text }
+        const file = { name, text, readOnly }
         const sync = new DocumentSync(version, text, {
           getText: () => page.textOf(file),
           setText(newText) {

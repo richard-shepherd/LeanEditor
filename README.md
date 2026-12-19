@@ -22,8 +22,9 @@ in the gutter work as in VS Code, as does Go to Definition. The plan is in `_not
 - A dotted red underline marks math that has no Lean version, such as an empty fraction, so isn't in the file. Rest the mouse on it to
   see why. Other mistakes are left for Lean to report.
 - Rest the mouse on any math to see its Lean source.
-- F12, or Ctrl+click, on a name goes to its definition: in the same file, or in VS Code's text editor for one elsewhere (Mathlib,
-  Lean itself). Alt+← and Alt+→ go back and forward, as in VS Code, including from that text editor back to LeanMN.
+- F12, or Ctrl+click, on a name goes to its definition: in the same file, or in another LeanMN tab for one elsewhere (Mathlib,
+  Lean itself), read-only for a library's file. Holding Ctrl underlines the name under the mouse. Alt+← and Alt+→ go back and
+  forward, as in VS Code, including between those tabs.
 - Faint vertical lines show the indentation, as in VS Code.
 - You can scroll past the end of the file, to type at a comfortable height.
 

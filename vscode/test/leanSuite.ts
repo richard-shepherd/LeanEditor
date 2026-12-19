@@ -164,7 +164,7 @@ test("Lean's ✓✓ for a finished proof shows in the gutter, with the Lean exte
   }
 })
 
-test("F12 on a name defined in Lean itself opens its file in VS Code's text editor", async () => {
+test("F12 on a name defined in Lean itself opens its file in our editor, read-only", async () => {
   const { chromium } = await import('playwright-core')
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${process.env.LEAN_MN_DEBUG_PORT}`)
   try {
@@ -181,13 +181,30 @@ test("F12 on a name defined in Lean itself opens its file in VS Code's text edit
     api.select(uri, at(0, nat))
     await waitFor('the cursor in Nat', () => api.selection(uri), (s) => s.start.line === 0 && s.start.character === nat, 10_000)
     await workbench.keyboard.press('F12')
-    // The Lean extension opens its own infoview for it, which can become the active tab: so the visible editors.
-    const prelude = () => vscode.window.visibleTextEditors.find((e) => /Prelude\.lean$/.test(e.document.uri.path))
-    const editor = await waitFor("a text editor for Lean's own file", prelude, () => true, 30_000)
-    assert.match(editor.document.lineAt(editor.selection.active.line).text, /Nat/)
+    const prelude = await waitFor(
+      "our editor for Lean's own file",
+      () => {
+        const input = tabs().find((tab) => tab.input instanceof vscode.TabInputCustom && /Prelude\.lean$/.test(tab.input.uri.path))?.input
+        return (input as vscode.TabInputCustom | undefined)?.uri
+      },
+      () => true,
+      30_000,
+    )
+    const selection = await waitFor('the cursor at the definition', () => api.selection(prelude), (s) => s.start.line > 0, 10_000)
+    const document = vscode.workspace.textDocuments.find((d) => d.uri.toString() === prelude.toString())!
+    assert.match(document.lineAt(selection.start.line).text, /Nat/)
+    // No text editor for it, so no infoview of the Lean extension's.
+    assert.ok(!tabs().some((tab) => tab.input instanceof vscode.TabInputText && /Prelude\.lean$/.test(tab.input.uri.path)))
+    // Read-only: typing doesn't change it.
+    await workbench.keyboard.type('x')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    assert.ok(!document.isDirty)
+    // Whether Lean checks a file open only in our editor: shown, not tested, as it may take a while.
+    const hovers = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider', prelude, new vscode.Position(selection.start.line, selection.start.character))
+    console.log(`    (Lean's hover info in Prelude.lean, open only in our editor: ${hovers.length > 0 ? 'given' : 'none'})`)
   } finally {
-    const textTabs = tabs().filter((tab) => tab.input instanceof vscode.TabInputText)
-    await vscode.window.tabGroups.close(textTabs)
+    const others = tabs().filter((tab) => tab.input instanceof vscode.TabInputText || (tab.input instanceof vscode.TabInputCustom && tab.input.uri.toString() !== uri.toString()))
+    await vscode.window.tabGroups.close(others, true)
     await browser.close()
   }
 })

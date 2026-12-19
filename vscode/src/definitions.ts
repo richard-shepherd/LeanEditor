@@ -1,46 +1,49 @@
 /**
  * Go to Definition from our editor. A definition in the same file is given back to the page; one in another
- * file (Mathlib, Lean itself, another file of the project) is shown in VS Code's text editor. Go Back there
- * returns to our editor, and Go Forward in our editor goes to it again. VS Code's own history can't do this:
- * going back, it reopens the file in a text editor when it was ever in one, as it is while Lean starts.
+ * file (Mathlib, Lean itself, another file of the project) is shown in another of our editors, as a preview
+ * tab. Go Back from there returns to the editor jumped from, and Go Forward goes there again. VS Code's own
+ * history can't do this: going back, it reopens a file in a text editor when it was ever in one, as it is
+ * while Lean starts.
  */
 import * as vscode from 'vscode'
 import type { LinePosition } from './positions.ts'
 
-/** The context key for when Go Back should return to our editor, which the `leanMN.goBack` key binding needs. */
-const CAN_GO_BACK = 'leanMN.canGoBackToEditor'
-
-/** A jump from our editor (its panel) to a definition in another file, and the place there, as it was last. */
-interface Jump {
-  panel: vscode.WebviewPanel
-  /** Gives the page in `panel` the focus. */
-  focus(): void
-  target: vscode.Uri
-  selection: vscode.Selection
+/** What this needs of our editors. */
+export interface Editors {
+  /**
+   * Shows `uri` in our editor, with the cursor at `at`. If it's open already, the cursor only moves if
+   * `isMoved`, and otherwise stays where it was left.
+   */
+  showAt(uri: vscode.Uri, at: LinePosition, isMoved: boolean): Promise<void>
+  /** Brings `panel` to the front, with its page focused. */
+  reveal(panel: vscode.WebviewPanel): void
 }
 
-export class Definitions implements vscode.Disposable {
-  /** The last jump to another file, while Go Back can return from it. */
-  private jump: Jump | undefined
-  /** The last jump returned from, while Go Forward can go to it again. */
-  private returned: Jump | undefined
-  private readonly subscriptions: vscode.Disposable[]
+/** A jump from our editor (its panel) to a definition in another file. */
+interface Jump {
+  from: vscode.WebviewPanel
+  to: vscode.Uri
+  at: LinePosition
+}
 
-  constructor() {
-    this.subscriptions = [
-      vscode.window.onDidChangeActiveTextEditor(() => this.updateContext()),
-      vscode.window.onDidChangeTextEditorSelection(({ textEditor, selections }) => {
-        if (this.jump && this.isTarget(textEditor, this.jump)) this.jump.selection = selections[0] ?? this.jump.selection
-      }),
-    ]
+/** At most this many jumps are kept, as in VS Code's history. */
+const MAX_JUMPS = 50
+
+export class Definitions {
+  private back: Jump[] = []
+  private forward: Jump[] = []
+  private readonly editors: Editors
+
+  constructor(editors: Editors) {
+    this.editors = editors
   }
 
   /**
-   * Goes to the definition at `position` in our editor's document, as VS Code's text editor would, from
+   * Goes to the definition at `position` in `uri`, shown in `from`, as VS Code's text editor would, from
    * every definition provider (Lean's, through the Lean extension), taking the first if there are several.
    * One in the same file is given back, for the page to move to. One elsewhere is shown, giving `null`.
    */
-  async goTo(from: Pick<Jump, 'panel' | 'focus'>, uri: vscode.Uri, position: LinePosition): Promise<LinePosition | null> {
+  async goTo(from: vscode.WebviewPanel, uri: vscode.Uri, position: LinePosition): Promise<LinePosition | null> {
     const found =
       (await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
         'vscode.executeDefinitionProvider',
@@ -49,57 +52,54 @@ export class Definitions implements vscode.Disposable {
       )) ?? []
     const first = found[0]
     if (!first) return null
-    const [target, range] = 'targetUri' in first ? [first.targetUri, first.targetSelectionRange ?? first.targetRange] : [first.uri, first.range]
-    if (target.toString() === uri.toString()) return { line: range.start.line, character: range.start.character }
-    await this.show({ ...from, target, selection: new vscode.Selection(range.start, range.start) })
+    const [to, range] = 'targetUri' in first ? [first.targetUri, first.targetSelectionRange ?? first.targetRange] : [first.uri, first.range]
+    const at = { line: range.start.line, character: range.start.character }
+    if (to.toString() === uri.toString()) return at
+    if (!to.path.endsWith('.lean')) {
+      await vscode.window.showTextDocument(to, { selection: new vscode.Selection(range.start, range.start), preview: true })
+      return null
+    }
+    this.back = [...this.back, { from, to, at }].slice(-MAX_JUMPS)
+    this.forward = []
+    await this.editors.showAt(to, at, true)
     return null
   }
 
-  /** Go Back from the file a definition was shown in: back to our editor. Otherwise VS Code's own Go Back. */
-  goBack() {
-    const jump = this.jump
-    if (!jump || !this.isTarget(vscode.window.activeTextEditor, jump)) {
-      return void vscode.commands.executeCommand('workbench.action.navigateBack')
+  /**
+   * Go Back or Go Forward from our editor (its `panel`, showing `uri`), once the page's own jumps are used
+   * up: through the jumps between our editors, then VS Code's history.
+   */
+  navigate(panel: vscode.WebviewPanel, uri: vscode.Uri, direction: 'back' | 'forward') {
+    if (direction === 'back') {
+      const jump = this.back.at(-1)
+      if (jump && jump.to.toString() === uri.toString()) {
+        this.back.pop()
+        this.forward.push(jump)
+        return this.editors.reveal(jump.from)
+      }
+    } else {
+      const jump = this.forward.at(-1)
+      if (jump && jump.from === panel) {
+        this.forward.pop()
+        this.back.push(jump)
+        return void this.editors.showAt(jump.to, jump.at, false)
+      }
     }
-    this.jump = undefined
-    this.returned = jump
-    this.updateContext()
-    jump.panel.reveal(jump.panel.viewColumn)
-    // The webview takes the focus, but not the page in it.
-    jump.focus()
-  }
-
-  /** Go Back or Go Forward from our editor (its `panel`), once the page's own jumps are used up. */
-  navigate(panel: vscode.WebviewPanel, direction: 'back' | 'forward') {
-    if (direction === 'forward' && this.returned?.panel === panel) return void this.show(this.returned)
     void vscode.commands.executeCommand(direction === 'back' ? 'workbench.action.navigateBack' : 'workbench.action.navigateForward')
   }
 
   /** Our editor `panel` has closed, so nothing can go back to it. */
   closed(panel: vscode.WebviewPanel) {
-    if (this.jump?.panel === panel) this.jump = undefined
-    if (this.returned?.panel === panel) this.returned = undefined
-    this.updateContext()
+    this.back = this.back.filter((jump) => jump.from !== panel)
+    this.forward = this.forward.filter((jump) => jump.from !== panel)
   }
+}
 
-  private async show(jump: Jump) {
-    this.returned = undefined
-    // Set first: showing the file changes the active editor, which updates the context key.
-    this.jump = jump
-    await vscode.window.showTextDocument(jump.target, { selection: jump.selection, preview: true })
-  }
-
-  private isTarget(editor: vscode.TextEditor | undefined, jump: Jump) {
-    return editor?.document.uri.toString() === jump.target.toString()
-  }
-
-  private updateContext() {
-    const canGoBack = this.jump !== undefined && this.isTarget(vscode.window.activeTextEditor, this.jump)
-    void vscode.commands.executeCommand('setContext', CAN_GO_BACK, canGoBack)
-  }
-
-  dispose() {
-    for (const subscription of this.subscriptions) subscription.dispose()
-    void vscode.commands.executeCommand('setContext', CAN_GO_BACK, false)
-  }
+/**
+ * Whether the page shouldn't edit `uri`: a library's file (under `.lake`, as Mathlib's are) or Lean's own
+ * (in its toolchain, under `.elan`).
+ */
+export function isReadOnly(uri: vscode.Uri): boolean {
+  const folders = uri.path.split('/')
+  return folders.includes('.lake') || folders.includes('.elan')
 }

@@ -386,3 +386,11 @@ body {
   font-size: 0.85rem;
   color: light-dark(#b91c1c, #fca5a5);
 }
+
+/* The name under the mouse while Ctrl is held, which Ctrl+click goes to the definition of, as in VS Code. */
+#editor .lean-definition-link,
+#editor .lean-definition-link * {
+  color: var(--vscode-editorLink-activeForeground, light-dark(#006ab1, #4e94ce));
+  text-decoration: underline;
+  cursor: pointer;
+}

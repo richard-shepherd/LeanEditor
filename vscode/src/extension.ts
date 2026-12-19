@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
 import type { GutterLook, Severity } from '../../src/editor/host.ts'
-import { Definitions } from './definitions.ts'
+import { Definitions, isReadOnly } from './definitions.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
   clientFor,
@@ -76,8 +76,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
   const infoview = new Infoview(context, log, errors)
   const starter = new LeanStarter(log, infoview)
   infoview.onStartLean = (editor) => void starter.start(editor.document, true)
-  const definitions = new Definitions()
-  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter, definitions)
+  const provider = new LeanMNProvider(context.extensionUri, log, shown, errors, { progress, messages }, infoview, starter)
   let listening: vscode.Disposable[] = []
   const listenToLean = async () => {
     for (const watching of listening.splice(0)) watching.dispose()
@@ -95,7 +94,6 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     progress,
     messages,
     infoview,
-    definitions,
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the page, with its undo history and open math fields, while its tab is in the background.
       webviewOptions: { retainContextWhenHidden: true },
@@ -103,7 +101,6 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
     vscode.commands.registerCommand('leanMN.toggleInfoview', () => infoview.toggle()),
-    vscode.commands.registerCommand('leanMN.goBack', () => definitions.goBack()),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
@@ -216,8 +213,14 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   private readonly messages: LeanReports<LeanDiagnostic>
   private readonly infoview: Infoview
   private readonly starter: LeanStarter
-  private readonly definitions: Definitions
+  private readonly definitions = new Definitions(this)
   private readonly editors = new Set<InfoviewEditor>()
+  /** Gives each editor's page the focus, by its panel. */
+  private readonly focusers = new Map<vscode.WebviewPanel, () => void>()
+  /** The editors whose pages are ready. */
+  private readonly ready = new Set<InfoviewEditor>()
+  /** Where to put the cursor in a file (by URI) once its page is ready, as for a definition shown in it. */
+  private readonly pendingSelections = new Map<string, LspRange>()
   /** Whether the infoview has been opened by itself, which it only does once, as in the Lean extension. */
   private hasOpenedInfoview = false
 
@@ -229,7 +232,6 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     reports: { progress: LeanReports<LeanFileProgress>; messages: LeanReports<LeanDiagnostic> },
     infoview: Infoview,
     starter: LeanStarter,
-    definitions: Definitions,
   ) {
     this.extensionUri = extensionUri
     this.log = log
@@ -239,7 +241,29 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     this.messages = reports.messages
     this.infoview = infoview
     this.starter = starter
-    this.definitions = definitions
+  }
+
+  /**
+   * Shows `uri` in our editor, as a preview tab if it isn't open, with the cursor at `at`: at once if its page
+   * is ready, or once it is. If it's open already, the cursor only moves if `isMoved`.
+   */
+  async showAt(uri: vscode.Uri, at: LinePosition, isMoved: boolean) {
+    const open = this.editorFor(uri)
+    if (open && !isMoved) return this.reveal(open.panel)
+    const range = { start: at, end: at }
+    this.pendingSelections.set(uri.toString(), range)
+    await vscode.commands.executeCommand('vscode.openWith', uri, VIEW_TYPE, { preview: true })
+    const editor = this.editorFor(uri)
+    if (editor && this.ready.has(editor)) {
+      this.pendingSelections.delete(uri.toString())
+      editor.select(range)
+    }
+  }
+
+  /** Brings `panel` to the front, with its page focused: the webview takes the focus, but not the page in it. */
+  reveal(panel: vscode.WebviewPanel) {
+    panel.reveal(panel.viewColumn)
+    this.focusers.get(panel)?.()
   }
 
   /** Our editor for `uri`: the active one if there are several. */
@@ -270,7 +294,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
     const name = document.uri.path.split('/').at(-1) ?? ''
     const send = (message: ToPage) => void webview.postMessage(message)
     const textOf = () => normalise(document.getText())
-    const sendText = () => send({ type: 'text', name, version: document.version, text: textOf() })
+    const readOnly = isReadOnly(document.uri)
+    const sendText = () => send({ type: 'text', name, version: document.version, text: textOf(), readOnly })
 
     // Lean's feedback is given with the version it's sent at. It may be for an earlier one, if Lean is
     // behind, as in VS Code's own editor: newer feedback follows once Lean has caught up.
@@ -350,6 +375,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       select: (range) => send({ type: 'select', from: range.start, to: range.end }),
     }
     this.editors.add(editor)
+    this.focusers.set(panel, () => send({ type: 'focus' }))
 
     const subscriptions = [
       webview.onDidReceiveMessage((message: FromPage) => {
@@ -360,6 +386,10 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           sendLook()
           sendGutter()
           sendUnsolvedGoals()
+          this.ready.add(editor)
+          const pending = this.pendingSelections.get(key)
+          this.pendingSelections.delete(key)
+          if (pending) editor.select(pending)
           if (panel.active) this.activated(editor)
         } else if (message.type === 'selection') {
           // LSP's range is in the document's order, and the selection's direction is lost, as in VS Code's infoview.
@@ -374,16 +404,14 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
           )
         }
         else if (message.type === 'definition') {
-          void this.definitions.goTo({ panel, focus: () => send({ type: 'focus' }) }, document.uri, message.position).then(
+          void this.definitions.goTo(panel, document.uri, message.position).then(
             (position) => send({ type: 'definition', id: message.id, position }),
             (e: unknown) => {
               this.log.appendLine(`Go to Definition: ${String(e)}`)
               send({ type: 'definition', id: message.id, position: null })
             },
           )
-        } else if (message.type === 'navigate') {
-          this.definitions.navigate(panel, message.direction)
-        }
+        } else if (message.type === 'navigate') this.definitions.navigate(panel, document.uri, message.direction)
         else if (message.type === 'edit') void applyEdit(message)
         else if (message.type === 'shown') this.shown.set(key, message.text)
         else if (message.type === 'error') {
@@ -427,8 +455,10 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       for (const subscription of subscriptions) subscription.dispose()
       this.shown.delete(key)
       this.editors.delete(editor)
-      this.infoview.closed(editor)
+      this.ready.delete(editor)
+      this.focusers.delete(panel)
       this.definitions.closed(panel)
+      this.infoview.closed(editor)
     })
   }
 }

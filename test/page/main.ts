@@ -8,8 +8,8 @@ import { startPage } from '../../src/editor/page.ts'
 import { DocumentSync } from '../../vscode/webview/documentSync.ts'
 
 export interface TestHost {
-  /** Shows a new file with this text. */
-  open(text: string): void
+  /** Shows a new file with this text, which the page can't edit if `readOnly`. */
+  open(text: string, readOnly?: boolean): void
   /** The document's text, as VS Code would have it. */
   document(): string
   /** How many edits the page has made to the document. */
@@ -65,8 +65,8 @@ const host: EditorHost = {
 }
 
 window.testHost = {
-  open(text) {
-    const file = { name: 'Test.lean', text }
+  open(text, readOnly = false) {
+    const file = { name: 'Test.lean', text, readOnly }
     const document = { version: 1, text }
     const sync = new DocumentSync(document.version, text, {
       getText: () => page.textOf(file),

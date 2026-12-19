@@ -47,6 +47,18 @@ function endOfBlockComment(text: string, pos: number): number {
   return i
 }
 
+/**
+ * The name (identifier, such as `Nat.succ_le`) that `pos` is in or at either end of, in `text`, as offsets
+ * into it. Goes by the characters alone, so it can find a name in a comment or a string too.
+ */
+export function nameAt(text: string, pos: number): { from: number; to: number } | undefined {
+  for (const match of text.matchAll(new RegExp(IDENT.source, 'gu'))) {
+    if (match.index > pos) break
+    if (pos <= match.index + match[0].length) return { from: match.index, to: match.index + match[0].length }
+  }
+  return undefined
+}
+
 /** Comments aren't tokens. Their positions are added to `comments`, if it's given. */
 export function tokenize(text: string, comments?: { start: number; end: number }[]): Token[] {
   const tokens: Token[] = []

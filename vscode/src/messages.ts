@@ -23,7 +23,7 @@ export type FromPage =
   | { type: 'hover'; id: number; position: LinePosition }
   /**
    * Go to Definition at `position`, answered with a `definition` of the same `id`. A definition in another
-   * file is shown in VS Code's text editor.
+   * file is shown in another of our editors.
    */
   | { type: 'definition'; id: number; position: LinePosition }
   /** Go Back or Go Forward in VS Code's history, as the page has none of its own left. */
@@ -31,8 +31,11 @@ export type FromPage =
 
 /** From the extension. */
 export type ToPage =
-  /** The document's text and version. Sent at the start, and after every change made elsewhere. */
-  | { type: 'text'; name: string; version: number; text: string }
+  /**
+   * The document's text and version. Sent at the start, and after every change made elsewhere. `readOnly`
+   * for a file the page shouldn't edit, such as a library's.
+   */
+  | { type: 'text'; name: string; version: number; text: string; readOnly: boolean }
   /** The page's last edit was made, giving this version of the document. */
   | { type: 'applied'; version: number }
   /** The page's last edit wasn't made, as the document had changed since the version it was for. */

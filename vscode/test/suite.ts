@@ -427,53 +427,78 @@ test('reopening as text and with our editor', async () => {
   await editor()
 })
 
-test('F12 goes to a definition in the same file in the page, and to one elsewhere in a text editor; Alt+← comes back', async () => {
+test('F12 goes to a definition in the same file in the page, and to one elsewhere in another LeanMN tab; Alt+← comes back', async () => {
   await setDocument(START)
   const frame = await editor()
   const other = vscode.Uri.joinPath(uri, '..', 'Other.lean')
   await vscode.workspace.fs.writeFile(other, new TextEncoder().encode('-- Elsewhere\ndef simp := 1\n'))
-  // Made up, as the tests have no Lean: `comment` is defined at `simp`, and `simp` in another file.
+  const library = vscode.Uri.joinPath(uri, '..', '.lake', 'packages', 'Lib', 'Lib.lean')
+  const LIBRARY = '-- A library\ndef example := 1\n'
+  await vscode.workspace.fs.writeFile(library, new TextEncoder().encode(LIBRARY))
+  // Made up, as the tests have no Lean: `comment` is defined at `simp`, `simp` in another file, and
+  // `example` in a library.
   const provider = vscode.languages.registerDefinitionProvider({ pattern: '**/Test.lean' }, {
     provideDefinition(document, position) {
       const range = document.getWordRangeAtPosition(position)
       const word = range && document.getText(range)
       if (word === 'comment') return new vscode.Location(document.uri, new vscode.Position(2, 2))
+      if (word === 'example') return new vscode.Location(library, new vscode.Position(1, 4))
       if (word !== 'simp') return undefined
       const target = new vscode.Range(1, 4, 1, 8)
       return [{ originSelectionRange: range, targetUri: other, targetRange: new vscode.Range(1, 0, 1, 13), targetSelectionRange: target }]
     },
   })
-  const kind = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
+  const active = () => vscode.window.tabGroups.activeTabGroup.activeTab?.input
+  const isOurs = (file: vscode.Uri) => (input: unknown) => input instanceof vscode.TabInputCustom && input.uri.toString() === file.toString()
+  const at = (line: number, character: number) => ({ start: { line, character }, end: { line, character } })
   try {
     await frame.locator('.cm-line').first().click()
     await press('End')
     const end = { line: 0, character: '-- A comment'.length }
     await waitFor('the cursor at the end of the comment', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
     await press('F12')
-    const simp = { line: 2, character: 2 }
-    await waitFor('the cursor at simp', () => api.selection(uri), (s) => isSame(s, { start: simp, end: simp }))
+    await waitFor('the cursor at simp', () => api.selection(uri), (s) => isSame(s, at(2, 2)))
     await press('F12')
-    const editor = await waitFor('a text editor for the other file', () => vscode.window.activeTextEditor, (e) => e.document.uri.toString() === other.toString())
-    assert.deepEqual([editor.selection.active.line, editor.selection.active.character], [1, 4])
-    // Go Back, from the text editor, comes back to our editor, as it was, and Go Forward goes there again.
+    await waitFor('our editor for the other file', active, isOurs(other))
+    await waitFor('the cursor at its definition', () => api.selection(other), (s) => isSame(s, at(1, 4)))
+    assert.ok(vscode.window.tabGroups.activeTabGroup.activeTab?.isPreview, 'Shown as a preview tab')
+    // It's in the project, so it can be edited.
+    await type('x')
+    await waitFor('the other file edited', () => vscode.workspace.textDocuments.find((d) => d.uri.toString() === other.toString()), (d) => d.getText().includes('def xsimp'))
+    await press('Control+z')
+    // Go Back comes back to the first file, as it was, and Go Forward goes to the other again: VS Code's history.
+    await pause(300)
     await press('Alt+ArrowLeft')
-    await waitFor('our editor', kind, (input) => input instanceof vscode.TabInputCustom)
-    assert.ok(isSame(api.selection(uri)!, { start: simp, end: simp }))
+    await waitFor('our editor for the first file', active, isOurs(uri))
+    assert.ok(isSame(api.selection(uri)!, at(2, 2)))
     await pause(300)
     await press('Alt+ArrowRight')
-    await waitFor('the other file again', () => vscode.window.activeTextEditor, (e) => e.document.uri.toString() === other.toString())
+    await waitFor('the other file again', active, isOurs(other))
     await pause(300)
     await press('Alt+ArrowLeft')
-    await waitFor('our editor again', kind, (input) => input instanceof vscode.TabInputCustom)
+    await waitFor('the first file again', active, isOurs(uri))
     // Then the page's own Go Back.
     await pause(300)
     await press('Alt+ArrowLeft')
     await waitFor('the cursor back at the end of the comment', () => api.selection(uri), (s) => isSame(s, { start: end, end }))
     await documentIs(START)
+
+    // A library's file can't be edited.
+    api.select(uri, at(1, 2))
+    await waitFor('the cursor in example', () => api.selection(uri), (s) => isSame(s, at(1, 2)))
+    await press('F12')
+    await waitFor('our editor for the library', active, isOurs(library))
+    await waitFor('the cursor at its definition', () => api.selection(library), (s) => isSame(s, at(1, 4)))
+    await type('x')
+    await press('Backspace')
+    await pause(300)
+    const libraryText = vscode.workspace.textDocuments.find((d) => d.uri.toString() === library.toString())!
+    assert.equal(lf(libraryText.getText()), LIBRARY)
+    assert.ok(!libraryText.isDirty)
   } finally {
     provider.dispose()
-    const tabs = allTabs().filter((tab) => tab.input instanceof vscode.TabInputText)
-    await vscode.window.tabGroups.close(tabs)
+    const others = allTabs().filter((tab) => tab.input instanceof vscode.TabInputText || (tab.input instanceof vscode.TabInputCustom && tab.input.uri.toString() !== uri.toString()))
+    await vscode.window.tabGroups.close(others, true)
   }
 })
 

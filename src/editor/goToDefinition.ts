@@ -2,11 +2,13 @@
  * Go to Definition, as in VS Code: F12, or Ctrl+click (Cmd+click on a Mac), on a name goes to where it's
  * defined, asked of Lean through the host. A definition in the same file moves the cursor there; one
  * elsewhere is shown by the host. Go Back and Go Forward (Alt+← and Alt+→, or Ctrl+- and Ctrl+Shift+- on a
- * Mac) return through the page's own jumps, then the host's history, as VS Code's do. Nothing is asked for
- * drawn math for now.
+ * Mac) return through the page's own jumps, then the host's history, as VS Code's do. Holding Ctrl (Cmd)
+ * underlines the name under the mouse, as a link. Nothing is asked for drawn math for now.
  */
 import { Prec, StateEffect, StateField, type Extension } from '@codemirror/state'
-import { EditorView, keymap } from '@codemirror/view'
+import { Decoration, EditorView, ViewPlugin, keymap, type DecorationSet } from '@codemirror/view'
+import { nameAt } from '../core/lexer.ts'
+import { highlighting } from './highlighting.ts'
 import { fromTextWithField, isInDrawnMath, mathState, selectInText, toTextWithField } from './math.ts'
 
 /** Lean's definition of the name at a position in the text to save: where it is in the same file, or `null`. */
@@ -78,8 +80,104 @@ const goBack = (isBack: boolean, navigate: Navigate | undefined) => (view: Edito
 
 const isMac = () => navigator.platform.startsWith('Mac')
 
+/** Ctrl (Cmd on a Mac) alone is held, as for Ctrl+click. */
+const isModHeld = (event: MouseEvent | KeyboardEvent) =>
+  (isMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) && !event.shiftKey && !event.altKey
+
+/** The name under the mouse while Ctrl is held, underlined. */
+const setUnderline = StateEffect.define<{ from: number; to: number } | null>()
+const underlineMark = Decoration.mark({ class: 'lean-definition-link' })
+
+export const underline = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    for (const effect of tr.effects) {
+      if (effect.is(setUnderline)) return effect.value ? Decoration.set(underlineMark.range(effect.value.from, effect.value.to)) : Decoration.none
+    }
+    return tr.docChanged ? Decoration.none : value
+  },
+  provide: (field) => EditorView.decorations.from(field),
+})
+
+/**
+ * The name at `coords` that Ctrl+click would go to the definition of: not in a comment, a string or drawn
+ * math, and only if the mouse is over it, not just nearest to it.
+ */
+function linkAt(view: EditorView, coords: { x: number; y: number }) {
+  const pos = view.posAtCoords(coords)
+  if (pos === null || isInDrawnMath(view.state, pos)) return undefined
+  const line = view.state.doc.lineAt(pos)
+  const name = nameAt(line.text, pos - line.from)
+  if (!name) return undefined
+  const [from, to] = [line.from + name.from, line.from + name.to]
+  let isInCommentOrString = false
+  view.state.field(highlighting, false)?.between(from, to, (_from, _to, decoration) => {
+    const css = String(decoration.spec.class)
+    if (css === 'lean-comment' || css === 'lean-string') isInCommentOrString = true
+  })
+  if (isInCommentOrString) return undefined
+  const [start, end] = [view.coordsAtPos(from, 1), view.coordsAtPos(to, -1)]
+  if (!start || !end || coords.x < start.left || coords.x > end.right || coords.y < start.top || coords.y > end.bottom) return undefined
+  return { from, to }
+}
+
+/** Underlines the name under the mouse while Ctrl is held, following the mouse and the key. */
+const underlining = ViewPlugin.fromClass(
+  class {
+    /** Where the mouse is over the editor, if it is. */
+    mouse: { x: number; y: number } | undefined
+    isHeld = false
+    readonly onKey = (event: KeyboardEvent) => {
+      this.isHeld = isModHeld(event)
+      this.show()
+    }
+    readonly onBlur = () => {
+      this.isHeld = false
+      this.show()
+    }
+
+    readonly view: EditorView
+
+    constructor(view: EditorView) {
+      this.view = view
+      window.addEventListener('keydown', this.onKey, true)
+      window.addEventListener('keyup', this.onKey, true)
+      window.addEventListener('blur', this.onBlur)
+    }
+
+    show() {
+      const link = this.isHeld && this.mouse ? linkAt(this.view, this.mouse) : undefined
+      const current = this.view.state.field(underline).iter()
+      const shown = current.value ? { from: current.from, to: current.to } : undefined
+      if (shown?.from === link?.from && shown?.to === link?.to) return
+      this.view.dispatch({ effects: setUnderline.of(link ?? null) })
+    }
+
+    destroy() {
+      window.removeEventListener('keydown', this.onKey, true)
+      window.removeEventListener('keyup', this.onKey, true)
+      window.removeEventListener('blur', this.onBlur)
+    }
+  },
+  {
+    eventHandlers: {
+      mousemove(event) {
+        this.mouse = { x: event.clientX, y: event.clientY }
+        this.isHeld = isModHeld(event)
+        this.show()
+      },
+      mouseleave() {
+        this.mouse = undefined
+        this.show()
+      },
+    },
+  },
+)
+
 export const goToDefinition = (ask: AskDefinition, navigate?: Navigate): Extension => [
   jumps,
+  underline,
+  underlining,
   // Before the default keys, which have Alt+← and Alt+→ moving by syntax: in VS Code they're Go Back and Go Forward.
   Prec.high(
     keymap.of([
@@ -96,8 +194,7 @@ export const goToDefinition = (ask: AskDefinition, navigate?: Navigate): Extensi
   ),
   EditorView.domEventHandlers({
     mousedown(event, view) {
-      const isModClick = isMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
-      if (event.button !== 0 || !isModClick || event.shiftKey || event.altKey) return false
+      if (event.button !== 0 || !isModHeld(event)) return false
       const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
       if (pos === null || isInDrawnMath(view.state, pos)) return false
       event.preventDefault()

@@ -43,13 +43,13 @@ afterAll(async () => {
 
 declare const testHost: TestHost
 
-/** Opens a new page showing `text`. */
-async function open(text: string) {
+/** Opens a new page showing `text`, which it can't edit if `readOnly`. */
+async function open(text: string, readOnly = false) {
   page = await (await browser.newContext()).newPage()
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url)
   await page.waitForFunction(() => 'testHost' in window)
-  await page.evaluate((t) => testHost.open(t), text)
+  await page.evaluate(([t, r]) => testHost.open(t, r), [text, readOnly] as const)
   await page.waitForSelector('.cm-line')
 }
 beforeEach(() => void (errors.length = 0))
@@ -463,4 +463,45 @@ test('Ctrl+click goes to a definition, and Go Back returns to where the click wa
   await cursorIsAt(DEFINED.replace('theorem t1', 'theorem !t1'))
   await press('Alt+ArrowLeft')
   await cursorIsAt(DEFINED.replace('exact t1', 'exact t!1'))
+})
+
+test('holding Ctrl underlines the name under the mouse, as a link, but not in a comment', async () => {
+  await open(`${DEFINED}-- see t1\n`)
+  const underlined = () => page.locator('.lean-definition-link').evaluateAll((all) => all.map((el) => el.textContent).join(''))
+  const { x, y } = await middleOf(3, 't1')
+  await page.mouse.move(x, y)
+  await pause(50)
+  expect(await underlined()).toBe('')
+  await page.keyboard.down('Control')
+  await vi.waitFor(async () => expect(await underlined()).toBe('t1'), 3000)
+  // Past the end of the line, nothing is under the mouse.
+  await page.mouse.move(x + 400, y)
+  await vi.waitFor(async () => expect(await underlined()).toBe(''), 3000)
+  await page.mouse.move(x, y)
+  await vi.waitFor(async () => expect(await underlined()).toBe('t1'), 3000)
+  const comment = await middleOf(4, 't1')
+  await page.mouse.move(comment.x, comment.y)
+  await vi.waitFor(async () => expect(await underlined()).toBe(''), 3000)
+  await page.mouse.move(x, y)
+  await vi.waitFor(async () => expect(await underlined()).toBe('t1'), 3000)
+  await page.keyboard.up('Control')
+  await vi.waitFor(async () => expect(await underlined()).toBe(''), 3000)
+})
+
+test('a read-only file takes no typing or math, but does take changes made elsewhere', async () => {
+  await open(START, true)
+  await page.locator('.cm-line').nth(2).click()
+  await type('ab')
+  for (const key of ['Backspace', 'Delete', 'Enter', 'Tab', 'Control+x']) await press(key)
+  await page.locator('.math').first().click()
+  await pause(200)
+  expect(await page.locator('math-field').count()).toBe(0)
+  expect(await page.evaluate(() => testHost.edits())).toBe(0)
+  expect(await file()).toBe(START)
+  await change(START.replace('simp', 'ring'))
+  await vi.waitFor(async () => expect(await page.locator('.cm-content').textContent()).toContain('ring'), 3000)
+  // Undo doesn't take back a change made elsewhere.
+  await press('Control+z')
+  await pause(100)
+  expect(await page.locator('.cm-content').textContent()).toContain('ring')
 })

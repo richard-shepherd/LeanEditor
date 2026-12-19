@@ -7,6 +7,8 @@
 export interface PageFile {
   name: string
   text: string
+  /** The file can't be edited in the page, as for a library's file. Its text can still be changed by the host. */
+  readOnly?: boolean
 }
 
 export type Severity = 'error' | 'warning' | 'info' | 'hint'

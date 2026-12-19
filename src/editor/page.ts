@@ -1,6 +1,6 @@
 /** The editor itself: Lean source with the math drawn in place. Its host decides what file it shows. */
 import { isolateHistory } from '@codemirror/commands'
-import { EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
+import { Annotation, EditorState, type ChangeSet, type StateEffect } from '@codemirror/state'
 import { EditorView, drawSelection, lineNumbers, scrollPastEnd } from '@codemirror/view'
 import '../ui/style.css'
 import { highlighting } from './highlighting.ts'
@@ -21,6 +21,15 @@ import {
   textWithField,
 } from './math.ts'
 import { textEditing } from './textEditing.ts'
+
+/** Marks a change from the host, which a read-only file still takes. */
+const fromHost = Annotation.define<boolean>()
+
+/**
+ * A read-only file takes no changes but the host's. `EditorState.readOnly` alone stops typing, but not
+ * every command that changes the text.
+ */
+const onlyHostChanges = EditorState.transactionFilter.of((tr) => (tr.docChanged && !tr.annotation(fromHost) ? [] : tr))
 
 /** Starts the editor in `#editor`, and hands it to `host`. */
 export function startPage(host: EditorHost) {
@@ -48,8 +57,10 @@ export function startPage(host: EditorHost) {
         textEditing,
         highlighting,
         indentGuides,
-        EditorState.readOnly.of(!host.editable),
+        EditorState.readOnly.of(!host.editable || file.readOnly === true),
+        // A read-only file still has a cursor, for moving around in it, and for the infoview.
         EditorView.editable.of(host.editable),
+        file.readOnly ? onlyHostChanges : [],
         EditorView.updateListener.of((update) => {
           if (file !== shown) return
           if (changesSavedText(update)) host.edited(file)
@@ -78,7 +89,7 @@ export function startPage(host: EditorHost) {
       if (!incoming) return
       const { changes, effects } = incoming
       // Undo can then bring back edits that the new version of the file replaced.
-      const annotations = isolateHistory.of('full')
+      const annotations = [isolateHistory.of('full'), fromHost.of(true)]
       if (file !== shown) states.set(file, state.update({ changes, effects, annotations }).state)
       // Keeps the same text at the top of the window when lines are added or removed above it.
       else view.dispatch({ changes, annotations, effects: [...effects, view.scrollSnapshot().map(changes) ?? []].flat() })

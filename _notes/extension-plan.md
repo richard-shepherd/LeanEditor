@@ -2,7 +2,7 @@
 
 Drafted 2026-12-18 (session 11), after the Option B spike (removed in session 21; its findings are in the notes) and the user's choice of
 Option B. Background: `discussion-notes.md`, "Decisions", "Host". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, built in session 22, with definitions elsewhere to open in LeanMN next; then Find and Replace, autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, built in sessions 22 and 23; then Find and Replace, autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn
@@ -275,27 +275,20 @@ Each one ends with something the user can try.
   package. Rejected: running VS Code's command in a hidden text editor with its cursor matched to ours
   (popups in the wrong place), and Monaco in place of CodeMirror (a rewrite, and still no language features
   in a webview). Summarise each feature to the user before building it.
-  1. **Go to Definition: F12 and Ctrl+click.** *Built (session 22).* The page (`src/editor/goToDefinition.ts`)
+  1. **Go to Definition: F12 and Ctrl+click.** *Built (sessions 22 and 23).* The page (`src/editor/goToDefinition.ts`)
      sends the position; the extension (`vscode/src/definitions.ts`) calls `vscode.executeDefinitionProvider`
-     and takes the first place. Same file: the page moves its cursor. Another file: VS Code's text editor
-     opens there. Nothing on drawn math. Found while building it:
+     and takes the first place. Same file: the page moves its cursor. Another file: it opens in LeanMN, as a
+     preview tab, with the cursor put there once its page is ready (`showAt` in `extension.ts`). Library files
+     (under `.lake` or `.elan`) are read-only in the page. Holding Ctrl underlines the name under the mouse (not
+     in comments, strings or drawn math), in VS Code's link colour. Nothing on drawn math. Found while building it:
      - **Go Back:** VS Code doesn't know about jumps inside our editor, so the page keeps its own (Alt+←/→,
-       Ctrl+-/Ctrl+Shift+- on a Mac), and hands over to VS Code's Go Back/Forward once they're used up.
-       From the text editor, VS Code's own Go Back reopened the file *as text* (its history keeps an
-       earlier text-editor entry for the same file, as Lean's start-up makes one), so `leanMN.goBack`
-       takes Alt+← there while the context key `leanMN.canGoBackToEditor` is set, revealing our tab and
-       focusing the page (the webview alone doesn't give the page the focus). Alt+→ in our editor then
-       goes to the file again.
+       Ctrl+-/Ctrl+Shift+- on a Mac), then hands over to the extension. It keeps the jumps between our tabs
+       (Go Back reveals the tab jumped from, focusing its page), then VS Code's Go Back/Forward. VS Code's
+       history alone reopened the first file *as text*: it keeps an earlier text-editor entry for the same file,
+       as Lean's start-up (and Reopen as Text) make one. The `leanMN.goBack` command and its key binding, used
+       when definitions opened in a text editor, are gone.
      - A key binding's `linux` key was used on Windows in the test VS Code: give `win` too.
-     - Opening a Lean file in a text editor makes the Lean extension open its own infoview beside ours,
-       which the user finds confusing. Hence the next step:
-     - **Next (proposed, awaiting the user's OK): open definitions in other files in LeanMN.** As a preview
-       tab (`vscode.openWith(uri, 'leanMN.editor', { preview: true })`), with the cursor put at the definition
-       once the page is ready. Read-only for library files (under `.lake` or the toolchain), so clicking
-       math there doesn't edit Mathlib; the project's own files stay editable. Go Back between two LeanMN
-       tabs: check VS Code's history first, then keep or drop the `leanMN.goBack` workaround. Check whether
-       Lean checks a core file open only in our editor. Speed is fine (timed in session 22: see the notes).
-       Tests: the F12 tests in `test:vscode` and `test:lean` change from a text editor to a LeanMN tab.
+     - Lean checks a file open only in our editor: its hover info works in `Init/Prelude.lean`.
   2. **Find and Replace: Ctrl+F, Ctrl+H.** None at present. `@codemirror/search`. Should search the Lean
      inside drawn math too (matches in math: open it, or select the whole math), and be styled like the rest.
      Works in the test page as well as VS Code.
