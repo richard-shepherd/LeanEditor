@@ -27,14 +27,14 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   and as the Lean its MN stands for too, converted as a math field would (MathLive's AsciiMath reader, then
   `fromLatex`, with names declared anywhere in the file), so `n^2` finds `n ^ 2` and `2n` finds `2 * n`. Only text
   that looks like math is converted (`by ring` would become `byring`). The replacement is put in as Lean too (`n^3`
-  → `n ^ 3`). A note under the box shows the Lean (`Lean: n ^ 2 → n ^ 3`). **Awaiting his feedback.** Skipped for
-  now: typing the search as drawn math in a math field.
+  → `n ^ 3`). A note under the box shows the Lean (`Lean: n ^ 2 → n ^ 3`). **He confirmed it works as
+  expected (session 27).** Skipped for now: typing the search as drawn math in a math field. Also session 27, at his
+  request: Tab in Find goes to Replace (when shown), and Shift+Tab back, before the option buttons.
 - **Agreed way of working for the rest:** the main features (autocompletion, quick fixes) one at a time, each summarised
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
 - **New keys** (and later ones) should go the same way as Ctrl+M, as VS Code bindings.
-- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Ask for his feedback on MN search
-  if he hasn't given it. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
+- **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below, **autocompletion**: summarise it (see `extension-plan.md`,
   "Before E4", item 3), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, sessions 22 and 23).
@@ -78,7 +78,7 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
 - **Line numbers** (`src/editor/lineNumbers.ts`, our own gutter for VS Code's four modes, with the cursor line's number
   marked), set by `leanMN.lineNumbers.*` settings, and Ctrl+K Ctrl+N to toggle them (`vscode/src/lineNumbers.ts`).
-- **Tests:** 464 unit tests and browser tests on a minimal test page (`npm test`), 29 in a real VS Code
+- **Tests:** 465 unit tests and browser tests on a minimal test page (`npm test`), 29 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions
