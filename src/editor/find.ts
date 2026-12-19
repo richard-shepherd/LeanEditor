@@ -2,6 +2,9 @@
  * Find and Replace, in a box at the top right as in VS Code. It uses `@codemirror/search` for the query,
  * the highlighting of matches in the text, and Replace All, with commands of its own for stepping
  * through matches, so that a match in drawn math selects the whole of that math (see `findMatches.ts`).
+ * What's typed can be MN: it's searched for ignoring spacing, and as the Lean it stands for too
+ * (`searchAsLean.ts`), so `n^2` finds `n ^ 2`, and `2n` finds `2 * n`. The box keeps what was typed
+ * (`askedState`), and CodeMirror's query is the search actually made.
  * Ctrl+F and Ctrl+H open it, unless the host binds those keys itself (`hostBindsKeys`).
  */
 import {
@@ -14,7 +17,16 @@ import {
   searchPanelOpen,
   setSearchQuery,
 } from '@codemirror/search'
-import { EditorSelection, Prec, RangeSetBuilder, type EditorState, type Extension, type Text } from '@codemirror/state'
+import {
+  EditorSelection,
+  EditorState,
+  Prec,
+  RangeSetBuilder,
+  StateEffect,
+  StateField,
+  type Extension,
+  type Text,
+} from '@codemirror/state'
 import {
   Decoration,
   EditorView,
@@ -32,11 +44,60 @@ import {
   nextMatch,
   previousMatch,
   replacementFor,
+  searchFor,
   shownRange,
+  type Asked,
   type Match,
   type Range,
 } from './findMatches.ts'
 import { closeField, hostBindsKeys, isInView, mathState } from './math.ts'
+import { searchAsLean } from './searchAsLean.ts'
+
+/** What's asked for in the box, and the Lean of its MN, if that's different. */
+interface AskedState {
+  asked: Asked
+  lean: string | null
+  leanReplace: string | null
+}
+
+/** What's typed in the box, from the box. The search made for it follows (`searchMade`). */
+const setAsked = StateEffect.define<Asked>()
+const setAskedState = StateEffect.define<AskedState>()
+
+const askedState = StateField.define<AskedState>({
+  create: () => ({
+    asked: { search: '', replace: '', caseSensitive: false, wholeWord: false, regexp: false },
+    lean: null,
+    leanReplace: null,
+  }),
+  update(value, tr) {
+    for (const effect of tr.effects) if (effect.is(setAskedState)) value = effect.value
+    return value
+  },
+})
+
+/**
+ * Makes the search for what's asked, when it's asked, and again when the text changes, as that can
+ * change which names are variables.
+ */
+const searchMade = EditorState.transactionExtender.of((tr) => {
+  const newAsked = tr.effects.findLast((effect) => effect.is(setAsked))?.value
+  const current = tr.startState.field(askedState)
+  const asked = newAsked ?? current.asked
+  if (!newAsked && !(tr.docChanged && searchPanelOpen(tr.startState) && !asked.regexp && (asked.search || asked.replace))) return null
+  const file = tr.newDoc.toString()
+  const lean = asked.regexp ? null : searchAsLean(asked.search, file)
+  const leanReplace = asked.regexp ? null : searchAsLean(asked.replace, file)
+  if (!newAsked && lean === current.lean && leanReplace === current.leanReplace) return null
+  return {
+    effects: [
+      setAskedState.of({ asked, lean, leanReplace }),
+      setSearchQuery.of(new SearchQuery(searchFor(asked, lean, leanReplace))),
+    ],
+  }
+})
+
+const askedOf = (state: EditorState) => state.field(askedState).asked
 
 /** The most matches counted. Past this the count says `10000+`. */
 const LIMIT = 10_000
@@ -126,34 +187,31 @@ export const replaceEvery = (view: EditorView) => {
 }
 
 /** Opens Find, or puts the focus in it, with the selected text to look for. */
-export function openFind(view: EditorView): boolean {
-  closeField(view)
-  openSearchPanel(view)
-  panelOf(view)?.show(false)
-  return true
-}
+export const openFind = (view: EditorView): boolean => open(view, false)
 
 /** Opens Find with Replace showing. */
-export function openReplace(view: EditorView): boolean {
-  if (view.state.readOnly) return openFind(view)
+export const openReplace = (view: EditorView): boolean => open(view, !view.state.readOnly)
+
+function open(view: EditorView, isReplacing: boolean): boolean {
   closeField(view)
+  const isInBox = panelOf(view)?.dom.contains(document.activeElement) ?? false
+  // CodeMirror puts in a query of its own, which this replaces with what's asked.
   openSearchPanel(view)
-  panelOf(view)?.show(true)
+  const { main } = view.state.selection
+  const selected = view.state.sliceDoc(main.from, main.to)
+  const isSeed = !isInBox && selected !== '' && selected.length <= 100 && !selected.includes('\n')
+  const asked = askedOf(view.state)
+  view.dispatch({ effects: setAsked.of(isSeed ? { ...asked, search: selected } : asked) })
+  panelOf(view)?.show(isReplacing)
   return true
 }
 
 /** Turns one of the search's options on or off: matching case, whole words, or a regular expression. */
 const toggle = (option: 'caseSensitive' | 'wholeWord' | 'regexp') => (view: EditorView) => {
   if (!searchPanelOpen(view.state)) return false
-  const query = getSearchQuery(view.state)
-  view.dispatch({ effects: setSearchQuery.of(withQuery(query, { [option]: !query[option] })) })
+  const asked = askedOf(view.state)
+  view.dispatch({ effects: setAsked.of({ ...asked, [option]: !asked[option] }) })
   return true
-}
-
-/** The query with some of it changed. Searches that aren't regular expressions are literal, as in VS Code. */
-function withQuery(query: SearchQuery, change: Partial<Pick<SearchQuery, 'search' | 'replace' | 'caseSensitive' | 'wholeWord' | 'regexp'>>) {
-  const { search, replace, caseSensitive, wholeWord, regexp } = { ...query, ...change }
-  return new SearchQuery({ search, replace, caseSensitive, wholeWord, regexp, literal: !regexp })
 }
 
 /** Whether the host binds a key, so the page leaves it. */
@@ -203,20 +261,20 @@ class FindPanel implements Panel {
   private readonly replaceInput = element('input', 'find-input', { placeholder: 'Replace', 'aria-label': 'Replace' })
   private readonly count = element('span', 'find-count', { 'aria-live': 'polite' })
   private readonly replaceRow = element('div', 'find-row find-replace-row')
+  /** The Lean of MN in what's asked, such as `2 * n` for `2n`. */
+  private readonly note = element('div', 'find-note')
   private readonly expand: HTMLButtonElement
   private readonly options: Record<'caseSensitive' | 'wholeWord' | 'regexp', HTMLButtonElement>
   /** Where typing in Find looks from: where the selection was before the typing started. */
   private start: number
-  private query: SearchQuery
+  private asked: AskedState
   private isReplacing = false
   private readonly view: EditorView
 
   constructor(view: EditorView) {
     this.view = view
-    this.query = getSearchQuery(view.state)
+    this.asked = view.state.field(askedState)
     this.start = view.state.selection.main.from
-    this.findInput.value = this.query.search
-    this.replaceInput.value = this.query.replace
     for (const input of [this.findInput, this.replaceInput]) {
       input.spellcheck = false
       input.addEventListener('input', () => this.commit(input === this.findInput))
@@ -248,7 +306,7 @@ class FindPanel implements Panel {
     )
     this.replaceRow.hidden = true
     const rows = element('div', 'find-rows')
-    rows.append(findRow, this.replaceRow)
+    rows.append(findRow, this.replaceRow, this.note)
     this.dom.append(this.expand, rows)
     this.dom.addEventListener('keydown', (event) => this.keydown(event))
     this.showQuery()
@@ -266,16 +324,17 @@ class FindPanel implements Panel {
     this.replaceRow.hidden = !this.isReplacing
     this.dom.classList.toggle('find-replacing', this.isReplacing)
     this.expand.textContent = this.isReplacing ? '⌄' : '›'
+    this.showNote()
     const input = this.isReplacing && this.findInput.value ? this.replaceInput : this.findInput
     input.focus()
     input.select()
   }
 
   update(update: ViewUpdate) {
-    const query = getSearchQuery(update.state)
-    const isNewQuery = !query.eq(this.query)
-    if (isNewQuery) {
-      this.query = query
+    const asked = update.state.field(askedState)
+    const isNewQuery = getSearchQuery(update.state) !== getSearchQuery(update.startState)
+    if (asked !== this.asked) {
+      this.asked = asked
       this.showQuery()
     }
     // Typing in Find looks from where the selection was before, unless it was moved since.
@@ -288,32 +347,44 @@ class FindPanel implements Panel {
   }
 
   private showQuery() {
-    const { query } = this
-    if (this.findInput.value !== query.search) this.findInput.value = query.search
-    if (this.replaceInput.value !== query.replace) this.replaceInput.value = query.replace
+    const { asked } = this.asked
+    if (this.findInput.value !== asked.search) this.findInput.value = asked.search
+    if (this.replaceInput.value !== asked.replace) this.replaceInput.value = asked.replace
     for (const name of ['caseSensitive', 'wholeWord', 'regexp'] as const) {
-      this.options[name].classList.toggle('find-option-on', query[name])
-      this.options[name].setAttribute('aria-pressed', String(query[name]))
+      this.options[name].classList.toggle('find-option-on', asked[name])
+      this.options[name].setAttribute('aria-pressed', String(asked[name]))
     }
+    this.showNote()
     this.showCount()
+  }
+
+  /** Shows the Lean that MN in Find or Replace stands for, if any: `Lean: 2 * n → n ^ 3`. */
+  private showNote() {
+    const { lean, leanReplace, asked } = this.asked
+    const replace = this.isReplacing ? leanReplace : null
+    const find = lean ?? (replace === null ? null : asked.search)
+    this.note.textContent = find === null ? '' : `Lean: ${find}${replace === null ? '' : ` → ${replace}`}`
+    this.note.hidden = find === null
   }
 
   private showCount() {
     const { state } = this.view
-    const query = getSearchQuery(state)
+    const { search } = askedOf(state)
     const { matches, isMore } = findAll(state)
-    const isInvalid = query.search !== '' && !query.valid
+    const isInvalid = search !== '' && !getSearchQuery(state).valid
     this.count.textContent =
-      query.search === '' ? 'No results' : isInvalid ? 'Invalid' : countText(matches.length, currentMatch(matches, drawnMath(state), state.selection.main), isMore)
-    this.dom.classList.toggle('find-none', query.search !== '' && matches.length === 0)
+      search === '' ? 'No results' : isInvalid ? 'Invalid' : countText(matches.length, currentMatch(matches, drawnMath(state), state.selection.main), isMore)
+    this.dom.classList.toggle('find-none', search !== '' && matches.length === 0)
   }
 
   /** Puts what's typed in the search. Typing in Find also goes to the first match from where it started. */
   private commit(isFind: boolean) {
-    const query = withQuery(this.query, { search: this.findInput.value, replace: this.replaceInput.value })
-    if (query.eq(this.query)) return
-    this.view.dispatch({ effects: setSearchQuery.of(query) })
-    if (!isFind || !query.valid) return
+    const { asked } = this.asked
+    const { value: search } = this.findInput
+    const { value: replace } = this.replaceInput
+    if (search === asked.search && replace === asked.replace) return
+    this.view.dispatch({ effects: setAsked.of({ ...asked, search, replace }) })
+    if (!isFind || !getSearchQuery(this.view.state).valid) return
     const { matches } = findAll(this.view.state)
     const first = matches.find((m) => m.from >= this.start) ?? matches[0]
     if (first) selectMatch(this.view, first, 'select.search.typing')
@@ -376,6 +447,8 @@ const currentMathMark = Decoration.mark({ class: 'find-math-match find-math-matc
 
 export const find: Extension = [
   search({ top: true, literal: true, createPanel }),
+  askedState,
+  searchMade,
   // A mark wraps drawn math only if it's below the math's own decorations, and goes to its end.
   Prec.lowest(mathMatches),
   Prec.high(findKeys),

@@ -661,3 +661,28 @@ test('Find opens in a read-only file, without Replace', { timeout: 30_000 }, asy
   await type('ring')
   await countIs('1 of 2')
 })
+
+test('MN in Find and Replace: n^2 finds n ^ 2, 2n<=4 finds 2 * n ≤ 4, and n^3 is put in as n ^ 3', { timeout: 30_000 }, async () => {
+  const text = `${START}\nexample (n : ℕ) (h : n ^ 2 = 4) : 2 * n ≤ 4 := by\n  nlinarith\n`
+  await open(text)
+  await page.locator('.cm-line').first().click()
+  await press('Control+f')
+  await type('n^2')
+  await countIs('1 of 1')
+  expect(await page.locator('.find-note').textContent()).toBe('Lean: n ^ 2')
+  await page.locator('.find-input').first().fill('2n<=4')
+  await countIs('1 of 1')
+  expect(await page.locator('.find-note').textContent()).toBe('Lean: 2 * n ≤ 4')
+  // Words aren't math, so are looked for as typed, with no note.
+  await page.locator('.find-input').first().fill('by ring')
+  await countIs('1 of 2')
+  expect(await page.locator('.find-note').isVisible()).toBe(false)
+  await press('Escape')
+  await press('Control+h')
+  await page.locator('.find-input').first().fill('n^2')
+  await page.locator('.find-input').nth(1).fill('n^3')
+  await countIs('1 of 1')
+  expect(await page.locator('.find-note').textContent()).toBe('Lean: n ^ 2 → n ^ 3')
+  await page.locator('.find-input').nth(1).press('Enter')
+  await fileIs(text.replace('n ^ 2', 'n ^ 3'))
+})

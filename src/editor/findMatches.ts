@@ -90,3 +90,70 @@ export function countText(total: number, current: number, isMore: boolean): stri
   const of = `${isMore ? `${total}+` : total}`
   return `${current < 0 ? '?' : current + 1} of ${of}`
 }
+
+/** What's asked for in the box, as typed. */
+export interface Asked {
+  search: string
+  replace: string
+  caseSensitive: boolean
+  wholeWord: boolean
+  regexp: boolean
+}
+
+/** The spellings of a relation that Lean accepts, which a search for one finds all of. */
+const SPELLINGS = [
+  ['≤', '<='],
+  ['≥', '>='],
+  ['≠', '!='],
+]
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+
+const isWord = (token: string) => /^[\p{L}\p{N}_'.]/u.test(token)
+
+/**
+ * A regular expression for `text` that ignores spacing around operators and brackets, so `n^2` finds
+ * `n ^ 2`, and that finds any spelling of a relation, so `<=` finds `≤`. Words still need a space
+ * between them, and spaces at the start or end are kept.
+ */
+export function flexiblePattern(text: string): string {
+  const tokens = text.match(/\s+|<=|>=|!=|[\p{L}\p{N}_'.]+|[^]/gu) ?? []
+  let pattern = ''
+  let previous: string | undefined
+  for (const [i, token] of tokens.entries()) {
+    if (/^\s/.test(token)) {
+      if (i === 0 || i === tokens.length - 1) pattern += '\\s+'
+      continue
+    }
+    if (previous !== undefined) pattern += isWord(previous) && isWord(token) ? '\\s+' : '\\s*'
+    const spellings = SPELLINGS.find((s) => s.includes(token))
+    pattern += spellings ? `(?:${spellings.map(escape).join('|')})` : escape(token)
+    previous = token
+  }
+  return pattern
+}
+
+/** What CodeMirror's `SearchQuery` is given for what's asked. */
+export interface Searched extends Asked {
+  literal: boolean
+}
+
+/**
+ * The search that's made for what's asked. Unless it's a regular expression, it ignores spacing, and
+ * looks for what was typed and for its Lean (`lean`, from `searchAsLean`) if it has one. Its replacement
+ * is then the replacement's Lean (`leanReplace`) if it has one. A regular expression is searched for as typed.
+ */
+export function searchFor(asked: Asked, lean: string | null, leanReplace: string | null): Searched {
+  const { search, replace, caseSensitive, wholeWord, regexp } = asked
+  if (regexp || search === '') return { search, replace, caseSensitive, wholeWord, regexp, literal: !regexp }
+  const patterns = [...new Set([search, ...(lean === null ? [] : [lean])].map(flexiblePattern))]
+  return {
+    search: patterns.length === 1 ? patterns[0]! : patterns.map((p) => `(?:${p})`).join('|'),
+    // As a regular expression's replacement, which has its own meanings for `$` and `\`.
+    replace: (leanReplace ?? replace).replace(/[$\\]/g, (ch) => (ch === '$' ? '$$' : '\\\\')),
+    caseSensitive,
+    wholeWord,
+    regexp: true,
+    literal: false,
+  }
+}

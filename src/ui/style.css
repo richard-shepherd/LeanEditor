@@ -548,3 +548,16 @@ body {
   background: var(--vscode-editor-findMatchBackground, light-dark(#a8ac94, #515c6a));
   outline: 1px solid var(--vscode-editor-findMatchBorder, transparent);
 }
+
+/* The Lean that MN in Find or Replace stands for, such as `2 * n` for `2n`. */
+.find-note {
+  padding: 0 4px;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground, var(--faint));
+  white-space: pre;
+}
+
+.find-note[hidden] {
+  display: none;
+}

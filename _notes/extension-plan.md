@@ -309,6 +309,13 @@ Each one ends with something the user can try.
      Escape, Alt+C/W/R and Ctrl+Alt+Enter. Found: a mark wraps drawn math only if its plugin is below the math's
      decorations (`Prec.lowest`) and inclusive. Typing in Find looks from where the selection was before the typing;
      after a Replace that's where the Replace left off. A read-only file gets Find only.
+     **MN in a search** (session 26, the user's idea): unless it's a regular expression, what's typed is searched for
+     ignoring spacing around operators and brackets (`flexiblePattern`; any spelling of ≤ ≥ ≠), and as the Lean its MN
+     stands for (`searchAsLean.ts`: MathLive's `convertAsciiMathToLatex`, then `fromLatex`, with `namesInFile`), only
+     for text that looks like math. The replacement is converted the same way. So CodeMirror's query is always a regular
+     expression we build (`searchFor`), and the box keeps what was typed in a field of its own (`askedState`); a
+     transaction extender makes the search when it's asked, and again when the text changes (names can change). A note
+     under the box shows the Lean. Not done: typing the search as drawn math in a math field.
   3. **Autocompletion** of lemma and tactic names: Ctrl+Space and as you type, in the text (maybe in math
      fields later). `@codemirror/autocomplete`, fed by `vscode.executeCompletionItemProvider`. Probably the
      biggest gap for someone learning Mathlib's names. Medium.

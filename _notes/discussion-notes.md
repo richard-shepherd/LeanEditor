@@ -16,7 +16,14 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 - **Session 26: Find and Replace built** (agreed as summarised): Ctrl+F / Ctrl+H as VS Code bindings, a VS Code-style
   box at the top right, Enter/Shift+Enter and F3/Shift+F3, Alt+C/W/R, Ctrl+Alt+Enter for Replace All. It searches the
   Lean, so it finds matches in drawn math: the math is highlighted as a whole, and a match there selects the whole math,
-  stepping past it in one go. **Awaiting his feedback** (try it with `_run-vs.cmd`).
+  stepping past it in one go. He said it looks good.
+- **Then MN search** (his idea, agreed in session 26: the fuller version, always on for searches that aren't regular
+  expressions, no button): what's typed is searched for ignoring spacing around operators (and any spelling of ≤ ≥ ≠),
+  and as the Lean its MN stands for too, converted as a math field would (MathLive's AsciiMath reader, then
+  `fromLatex`, with names declared anywhere in the file), so `n^2` finds `n ^ 2` and `2n` finds `2 * n`. Only text
+  that looks like math is converted (`by ring` would become `byring`). The replacement is put in as Lean too (`n^3`
+  → `n ^ 3`). A note under the box shows the Lean (`Lean: n ^ 2 → n ^ 3`). **Awaiting his feedback.** Skipped for
+  now: typing the search as drawn math in a math field.
 - **Agreed way of working for the rest:** the main features (autocompletion, quick fixes) one at a time, each summarised
   and tried before the next; then the small extras (item 5 in the plan, plus multiple cursors) as one batch of whichever
   he picks.
@@ -61,8 +68,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
 - **Find and Replace** (Ctrl+F, Ctrl+H; `src/editor/find.ts`, with its choices about matches in `findMatches.ts`): our own
   box over `@codemirror/search`'s query, highlighting and Replace All, with our own stepping, so a match in drawn math
-  selects the whole math.
-- **Tests:** 433 unit tests and browser tests on a minimal test page (`npm test`), 28 in a real VS Code
+  selects the whole math. **MN in a search** (`searchAsLean.ts`, and `flexiblePattern`/`searchFor` in `findMatches.ts`):
+  the box keeps what was typed (`askedState`), and CodeMirror's query is the search made for it, a regular expression.
+- **Tests:** 460 unit tests and browser tests on a minimal test page (`npm test`), 28 in a real VS Code
   (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions

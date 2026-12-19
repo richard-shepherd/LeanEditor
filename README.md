@@ -34,6 +34,9 @@ in the gutter work as in VS Code, as do Go to Definition and Find and Replace. T
   F3 and Shift+F3) go to the next and previous match; Alt+C, Alt+W and Alt+R match case, whole words, or a regular expression
   (with `$1` in the replacement); Ctrl+Alt+Enter replaces all; Esc closes it. Ctrl+F and Ctrl+H are VS Code key bindings
   (**LeanMN: Find** and **Replace**).
+- The search can be MN: spacing around operators doesn't matter, and math is also looked for as the Lean it stands for, so
+  `n^2` finds `n ^ 2`, `2n` finds `2 * n` (if `n` is a variable), and `<=` finds `≤`. A replacement such as `n^3` is put in
+  as `n ^ 3`. A note under the box shows the Lean. Regular expressions are searched for as typed.
 - Faint vertical lines show the indentation, as in VS Code.
 - You can scroll past the end of the file, to type at a comfortable height.
 

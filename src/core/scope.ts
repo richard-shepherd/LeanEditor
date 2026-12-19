@@ -147,3 +147,18 @@ function addNames(names: Map<string, NameKind>, tokens: Token[]): Names {
   }
   return names
 }
+
+/**
+ * Every name declared anywhere in the file, for math that isn't in one place, such as a search. A name
+ * declared as a number anywhere counts as a number, so that `2n` is `2 * n` if `n` is one somewhere.
+ */
+export function namesInFile(text: string): Names {
+  const tokens = tokenize(text)
+  const scope = new Scope(tokens)
+  const all = new Map<string, NameKind>()
+  for (let i = 0; i < tokens.length; i++) {
+    scope.visit(i)
+    for (const [name, kind] of scope.names) if (all.get(name) !== 'value') all.set(name, kind)
+  }
+  return all
+}

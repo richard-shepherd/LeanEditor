@@ -1,5 +1,54 @@
 import { describe, expect, test } from 'vitest'
-import { countText, currentMatch, isInMath, nextMatch, previousMatch, replacementFor, shownRange } from '../src/editor/findMatches.ts'
+import {
+  countText,
+  currentMatch,
+  flexiblePattern,
+  isInMath,
+  nextMatch,
+  previousMatch,
+  replacementFor,
+  searchFor,
+  shownRange,
+} from '../src/editor/findMatches.ts'
+
+describe('searches that ignore spacing', () => {
+  const finds = (search: string, text: string) => new RegExp(flexiblePattern(search), 'u').exec(text)?.[0] ?? null
+  test('around operators', () => {
+    expect(finds('n^2', 'have : n ^ 2 = 4')).toBe('n ^ 2')
+    expect(finds('n ^ 2', 'n^2')).toBe('n^2')
+    expect(finds('(3*x)', '( 3 * x )')).toBe('( 3 * x )')
+  })
+  test('across lines', () => expect(finds('a+b', 'a\n    + b')).toBe('a\n    + b'))
+  test('words still need a space between them', () => {
+    expect(finds('by ring', 'by   ring')).toBe('by   ring')
+    expect(finds('by ring', 'byring')).toBeNull()
+  })
+  test('any spelling of a relation', () => {
+    expect(finds('x<=4', 'x ≤ 4')).toBe('x ≤ 4')
+    expect(finds('x ≥ 4', 'x >= 4')).toBe('x >= 4')
+    expect(finds('a != b', 'a ≠ b')).toBe('a ≠ b')
+  })
+  test("characters that mean something in a regular expression are themselves", () =>
+    expect(finds('f(x).1 [h] $', 'f (x).1 [h] $')).toBe('f (x).1 [h] $'))
+  test('spaces at the ends are kept', () => expect(finds(' x', 'yx x')).toBe(' x'))
+})
+
+describe('what is searched for', () => {
+  const asked = { search: '2n', replace: 'n^3', caseSensitive: false, wholeWord: true, regexp: false }
+  test('what was typed and its Lean, ignoring spacing, replaced with Lean', () => {
+    const searched = searchFor(asked, '2 * n', 'n ^ 3')
+    expect(searched).toMatchObject({ regexp: true, literal: false, wholeWord: true, replace: 'n ^ 3' })
+    const re = new RegExp(searched.search, 'u')
+    expect(re.exec('2n')?.[0]).toBe('2n')
+    expect(re.exec('2*n')?.[0]).toBe('2*n')
+  })
+  test('a replacement with $ and \\ is put in as it is', () => {
+    const { replace } = searchFor({ ...asked, replace: 'a$1\\n' }, null, null)
+    expect(replacementFor({ replace, regexp: true, literal: false }, { from: 0, to: 1, match: /(x)/.exec('x')! })).toBe('a$1\\n')
+  })
+  test('a regular expression is searched for as typed', () =>
+    expect(searchFor({ ...asked, search: 'n\\^2', regexp: true }, null, null)).toMatchObject({ search: 'n\\^2', replace: 'n^3', literal: false }))
+})
 
 // Drawn math from 10 to 20 and from 30 to 40, and an empty piece at 50.
 const drawn = [
