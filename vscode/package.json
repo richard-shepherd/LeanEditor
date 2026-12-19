@@ -38,6 +38,11 @@
         "command": "leanMN.toggleInfoview",
         "title": "Toggle Infoview",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.goToLine",
+        "title": "Go to Line/Column...",
+        "category": "LeanMN"
       }
     ],
     "keybindings": [
@@ -46,6 +51,12 @@
         "key": "ctrl+shift+enter",
         "mac": "cmd+shift+enter",
         "when": "activeCustomEditorId == leanMN.editor || activeWebviewPanelId == leanMN.infoview"
+      },
+      {
+        "command": "leanMN.goToLine",
+        "key": "ctrl+g",
+        "mac": "ctrl+g",
+        "when": "activeCustomEditorId == leanMN.editor"
       }
     ],
     "menus": {
@@ -68,6 +79,10 @@
         },
         {
           "command": "leanMN.reopenAsText",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.goToLine",
           "when": "activeCustomEditorId == leanMN.editor"
         },
         {

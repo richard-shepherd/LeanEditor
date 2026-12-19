@@ -8,8 +8,9 @@ building each step. `playground-plan.md` is history, apart from the parts its he
 ## Where we are
 - **Last session: 24 (2026-12-19).** At the user's request: the cursor's position in the status bar, as VS Code
   shows it for a text editor (`Ln 5, Col 12 (7 selected)`), with the **Lean** column only (agreed: a column in the
-  drawn math has no clear meaning). In an open math field it shows the columns of the math's Lean, `Ln 4, Col 9–21`.
-  **Awaiting his feedback** on it.
+  drawn math has no clear meaning). In an open math field it shows the columns of the math's Lean, `Ln 4, Col 9–21`. Then
+  **Go to Line** (Ctrl+G, or clicking the status bar): `5` or `5:12`, going when Enter is pressed (VS Code's also
+  moves while typing; ours doesn't yet). **Awaiting his feedback** on both.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below,
   **Find and Replace**: summarise it (see `extension-plan.md`, "Before E4", item 2), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
@@ -45,8 +46,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - **Go to Definition** (F12, Ctrl+click, with the name underlined while Ctrl is held), with Go Back/Forward through its
   jumps. The name is selected, in the middle of the window if it was out of view. A definition in another file opens in
   LeanMN, as a preview tab, read-only for library files.
-- **The cursor's position in the status bar** (Lean's line and column, or the open math's columns).
-- **Tests:** 400 unit tests and browser tests on a minimal test page (`npm test`), 24 in a real VS Code
+- **The cursor's position in the status bar** (Lean's line and column, or the open math's columns), and **Go to Line**
+  (Ctrl+G, or clicking it).
+- **Tests:** 401 unit tests and browser tests on a minimal test page (`npm test`), 25 in a real VS Code
   (`npm run test:vscode`), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions

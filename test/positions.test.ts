@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cursorText, offsetsIn } from '../vscode/src/positions.ts'
+import { cursorText, goToLineTarget, offsetsIn } from '../vscode/src/positions.ts'
 
 test('turns lines and characters into offsets', () => {
   const offsetOf = offsetsIn('ab\ncde\n')
@@ -27,4 +27,17 @@ test('the cursor for the status bar', () => {
   expect(cursorText(math.to, 0, math)).toBe('Ln 4, Col 9–21')
   const empty = { from: { line: 3, character: 8 }, to: { line: 3, character: 8 } }
   expect(cursorText(empty.to, 0, empty)).toBe('Ln 4, Col 9')
+})
+
+test('where Go to Line goes', () => {
+  const lengths = [10, 4, 0]
+  expect(goToLineTarget('2', lengths)).toEqual({ line: 1, character: 0 })
+  expect(goToLineTarget('1:5', lengths)).toEqual({ line: 0, character: 4 })
+  expect(goToLineTarget(' 1, 5 ', lengths)).toEqual({ line: 0, character: 4 })
+  // Kept within the file.
+  expect(goToLineTarget('2:99', lengths)).toEqual({ line: 1, character: 4 })
+  expect(goToLineTarget('99', lengths)).toEqual({ line: 2, character: 0 })
+  expect(goToLineTarget('0', lengths)).toEqual({ line: 0, character: 0 })
+  expect(goToLineTarget('', lengths)).toBeUndefined()
+  expect(goToLineTarget('x', lengths)).toBeUndefined()
 })

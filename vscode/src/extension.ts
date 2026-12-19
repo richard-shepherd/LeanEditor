@@ -18,7 +18,7 @@ import {
 } from './lean.ts'
 import { checkmarkFor, cssColour, marksFrom, type MarkSettings } from './marks.ts'
 import type { FromPage, ToPage } from './messages.ts'
-import { cursorText, offsetsIn, type LinePosition } from './positions.ts'
+import { cursorText, goToLineTarget, offsetsIn, type LinePosition } from './positions.ts'
 
 export const VIEW_TYPE = 'leanMN.editor'
 
@@ -104,6 +104,7 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.reopenWithLeanMN', () => reopenWith(VIEW_TYPE)),
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
     vscode.commands.registerCommand('leanMN.toggleInfoview', () => infoview.toggle()),
+    vscode.commands.registerCommand('leanMN.goToLine', (input?: string) => provider.goToLine(input)),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
@@ -277,6 +278,46 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   editorFor(uri: vscode.Uri): InfoviewEditor | undefined {
     const all = [...this.editors].filter((e) => e.document.uri.toString() === uri.toString())
     return all.find((e) => e.panel.active) ?? all[0]
+  }
+
+  /**
+   * Go to Line in the active one of our editors, as VS Code's: asks for a line, or a line and column (`5:12`), and
+   * puts the cursor there, in the middle of the window if it's out of view. `input`, for the tests, skips asking.
+   */
+  async goToLine(input?: string) {
+    const editor = [...this.editors].find((e) => e.panel.active)
+    if (!editor) return
+    const { document } = editor
+    const lineLengths = Array.from({ length: document.lineCount }, (_, i) => document.lineAt(i).text.length)
+    const go = (target: LinePosition) => editor.select({ start: target, end: target }, true)
+    if (input !== undefined) {
+      const target = goToLineTarget(input, lineLengths)
+      if (target) go(target)
+      return
+    }
+    const box = vscode.window.createInputBox()
+    const { start } = editor.selection
+    const ask = `Type a line number between 1 and ${document.lineCount} to navigate to.`
+    box.placeholder = `Current Line: ${start.line + 1}, Character: ${start.character + 1}. ${ask}`
+    box.prompt = ask
+    box.onDidChangeValue((value) => {
+      const target = goToLineTarget(value, lineLengths)
+      if (value.trim() === '') box.prompt = ask
+      else if (!target) box.prompt = `Not a line number. ${ask}`
+      else box.prompt = `Go to line ${target.line + 1}` + (/[:,]/.test(value) ? ` and character ${target.character + 1}.` : '.')
+    })
+    let target: LinePosition | undefined
+    box.onDidAccept(() => {
+      target = goToLineTarget(box.value, lineLengths)
+      if (target) box.hide()
+    })
+    box.onDidHide(() => {
+      box.dispose()
+      if (target) go(target)
+      // Back to the page, which the webview doesn't give the focus by itself.
+      else this.focusers.get(editor.panel)?.()
+    })
+    box.show()
   }
 
   /** Shows the active editor's cursor in the status bar, or nothing if none of ours is active. */
@@ -576,7 +617,8 @@ class CursorStatus {
 
   constructor() {
     this.item.name = 'LeanMN Cursor Position'
-    this.item.tooltip = 'The cursor in the Lean file'
+    this.item.tooltip = 'Go to Line/Column'
+    this.item.command = 'leanMN.goToLine'
   }
 
   show(text: string | undefined) {

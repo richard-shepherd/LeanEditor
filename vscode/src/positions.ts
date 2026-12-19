@@ -37,3 +37,15 @@ export function cursorText(head: LinePosition, selected: number, math?: { from: 
   }
   return `Ln ${head.line + 1}, Col ${head.character + 1}` + (selected > 0 ? ` (${selected} selected)` : '')
 }
+
+/**
+ * Where Go to Line goes for `input`, as VS Code reads it: a line, or a line and column after `:` or `,`, from 1,
+ * kept within the file's `lineLengths`. `undefined` if it isn't a line number.
+ */
+export function goToLineTarget(input: string, lineLengths: number[]): LinePosition | undefined {
+  const match = /^\s*(\d+)\s*(?:[:,]\s*(\d+)\s*)?$/.exec(input)
+  if (!match || lineLengths.length === 0) return undefined
+  const line = Math.min(Math.max(Number(match[1]), 1), lineLengths.length) - 1
+  const column = match[2] === undefined ? 1 : Math.max(Number(match[2]), 1)
+  return { line, character: Math.min(column - 1, lineLengths[line]!) }
+}

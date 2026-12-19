@@ -399,6 +399,28 @@ test('the infoview can move the cursor in the page', async () => {
   assert.equal(await frame.locator('math-field').count(), 0)
 })
 
+test('Go to Line puts the cursor on a line, or at a line and column', async () => {
+  await setDocument(START)
+  await editor()
+  await vscode.commands.executeCommand('leanMN.goToLine', '3')
+  const lineStart = { line: 2, character: 0 }
+  await waitFor('the cursor on line 3', () => api.selection(uri), (s) => isSame(s, { start: lineStart, end: lineStart }))
+  await vscode.commands.executeCommand('leanMN.goToLine', '1:4')
+  const at = { line: 0, character: 3 }
+  await waitFor('the cursor at line 1, column 4', () => api.selection(uri), (s) => isSame(s, { start: at, end: at }))
+  await waitFor('the status bar to follow', () => api.cursorStatus(), (text) => text === 'Ln 1, Col 4')
+  // Ctrl+G in the page asks for it.
+  await press('Control+g')
+  await pause(500)
+  await type('3:3')
+  await press('Enter')
+  const typed = { line: 2, character: 2 }
+  await waitFor('the cursor at line 3, column 3', () => api.selection(uri), (s) => isSame(s, { start: typed, end: typed }))
+  // The page has the keyboard again.
+  await type('x')
+  await documentIs(START.replace('  simp', '  xsimp'))
+})
+
 test('toggling the infoview', async () => {
   await vscode.commands.executeCommand('leanMN.toggleInfoview')
   await waitFor('the infoview to close', () => infoviewTabs().length, (n) => n === 0)
@@ -407,6 +429,7 @@ test('toggling the infoview', async () => {
 })
 
 test('Ctrl+Shift+Enter in the page toggles our infoview', async () => {
+  await setDocument(START)
   const frame = await editor()
   await frame.locator('.cm-line').first().click()
   await press('Control+Shift+Enter')
@@ -415,7 +438,7 @@ test('Ctrl+Shift+Enter in the page toggles our infoview', async () => {
   await press('Control+Shift+Enter')
   await waitFor('the infoview to open', () => infoviewTabs().length, (n) => n === 1)
   // The key went no further: the text is as it was.
-  await documentIs(START.replace('-- A comment', '-- new A comment'))
+  await documentIs(START)
 })
 
 test('reopening as text and with our editor', async () => {
