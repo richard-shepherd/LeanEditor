@@ -48,6 +48,12 @@ export interface GutterLook {
   unsolvedGoals: { light: string; dark: string }
 }
 
+/**
+ * The page's own commands, which a host that binds their keys runs with `Page.run`:
+ * `editAsMath` (Ctrl+M) opens a math field, and `editAsLean` (Ctrl+L) switches math to plain Lean.
+ */
+export type PageCommand = 'editAsMath' | 'editAsLean'
+
 /** What the page offers its host. */
 export interface Page {
   /** Shows `file`. Each file keeps its own edits and undo history while another one is shown. */
@@ -78,6 +84,8 @@ export interface Page {
   select(file: PageFile, from: number, to: number, isCentred?: boolean): void
   /** Gives the page the focus, keeping the cursor where it is. */
   focus(): void
+  /** Runs one of the page's own commands, as for its key. */
+  run(command: PageCommand): void
 }
 
 /** The cursor, or a selection from `anchor` to `head`, with positions in the page's `textOf` the file. */
@@ -92,6 +100,12 @@ export interface Selection {
 export interface EditorHost {
   /** Whether the text can be edited. */
   readonly editable: boolean
+  /**
+   * The host binds the keys of the page's commands itself (see `PageCommand`), and runs them with `Page.run`.
+   * The page then leaves those keys to the host: it doesn't act on them, and stops the text and math fields
+   * using them. VS Code does this, so that its own key chords, such as Ctrl+K Ctrl+M, still work.
+   */
+  readonly bindsKeys?: boolean
   /** Called once the page is ready. The host then shows a file when it has one. */
   start(page: Page): void
   /** The text to save of `file` has changed in the page. */

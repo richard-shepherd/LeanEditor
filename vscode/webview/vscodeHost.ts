@@ -1,5 +1,6 @@
 /** The page's host inside VS Code: the file is VS Code's document, reached through messages to our extension. */
 import type { EditorHost, HoverInfo, Page, PageFile } from '../../src/editor/host.ts'
+import { isCommandKey } from '../../src/editor/math.ts'
 import { isToggleInfoview } from '../src/keys.ts'
 import type { FromPage, ToPage } from '../src/messages.ts'
 import { offsetsIn, positionIn } from '../src/positions.ts'
@@ -25,9 +26,11 @@ export function vscodeHost(): EditorHost {
   )
 
   // VS Code's webview passes every key on to VS Code, which runs whatever command the key is bound to
-  // there as well: Ctrl+Z would undo twice, and Ctrl+M would switch Tab to moving the focus. So keys the
-  // page has dealt with go no further. Undo and redo are always the page's.
+  // there as well: Ctrl+Z would undo twice. So keys the page has dealt with go no further. Undo and redo
+  // are always the page's. The keys of the page's own commands, such as Ctrl+M, are bound in VS Code, which
+  // runs them with a `run` message, unless they finish one of its chords, such as Ctrl+K Ctrl+M.
   document.addEventListener('keydown', (event) => {
+    if (isCommandKey(event)) return
     if (event.defaultPrevented || isUndoOrRedo(event)) {
       event.preventDefault()
       event.stopPropagation()
@@ -133,13 +136,14 @@ export function vscodeHost(): EditorHost {
       if (!opened) return
       const offsetOf = offsetsIn(page.textOf(opened.file))
       return page.select(opened.file, offsetOf(message.from), offsetOf(message.to), message.isCentred)
-    }
+    } else if (message.type === 'run') return page.run(message.command)
     passOnFeedback()
     void reportShown()
   }
 
   return {
     editable: true,
+    bindsKeys: true,
     start(started) {
       page = started
       window.addEventListener('message', (event: MessageEvent<ToPage>) => receive(event.data))

@@ -8,7 +8,7 @@ playground that came first (now removed), is in `_notes/playground-plan.md`.
 - **The host is a VS Code extension with a custom editor (Option B)**, chosen after a spike
   (session 11, since removed). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info, its
   ✓✓ marks and gutter icons, and Go to Definition (sessions 22 and 23, opening other files in LeanMN), and the cursor's position in the
-  status bar with Go to Line (session 24) after them. **The playground was removed in session 20** (the user's request: he no longer uses
+  status bar with Go to Line (session 24) after them, and Ctrl+M / Ctrl+L as VS Code key bindings (session 25). **The playground was removed in session 20** (the user's request: he no longer uses
   it). Only a minimal test page is left (`test/page/`, used by `test/browser.test.ts`), with an in-memory document synced by
   the extension's own `DocumentSync`. Next: the rest of "editor features from VS Code" (agreed order: Find and Replace,
   then autocompletion, then quick fixes; Find and Replace is to be summarised to the user first), then E4 (settings, polish, packaging). The code is in `vscode/`

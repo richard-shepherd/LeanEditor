@@ -43,6 +43,16 @@
         "command": "leanMN.goToLine",
         "title": "Go to Line/Column...",
         "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.editAsMath",
+        "title": "Edit as Math",
+        "category": "LeanMN"
+      },
+      {
+        "command": "leanMN.editAsLean",
+        "title": "Edit as Lean",
+        "category": "LeanMN"
       }
     ],
     "keybindings": [
@@ -56,6 +66,18 @@
         "command": "leanMN.goToLine",
         "key": "ctrl+g",
         "mac": "ctrl+g",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.editAsMath",
+        "key": "ctrl+m",
+        "mac": "cmd+m",
+        "when": "activeCustomEditorId == leanMN.editor"
+      },
+      {
+        "command": "leanMN.editAsLean",
+        "key": "ctrl+l",
+        "mac": "cmd+l",
         "when": "activeCustomEditorId == leanMN.editor"
       }
     ],
@@ -83,6 +105,14 @@
         },
         {
           "command": "leanMN.goToLine",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.editAsMath",
+          "when": "activeCustomEditorId == leanMN.editor"
+        },
+        {
+          "command": "leanMN.editAsLean",
           "when": "activeCustomEditorId == leanMN.editor"
         },
         {

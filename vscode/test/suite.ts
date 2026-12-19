@@ -134,6 +134,37 @@ test("Ctrl+M opens a math field, and isn't also VS Code's key", async () => {
   assert.equal(await workbench.locator('.statusbar').getByText('Tab Moves Focus').count(), 0)
 })
 
+test('Ctrl+L in a math field switches it to plain Lean, and MathLive doesn\'t also act on it', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  const drawn = await frame.locator('.math').count()
+  await frame.locator('.math').nth(1).click()
+  await frame.locator('math-field').waitFor()
+  await press('Control+L')
+  await waitFor('the field to close', () => frame.locator('math-field').count(), (n) => n === 0)
+  await waitFor('the math to be plain Lean', () => frame.locator('.math').count(), (n) => n === drawn - 1)
+  await documentIs(START)
+})
+
+test('VS Code key chords whose second key is one of ours, such as Ctrl+K Ctrl+M, are left to VS Code', async () => {
+  await setDocument(START)
+  const frame = await editor()
+  await frame.locator('.cm-line').first().click()
+  await press('End')
+  // The widths of VS Code's editor groups: ours, and the infoview's.
+  const widths = () => workbench.evaluate(() => [...document.querySelectorAll<HTMLElement>('.editor-group-container')].map((g) => g.offsetWidth))
+  assert.ok((await widths())[1]! > 0, "The infoview's group starts in view")
+  // Maximizes our editor's group, hiding the infoview's, and back.
+  await press('Control+K')
+  await press('Control+M')
+  await waitFor("our editor's group to be maximized", widths, (w) => w[1] === 0)
+  await press('Control+K')
+  await press('Control+M')
+  await waitFor('the groups to be back', widths, (w) => w[1]! > 0)
+  assert.equal(await frame.locator('math-field').count(), 0)
+  await documentIs(START)
+})
+
 test('Ctrl+S saves', async () => {
   const frame = await editor()
   await frame.locator('.cm-line').first().click()
@@ -540,7 +571,9 @@ export async function run() {
   uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0]!.uri, 'Test.lean')
 
   const failures: string[] = []
-  for (const { name, fn } of tests) {
+  const only = process.env.LEAN_MN_ONLY
+  const chosen = only ? tests.filter(({ name }, i) => i === 0 || name.includes(only)) : tests
+  for (const { name, fn } of chosen) {
     try {
       await fn()
       console.log(`  ✓ ${name}`)
@@ -554,6 +587,6 @@ export async function run() {
     console.log(`  ✗ the page reported errors:\n    ${api.errors.join('\n    ')}`)
     failures.push('page errors')
   }
-  if (failures.length > 0) throw new Error(`${failures.length} of ${tests.length} tests failed`)
-  console.log(`  All ${tests.length} tests passed`)
+  if (failures.length > 0) throw new Error(`${failures.length} of ${chosen.length} tests failed`)
+  console.log(`  All ${chosen.length} tests passed`)
 }

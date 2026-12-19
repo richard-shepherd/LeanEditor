@@ -30,7 +30,8 @@ try {
     cachePath: resolve(extension, '../.vscode-test'),
     extensionDevelopmentPath: extension,
     extensionTestsPath: resolve(extension, 'dist/test/suite.cjs'),
-    extensionTestsEnv: { LEAN_MN_DEBUG_PORT: String(port) },
+    // LEAN_MN_ONLY, if set, runs only the tests whose names contain it (and the first, which opens the editor).
+    extensionTestsEnv: { LEAN_MN_DEBUG_PORT: String(port), LEAN_MN_ONLY: process.env.LEAN_MN_ONLY ?? '' },
     launchArgs: [workspace, `--remote-debugging-port=${port}`, '--disable-extensions', '--user-data-dir', join(temp, 'user-data'), '--skip-welcome', '--skip-release-notes'],
   })
 } catch (e) {

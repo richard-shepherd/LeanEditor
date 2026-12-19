@@ -1,5 +1,5 @@
 /** What our extension and its editor page send each other. Texts have `\n` line endings. */
-import type { Diagnostic, GutterLook, GutterMark, Progress } from '../../src/editor/host.ts'
+import type { Diagnostic, GutterLook, GutterMark, PageCommand, Progress } from '../../src/editor/host.ts'
 import type { LinePosition } from './positions.ts'
 
 /** From the page. */
@@ -64,3 +64,5 @@ export type ToPage =
    * the window if it isn't in view, as for a definition.
    */
   | { type: 'select'; from: LinePosition; to: LinePosition; isCentred?: boolean }
+  /** Run one of the page's own commands, whose key is bound in VS Code. */
+  | { type: 'run'; command: PageCommand }

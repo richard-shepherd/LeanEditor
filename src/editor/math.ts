@@ -2,7 +2,8 @@
  * Draws the math in place, and swaps a drawn piece for a MathLive field while it's being edited.
  *
  * Typing where math belongs opens a new field, so plain Lean is only used for math when the
- * user asks for it. Ctrl+M opens a field anywhere else.
+ * user asks for it. Ctrl+M opens a field anywhere else. A host can bind Ctrl+M and Ctrl+L itself
+ * (`hostBindsKeys`), and run their commands with `runCommand`.
  *
  * Leaving a field puts the Lean version of its contents into the text, unless it's left with Esc.
  * Until then it's only in the saved file, which gets `textWithField`.
@@ -21,6 +22,7 @@ import {
 } from '@codemirror/commands'
 import {
   EditorSelection,
+  Facet,
   Prec,
   StateEffect,
   StateField,
@@ -52,7 +54,7 @@ import { findNewMath } from './newMath.ts'
 import { findPieces, sourceLines, type Piece } from './pieces.ts'
 import { canContinue, findSlot } from './slot.ts'
 import { endsMath, handleTyping, readLatex, setUpTyping, typeInto } from './typing.ts'
-import type { Selection } from './host.ts'
+import type { PageCommand, Selection } from './host.ts'
 
 // The fonts come from the page's stylesheet (see ui/math.ts).
 MathfieldElement.fontsDirectory = null
@@ -429,6 +431,10 @@ function createField(view: EditorView, latex: string): MathfieldElement {
   field.addEventListener(
     'keydown',
     (event) => {
+      if (isCommandKey(event) && view.state.facet(hostBindsKeys)) {
+        event.preventDefault()
+        return
+      }
       const isUndo = isUndoKey(event)
       if (isUndo || isRedoKey(event)) {
         // The field has its own undo. Past the ends of that, these keys act on the whole file.
@@ -621,6 +627,20 @@ function namesInField(view: EditorView): Names {
 const isLeanKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'l'
 const isMathKey = (event: KeyboardEvent) => hasMod(event) && !event.shiftKey && event.key.toLowerCase() === 'm'
 
+/** The keys of the page's own commands (`PageCommand`): Ctrl+M and Ctrl+L (Cmd on a Mac). */
+export const isCommandKey = (event: KeyboardEvent) => isMathKey(event) || isLeanKey(event)
+
+/**
+ * The host binds the keys of the page's commands itself, and runs them with `runCommand`. Those keys are then
+ * marked as dealt with (`preventDefault`), so that neither the text nor a math field (MathLive) uses them,
+ * but they're still passed on to the host.
+ */
+export const hostBindsKeys = Facet.define<boolean, boolean>({ combine: (values) => values.some((v) => v) })
+
+/** Runs one of the page's own commands, as for its key. */
+export const runCommand = (view: EditorView, command: PageCommand): boolean =>
+  command === 'editAsMath' ? editAsMath(view) : editAsLean(view)
+
 /** Deals with keys that finish with a field and carry on in the text. Returns false for any others. */
 function endField(view: EditorView, field: MathfieldElement, event: KeyboardEvent): boolean {
   const { editing, pieces } = view.state.field(mathState)
@@ -729,6 +749,8 @@ function editAsLean(view: EditorView): boolean {
 
 /** Opens a field at the cursor, wherever it is, or for the selected text. */
 function editAsMath(view: EditorView): boolean {
+  // It's already math.
+  if (view.state.field(mathState).editing) return true
   if (view.state.field(mathState).typing) view.dispatch({ effects: setTyping.of(null) })
   const { from, to, head } = view.state.selection.main
   const touching = view.state.field(mathState).pieces.find((p) => p.from <= to && from <= p.to)
@@ -957,6 +979,8 @@ export const math: Extension = [
   Prec.high(
     EditorView.domEventHandlers({
       keydown(event, view) {
+        // Marked as dealt with, but left for the host.
+        if (isCommandKey(event) && view.state.facet(hostBindsKeys)) return true
         // Keys pressed in a field also arrive here.
         if (view.state.field(mathState).editing || !typeMath(event, view)) return false
         event.preventDefault()

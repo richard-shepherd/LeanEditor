@@ -6,11 +6,13 @@ session 21 has the full discussion log). The extension's plan is `extension-plan
 building each step. `playground-plan.md` is history, apart from the parts its header lists.
 
 ## Where we are
-- **Last session: 24 (2026-12-19).** At the user's request: the cursor's position in the status bar, as VS Code
-  shows it for a text editor (`Ln 5, Col 12 (7 selected)`), with the **Lean** column only (agreed: a column in the
-  drawn math has no clear meaning). In an open math field it shows the columns of the math's Lean, `Ln 4, Col 9–21`. Then
-  **Go to Line** (Ctrl+G, or clicking the status bar): `5` or `5:12`, going when Enter is pressed (VS Code's also
-  moves while typing; ours doesn't yet). **Awaiting his feedback** on both.
+- **Last session: 25 (2026-12-19).** The user found Ctrl+K Ctrl+M (maximize group) broken, as the page took Ctrl+M.
+  Agreed: rather than a special case for Ctrl+K, or a LeanMN chord prefix (two presses for our most-used key), **Ctrl+M
+  and Ctrl+L are now VS Code key bindings** (`leanMN.editAsMath`, `leanMN.editAsLean`), so VS Code settles chords and
+  they can be rebound. The page marks the keys as dealt with, so CodeMirror and MathLive leave them, but doesn't act on
+  them: VS Code runs the command, which comes back as a `run` message. Round trip ~10–25 ms (~115 ms the first time).
+  **Awaiting his feedback** on that, and still on session 24's status-bar position and Go to Line (Ctrl+G).
+- **New keys** (Find's Ctrl+F and Ctrl+H, and later ones) should go the same way, as VS Code bindings.
 - **When resuming:** check for unpushed commits (`git status -sb`) and remind him. Then the next feature below,
   **Find and Replace**: summarise it (see `extension-plan.md`, "Before E4", item 2), get his OK, and build it.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
@@ -23,8 +25,8 @@ building each step. `playground-plan.md` is history, apart from the parts its he
     Alt+click) are a small add-on.
 - **Then E4:** settings, polish, packaging. Summarise it and get the user's OK first. Noted for it: settings for how
   the math looks (now fixed in `style.css`: `--math-size`, `--math-thickness`), colours, math in comments, the live
-  preview, the infoview's key as a setting (`vscode/src/keys.ts`), remappable keys, and checking the key binding again
-  with the `.vsix`.
+  preview, the infoview's key as a setting (`vscode/src/keys.ts`), and checking the key bindings again with the
+  `.vsix`. Ctrl+M and Ctrl+L are already remappable (session 25).
 - **Other candidates, when choosing what's next:**
   - **Notation with no Lean version yet:** √, `|x|`, ∈, →, ∀, ∃, ∣, ¬, ↔, Σ, `!`, `\equiv`, coercions. These get "Not
     saved yet". ∈ may come first, as the user writes "n ∈ ℕ" in comments. Also check how MathLive gives `\sin`/`\log`
@@ -48,8 +50,9 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
   LeanMN, as a preview tab, read-only for library files.
 - **The cursor's position in the status bar** (Lean's line and column, or the open math's columns), and **Go to Line**
   (Ctrl+G, or clicking it).
-- **Tests:** 401 unit tests and browser tests on a minimal test page (`npm test`), 25 in a real VS Code
-  (`npm run test:vscode`), 9 with real Lean (`npm run test:lean`).
+- **Ctrl+M and Ctrl+L as VS Code key bindings**, so VS Code's chords such as Ctrl+K Ctrl+M work in our editor.
+- **Tests:** 401 unit tests and browser tests on a minimal test page (`npm test`), 27 in a real VS Code
+  (`npm run test:vscode`; `LEAN_MN_ONLY=<part of a name>` runs only those, though some rely on earlier ones), 9 with real Lean (`npm run test:lean`).
 
 ## Decisions
 
@@ -181,8 +184,12 @@ default: "Reopen with LeanMN" / "Reopen as Text" on the tab's title bar. The REA
 - The Lean extension only starts once a Lean file is visible in a text editor. It turns on
   `files.insertFinalNewline`, `files.trimFinalNewlines` and `files.trimTrailingWhitespace` for Lean files, so the
   document gets tidied text (`src/editor/tidy.ts`) while the page keeps what was typed.
-- **Webview keys:** VS Code passes every key on, so keys the page handles must stop there. VS Code's Undo command acts
-  on the document directly; the page follows. Ctrl+Shift+Enter is caught by our pages, as the Lean extension binds it.
+- **Webview keys:** VS Code passes every key on, so keys the page handles must stop there (`vscodeHost.ts`). VS Code's
+  Undo command acts on the document directly; the page follows. Ctrl+Shift+Enter is caught by our pages, as the Lean
+  extension binds it. The page's own commands' keys (Ctrl+M, Ctrl+L) are the exception: bound in VS Code
+  (`EditorHost.bindsKeys`, `hostBindsKeys` in `math.ts`), they're marked `preventDefault` so CodeMirror and MathLive
+  ignore them (MathLive skips keys already dealt with) but go on to VS Code. There's no way for an extension to know a
+  chord is in progress. In tests, Playwright types faster than the round trip: wait for the field after Ctrl+M.
 - **Redrawing a line moves a MathLive field and takes its focus**, closing it. So while a field is open, decorations on
   its line (underlines, icons) wait until it closes. Watch for this with anything new that decorates lines.
 - **MathLive quirks** (in `src/editor/math.ts`): it takes focus 60 ms late, only draws its contents once focused, breaks

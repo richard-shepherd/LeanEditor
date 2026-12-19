@@ -320,7 +320,8 @@ Each one ends with something the user can try.
   - How the math looks becomes VS Code settings (the temporary controls were removed in session 18,
     leaving the user's choices fixed in `style.css`), and so do colours (or the
     theme's), math in comments, and the live preview.
-  - Our keys become remappable VS Code key bindings.
+  - Our keys become remappable VS Code key bindings. *(Ctrl+M and Ctrl+L done in session 25, so that VS Code's
+    chords such as Ctrl+K Ctrl+M work. Left: Ctrl+Shift+Enter, still also caught by the page.)*
   - A `.vsix` for installing in the user's normal VS Code, not only the development window.
   - *To try:* use it day to day in place of the playground.
 

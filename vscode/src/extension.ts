@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import * as vscode from 'vscode'
 import { normalise } from '../../src/editor/lineEndings.ts'
-import type { GutterLook, Severity } from '../../src/editor/host.ts'
+import type { GutterLook, PageCommand, Severity } from '../../src/editor/host.ts'
 import { Definitions, isReadOnly } from './definitions.ts'
 import { Infoview, INFOVIEW_VIEW_TYPE, type InfoviewEditor, type InfoviewTestApi, type LspRange } from './infoview.ts'
 import {
@@ -105,6 +105,8 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('leanMN.reopenAsText', () => reopenWith('default')),
     vscode.commands.registerCommand('leanMN.toggleInfoview', () => infoview.toggle()),
     vscode.commands.registerCommand('leanMN.goToLine', (input?: string) => provider.goToLine(input)),
+    vscode.commands.registerCommand('leanMN.editAsMath', () => provider.runInPage('editAsMath')),
+    vscode.commands.registerCommand('leanMN.editAsLean', () => provider.runInPage('editAsLean')),
   )
   return {
     shown: (uri) => shown.get(uri.toString()),
@@ -224,8 +226,8 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   /** Each editor's cursor, as the status bar shows it. */
   private readonly cursors = new Map<InfoviewEditor, string>()
   private readonly editors = new Set<InfoviewEditor>()
-  /** Gives each editor's page the focus, by its panel. */
-  private readonly focusers = new Map<vscode.WebviewPanel, () => void>()
+  /** Sends a message to each editor's page, by its panel. */
+  private readonly senders = new Map<vscode.WebviewPanel, (message: ToPage) => void>()
   /** The editors whose pages are ready. */
   private readonly ready = new Set<InfoviewEditor>()
   /** What to select in a file (by URI) once its page is ready, as a definition shown in it. */
@@ -271,7 +273,13 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
   /** Brings `panel` to the front, with its page focused: the webview takes the focus, but not the page in it. */
   reveal(panel: vscode.WebviewPanel) {
     panel.reveal(panel.viewColumn)
-    this.focusers.get(panel)?.()
+    this.senders.get(panel)?.({ type: 'focus' })
+  }
+
+  /** Runs one of the page's own commands, whose key is bound in VS Code, in the active one of our editors. */
+  runInPage(command: PageCommand) {
+    const editor = [...this.editors].find((e) => e.panel.active)
+    if (editor) this.senders.get(editor.panel)?.({ type: 'run', command })
   }
 
   /** Our editor for `uri`: the active one if there are several. */
@@ -315,7 +323,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       box.dispose()
       if (target) go(target)
       // Back to the page, which the webview doesn't give the focus by itself.
-      else this.focusers.get(editor.panel)?.()
+      else this.senders.get(editor.panel)?.({ type: 'focus' })
     })
     box.show()
   }
@@ -429,7 +437,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       select: (range, isCentred) => send({ type: 'select', from: range.start, to: range.end, isCentred }),
     }
     this.editors.add(editor)
-    this.focusers.set(panel, () => send({ type: 'focus' }))
+    this.senders.set(panel, send)
 
     const subscriptions = [
       webview.onDidReceiveMessage((message: FromPage) => {
@@ -516,7 +524,7 @@ class LeanMNProvider implements vscode.CustomTextEditorProvider {
       this.cursors.delete(editor)
       this.showCursor()
       this.ready.delete(editor)
-      this.focusers.delete(panel)
+      this.senders.delete(panel)
       this.definitions.closed(panel)
       this.infoview.closed(editor)
     })

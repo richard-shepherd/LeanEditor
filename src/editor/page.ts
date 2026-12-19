@@ -13,9 +13,11 @@ import { leanHover } from './leanHover.ts'
 import { normalise } from './lineEndings.ts'
 import {
   changesSavedText,
+  hostBindsKeys,
   incomingChange,
   keepFieldIfReplaced,
   math,
+  runCommand,
   selectInText,
   selectionInText,
   textWithField,
@@ -54,6 +56,7 @@ export function startPage(host: EditorHost) {
         drawSelection(),
         scrollPastEnd(),
         math,
+        hostBindsKeys.of(host.bindsKeys === true),
         textEditing,
         highlighting,
         indentGuides,
@@ -119,6 +122,10 @@ export function startPage(host: EditorHost) {
     },
 
     focus: () => view.focus(),
+
+    run(command) {
+      if (shown) runCommand(view, command)
+    },
   }
 
   /** The selection last reported to the host, so it's only told about changes. */
