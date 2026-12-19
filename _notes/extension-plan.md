@@ -1,8 +1,8 @@
 # LeanMN — VS Code Extension Plan
 
-Drafted 2026-12-18 (session 11), after the Option B spike (`spikes/option-b/`) and the user's choice of
-Option B. Background: `discussion-notes.md`, "Decisions / answers (session 11)". **Status: agreed by the user
-2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, Find and Replace, autocompletion, quick fixes; see the session 20 decisions), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
+Drafted 2026-12-18 (session 11), after the Option B spike (removed in session 21; its findings are in the notes) and the user's choice of
+Option B. Background: `discussion-notes.md`, "Decisions", "Host". **Status: agreed by the user
+2026-12-18, including a separate infoview panel (E3). E0 to E3 are built (sessions 12, 13, 15 and 16), and after them Lean's hover info (session 16) and its ✓✓ marks and gutter icons (session 17, adjusted in session 18). In session 18 the temporary controls for the math's look were removed, and "maths" became "math" everywhere. In session 20 the playground was removed (the user's request), leaving a minimal test page (`test/page/`) for the browser tests, so what this plan says about keeping the playground is history. Next are editor features from VS Code (F12, Find and Replace, autocompletion, quick fixes; see "Before E4" below), then E4.** Items marked **(suggested)** are Claude's choices, open to change.
 
 ## 1. Goal
 A VS Code extension that adds **another way to open a `.lean` file**: our editor, with the math drawn
@@ -59,8 +59,8 @@ VS Code
 Each one ends with something the user can try.
 
 - **E0 — Setup and the host interface.** *Built (session 12).*
-  - The `vscode/` folder, build scripts, and a way to run it (`code --extensionDevelopmentPath`, or F5
-    from VS Code).
+  - The `vscode/` folder, build scripts, and a way to run it (`code --extensionDevelopmentPath`, now `_run-vs.cmd`;
+    the F5 setup was removed in session 21, as it wasn't used).
   - Split the page's link to the server out behind `EditorHost`. The playground works exactly as
     before, and all tests pass.
   - A first test in a real VS Code.

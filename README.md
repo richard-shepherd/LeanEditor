@@ -37,9 +37,7 @@ npm test                              # the unit tests, and the page's own tests
 npm run typecheck
 ```
 
-`_run-vs.cmd` builds it and runs the `code` line. Or press F5 in VS Code with this folder open, which builds it and opens the Scratchpad
-project. Either way, a second window
-opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button
+`_run-vs.cmd` builds it and runs the `code` line. A second window opens, titled "[Extension Development Host]". In it, open a `.lean` file and click the **Reopen with LeanMN** button
 at the top right of its tab (or right-click the file and choose **Open With… → LeanMN**). **Reopen as Text** goes back.
 Edits go into VS Code's document, so saving, auto-save and the tab's unsaved dot are VS Code's own, and Lean checks the
 text as it's typed. Changes made elsewhere (the text editor, Claude, git) come into the page. Problems in the page are logged in the Output
@@ -76,5 +74,4 @@ go through VS Code's own handling as they would for a person.
   browser tests' page (`test/page/`), which keeps the document in memory
 - `src/ui/`: the stylesheet, and drawing math
 - `vscode/`: the VS Code extension (`src/`), its page (`webview/`), the infoview's page (`infoview/`) and its tests (`test/`)
-- `spikes/`: throwaway experiments, not part of the tests or the typecheck
-- `_notes/`: discussion notes and the plan
+- `_notes/`: the notes (current state and decisions) and the plans

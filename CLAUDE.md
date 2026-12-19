@@ -1,12 +1,12 @@
 # LeanMN — instructions for Claude
 
 WA-style (Wolfram Alpha-style) math entry and rendering for Lean 4 / Mathlib proofs.
-Start by reading `_notes/discussion-notes.md`, especially "Where we left off". The early plan, for the
+Start by reading `_notes/discussion-notes.md`, especially "Where we are". The early plan, for the
 playground that came first (now removed), is in `_notes/playground-plan.md`.
 
 ## Current phase
-- **The host is a VS Code extension with a custom editor (Option B)**, chosen after the spike in
-  `spikes/option-b/` (session 11). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info and its
+- **The host is a VS Code extension with a custom editor (Option B)**, chosen after a spike
+  (session 11, since removed). Its plan is `_notes/extension-plan.md`: E0 to E3 are built, with Lean's hover info and its
   ✓✓ marks and gutter icons after them. **The playground was removed in session 20** (the user's request: he no longer uses
   it). Only a minimal test page is left (`test/page/`, used by `test/browser.test.ts`), with an in-memory document synced by
   the extension's own `DocumentSync`. Next: "editor features from VS Code" (session 20, agreed order: Go to Definition with
@@ -19,8 +19,10 @@ playground that came first (now removed), is in `_notes/playground-plan.md`.
 - Run `npm test` and `npm run typecheck` before committing code, and `npm run test:vscode` too when
   the change touches the extension or the page's link to its host. `npm run test:lean` (real Lean, slower) when it
   touches the infoview, starting Lean, or `vscode/src/lean.ts`, and after the Lean extension updates.
-- Keep `_notes/discussion-notes.md` up to date after each discussion turn: decisions, open
-  questions, the log, and "Where we left off".
+- Keep `_notes/discussion-notes.md` up to date after each discussion turn. It holds the **current state**,
+  not a history: "Where we are" (last session, what's next, feedback awaited), the decisions, things to know,
+  and open questions. Replace what's out of date rather than adding to it, and keep it short: no session-by-session
+  log (git has the history).
 
 ## Git
 - Claude **commits locally** at sensible points, such as a finished chunk of work, a milestone
