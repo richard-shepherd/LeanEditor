@@ -16,6 +16,12 @@ building each step. `playground-plan.md` is history, apart from the parts its he
   read-only files; worth profiling if the user's files grow. Few pieces of math are drawn in Mathlib (its notation
   is mostly not parsed yet). Still unknown: whether Lean checks a core file open only in our editor. Still to judge:
   no underline yet when holding Ctrl over a name, as VS Code has.
+  **When resuming:** remind him to push if needed; summarise this step and get his OK, then build it. Sketch: in
+  `vscode/src/definitions.ts`, open the target with `vscode.openWith(uri, 'leanMN.editor', { preview: true })` and
+  send the page a `select` once it's ready (it opens without a cursor otherwise); read-only from the provider (the
+  page's `host.editable` is per page, set from the file's path); Go Back between two LeanMN tabs replaces the
+  `leanMN.goBack` text-editor workaround, which may go (check VS Code's own history with two custom editors first).
+  Tests: update the `test:vscode` and `test:lean` F12 tests, which expect a text editor.
 - **Next: editor features from VS Code** (agreed order; details in `extension-plan.md`, "Before E4"):
   1. ~~Go to Definition~~ (built, session 22; see `extension-plan.md`).
   2. **Find and Replace** (`@codemirror/search`), which should look at the Lean inside drawn math too.
